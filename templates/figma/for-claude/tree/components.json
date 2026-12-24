@@ -1,0 +1,439 @@
+{
+  "id": "10731:4858",
+  "t": "SECTION",
+  "n": "components",
+  "w": 2300,
+  "h": 2484,
+  "note": "Only the 'pieces' frame is stored in full. The 'structure' frame is these pieces assembled: four category blocks (Atoms, Molecules, Organisms, Templates) 1030 wide, gap 96; inside each: category header, group divider, component block title, then a 'Component + Labels' frame 1030x240 holding surface light (x150 y40, 880x96), surface dark (x150 y144, 880x96), row labels at x0 (y78 and y182), 5 column labels at y8 (x166 + 176*i, 160 wide) and 10 dashed 'component set cell' frames 160x64 (x166 + 176*i, y56 and y160).",
+  "assembly": {
+    "blockGap": 96,
+    "innerGap": 28,
+    "labelsFrame": { "w": 1030, "h": 240 },
+    "surface": { "x": 150, "w": 880, "h": 96, "lightY": 40, "darkY": 144 },
+    "rowLabel": { "x": 0, "w": 150, "lightY": 78, "darkY": 182 },
+    "columnLabel": { "y": 8, "w": 160, "x0": 166, "step": 176 },
+    "cell": { "w": 160, "h": 64, "x0": 166, "step": 176, "lightY": 56, "darkY": 160 },
+    "columns": ["Default", "Hover", "Focus", "Pressed", "Disabled"]
+  },
+  "fills": [{ "type": "SOLID", "color": "#ffffff" }],
+  "strokes": [{ "type": "SOLID", "opacity": 0.1, "color": "#000000" }],
+  "sw": 1,
+  "sa": "INSIDE",
+  "cr": 2,
+  "kids": [
+    {
+      "id": "10731:4859",
+      "t": "FRAME",
+      "n": "pieces",
+      "x": 60,
+      "y": 100,
+      "w": 1030,
+      "h": 640,
+      "clip": true,
+      "al": {
+        "mode": "VERTICAL",
+        "pri": "AUTO",
+        "cnt": "FIXED",
+        "gap": 32,
+        "pad": [0, 0, 0, 0],
+        "pa": "MIN",
+        "ca": "MIN"
+      },
+      "cons": ["MIN", "MIN"],
+      "kids": [
+        {
+          "id": "10731:4860",
+          "t": "TEXT",
+          "n": "caption",
+          "x": 0,
+          "y": 0,
+          "w": 1030,
+          "h": 17,
+          "ls": ["FILL", "HUG"],
+          "text": {
+            "chars": "Pieces. Every run copies these and changes only the text layers named Title, Count, Description and Label, and the fill of the two surfaces.",
+            "ah": "LEFT",
+            "av": "TOP",
+            "auto": "HEIGHT",
+            "segs": [
+              {
+                "s": 0,
+                "e": 140,
+                "font": { "family": "Inter", "style": "Regular" },
+                "size": 14,
+                "fills": [{ "type": "SOLID", "color": "#6b7380" }],
+                "lh": { "unit": "AUTO" },
+                "ls": { "unit": "PERCENT", "value": 0 }
+              }
+            ]
+          }
+        },
+        {
+          "id": "10731:4843",
+          "t": "FRAME",
+          "n": "category header",
+          "x": 0,
+          "y": 49,
+          "w": 1030,
+          "h": 104,
+          "strokes": [{ "type": "SOLID", "color": "#e5e8eb" }],
+          "sa": "INSIDE",
+          "clip": true,
+          "al": {
+            "mode": "VERTICAL",
+            "pri": "AUTO",
+            "cnt": "FIXED",
+            "gap": 6,
+            "pad": [0, 0, 16, 0],
+            "pa": "MIN",
+            "ca": "MIN"
+          },
+          "ls": ["FILL", "HUG"],
+          "kids": [
+            {
+              "id": "10731:4844",
+              "t": "TEXT",
+              "n": "Title",
+              "x": 0,
+              "y": 0,
+              "w": 1030,
+              "h": 39,
+              "ls": ["FILL", "HUG"],
+              "text": {
+                "chars": "Category",
+                "ah": "LEFT",
+                "av": "TOP",
+                "auto": "HEIGHT",
+                "segs": [
+                  {
+                    "s": 0,
+                    "e": 8,
+                    "font": { "family": "Inter", "style": "Semi Bold" },
+                    "size": 32,
+                    "fills": [{ "type": "SOLID", "color": "#121726" }],
+                    "lh": { "unit": "AUTO" },
+                    "ls": { "unit": "PERCENT", "value": 0 }
+                  }
+                ]
+              }
+            },
+            {
+              "id": "10731:4845",
+              "t": "TEXT",
+              "n": "Count",
+              "x": 0,
+              "y": 45,
+              "w": 1030,
+              "h": 17,
+              "ls": ["FILL", "HUG"],
+              "text": {
+                "chars": "0 sets · 0 variants",
+                "ah": "LEFT",
+                "av": "TOP",
+                "auto": "HEIGHT",
+                "segs": [
+                  {
+                    "s": 0,
+                    "e": 19,
+                    "font": { "family": "Inter", "style": "Regular" },
+                    "size": 14,
+                    "fills": [{ "type": "SOLID", "color": "#6b7380" }],
+                    "lh": { "unit": "AUTO" },
+                    "ls": { "unit": "PERCENT", "value": 0 }
+                  }
+                ]
+              }
+            },
+            {
+              "id": "10731:4846",
+              "t": "TEXT",
+              "n": "Description",
+              "x": 0,
+              "y": 68,
+              "w": 1030,
+              "h": 19,
+              "ls": ["FILL", "HUG"],
+              "text": {
+                "chars": "What this category holds.",
+                "ah": "LEFT",
+                "av": "TOP",
+                "auto": "HEIGHT",
+                "segs": [
+                  {
+                    "s": 0,
+                    "e": 25,
+                    "font": { "family": "Inter", "style": "Regular" },
+                    "size": 16,
+                    "fills": [{ "type": "SOLID", "color": "#384052" }],
+                    "lh": { "unit": "AUTO" },
+                    "ls": { "unit": "PERCENT", "value": 0 }
+                  }
+                ]
+              }
+            }
+          ],
+          "sides": [0, 0, 1, 0]
+        },
+        {
+          "id": "10731:4847",
+          "t": "FRAME",
+          "n": "group divider",
+          "x": 0,
+          "y": 185,
+          "w": 1030,
+          "h": 26,
+          "strokes": [{ "type": "SOLID", "color": "#e5e8eb" }],
+          "sa": "INSIDE",
+          "clip": true,
+          "al": {
+            "mode": "VERTICAL",
+            "pri": "AUTO",
+            "cnt": "FIXED",
+            "gap": 0,
+            "pad": [0, 0, 8, 0],
+            "pa": "MIN",
+            "ca": "MIN"
+          },
+          "ls": ["FILL", "HUG"],
+          "kids": [
+            {
+              "id": "10731:4848",
+              "t": "TEXT",
+              "n": "Title",
+              "x": 0,
+              "y": 0,
+              "w": 1030,
+              "h": 17,
+              "ls": ["FILL", "HUG"],
+              "text": {
+                "chars": "Group",
+                "ah": "LEFT",
+                "av": "TOP",
+                "auto": "HEIGHT",
+                "segs": [
+                  {
+                    "s": 0,
+                    "e": 5,
+                    "font": { "family": "Inter", "style": "Semi Bold" },
+                    "size": 14,
+                    "fills": [{ "type": "SOLID", "color": "#6b7380" }],
+                    "lh": { "unit": "AUTO" },
+                    "ls": { "unit": "PERCENT", "value": 0 }
+                  }
+                ]
+              }
+            }
+          ],
+          "sides": [0, 0, 1, 0]
+        },
+        {
+          "id": "10731:4849",
+          "t": "FRAME",
+          "n": "component block title",
+          "x": 0,
+          "y": 243,
+          "w": 1030,
+          "h": 45,
+          "clip": true,
+          "al": {
+            "mode": "VERTICAL",
+            "pri": "AUTO",
+            "cnt": "FIXED",
+            "gap": 4,
+            "pad": [0, 0, 0, 0],
+            "pa": "MIN",
+            "ca": "MIN"
+          },
+          "ls": ["FILL", "HUG"],
+          "kids": [
+            {
+              "id": "10731:4850",
+              "t": "TEXT",
+              "n": "Title",
+              "x": 0,
+              "y": 0,
+              "w": 1030,
+              "h": 24,
+              "ls": ["FILL", "HUG"],
+              "text": {
+                "chars": "Component",
+                "ah": "LEFT",
+                "av": "TOP",
+                "auto": "HEIGHT",
+                "segs": [
+                  {
+                    "s": 0,
+                    "e": 9,
+                    "font": { "family": "Inter", "style": "Semi Bold" },
+                    "size": 20,
+                    "fills": [{ "type": "SOLID", "color": "#121726" }],
+                    "lh": { "unit": "AUTO" },
+                    "ls": { "unit": "PERCENT", "value": 0 }
+                  }
+                ]
+              }
+            },
+            {
+              "id": "10731:4851",
+              "t": "TEXT",
+              "n": "Description",
+              "x": 0,
+              "y": 28,
+              "w": 1030,
+              "h": 17,
+              "ls": ["FILL", "HUG"],
+              "text": {
+                "chars": "Where and how often it is used.",
+                "ah": "LEFT",
+                "av": "TOP",
+                "auto": "HEIGHT",
+                "segs": [
+                  {
+                    "s": 0,
+                    "e": 31,
+                    "font": { "family": "Inter", "style": "Regular" },
+                    "size": 14,
+                    "fills": [{ "type": "SOLID", "color": "#6b7380" }],
+                    "lh": { "unit": "AUTO" },
+                    "ls": { "unit": "PERCENT", "value": 0 }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "10731:4852",
+          "t": "FRAME",
+          "n": "row label",
+          "x": 0,
+          "y": 320,
+          "w": 150,
+          "h": 16,
+          "clip": true,
+          "al": {
+            "mode": "VERTICAL",
+            "pri": "AUTO",
+            "cnt": "FIXED",
+            "gap": 0,
+            "pad": [0, 0, 0, 0],
+            "pa": "MIN",
+            "ca": "MIN"
+          },
+          "ls": ["FIXED", "HUG"],
+          "kids": [
+            {
+              "id": "10731:4853",
+              "t": "TEXT",
+              "n": "Label",
+              "x": 0,
+              "y": 0,
+              "w": 150,
+              "h": 16,
+              "ls": ["FILL", "HUG"],
+              "text": {
+                "chars": "Row",
+                "ah": "LEFT",
+                "av": "TOP",
+                "auto": "HEIGHT",
+                "segs": [
+                  {
+                    "s": 0,
+                    "e": 3,
+                    "font": { "family": "Inter", "style": "Semi Bold" },
+                    "size": 13,
+                    "fills": [{ "type": "SOLID", "color": "#384052" }],
+                    "lh": { "unit": "AUTO" },
+                    "ls": { "unit": "PERCENT", "value": 0 }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "10731:4854",
+          "t": "FRAME",
+          "n": "column label",
+          "x": 0,
+          "y": 368,
+          "w": 160,
+          "h": 16,
+          "clip": true,
+          "al": {
+            "mode": "VERTICAL",
+            "pri": "AUTO",
+            "cnt": "FIXED",
+            "gap": 0,
+            "pad": [0, 0, 0, 0],
+            "pa": "MIN",
+            "ca": "MIN"
+          },
+          "ls": ["FIXED", "HUG"],
+          "kids": [
+            {
+              "id": "10731:4855",
+              "t": "TEXT",
+              "n": "Label",
+              "x": 0,
+              "y": 0,
+              "w": 160,
+              "h": 16,
+              "ls": ["FILL", "HUG"],
+              "text": {
+                "chars": "Column",
+                "ah": "CENTER",
+                "av": "TOP",
+                "auto": "HEIGHT",
+                "segs": [
+                  {
+                    "s": 0,
+                    "e": 6,
+                    "font": { "family": "Inter", "style": "Semi Bold" },
+                    "size": 13,
+                    "fills": [{ "type": "SOLID", "color": "#384052" }],
+                    "lh": { "unit": "AUTO" },
+                    "ls": { "unit": "PERCENT", "value": 0 }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "10731:4856",
+          "t": "FRAME",
+          "n": "surface light",
+          "x": 0,
+          "y": 416,
+          "w": 880,
+          "h": 96,
+          "fills": [{ "type": "SOLID", "color": "#ffffff" }],
+          "strokes": [{ "type": "SOLID", "color": "#e5e8eb" }],
+          "sw": 1,
+          "sa": "INSIDE",
+          "cr": 12,
+          "clip": true,
+          "ls": ["FIXED", "FIXED"],
+          "kids": []
+        },
+        {
+          "id": "10731:4857",
+          "t": "FRAME",
+          "n": "surface dark",
+          "x": 0,
+          "y": 544,
+          "w": 880,
+          "h": 96,
+          "fills": [{ "type": "SOLID", "color": "#0b1220" }],
+          "cr": 12,
+          "clip": true,
+          "ls": ["FIXED", "FIXED"],
+          "kids": []
+        }
+      ]
+    }
+  ],
+  "x": 1465,
+  "y": 7000
+}

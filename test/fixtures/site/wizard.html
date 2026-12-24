@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Wizard</title>
+    <style>
+      [hidden] {
+        display: none !important;
+      }
+      section,
+      dialog {
+        padding: 24px;
+      }
+      button,
+      input {
+        margin: 8px;
+        padding: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <header><button type="button" id="open">Sign in</button></header>
+    <main>
+      <section data-s="who">
+        <h2>Who is it for</h2>
+        <div role="radiogroup">
+          <button type="button" role="radio" aria-checked="false">A charity</button>
+          <button type="button" role="radio" aria-checked="false">Yourself</button>
+        </div>
+        <div role="radiogroup" id="uk" hidden>
+          <button type="button" role="radio" aria-checked="false">Yes, a UK bank</button>
+          <button type="button" role="radio" aria-checked="false">No</button>
+        </div>
+      </section>
+      <section data-s="title" hidden>
+        <h2>Give it a title</h2>
+        <input id="title" type="text" /><input type="file" id="photo" />
+        <div role="group">
+          <button type="button" class="cat" aria-pressed="false">Water</button>
+          <button type="button" class="cat" aria-pressed="false">Food</button>
+        </div>
+      </section>
+      <section data-s="bank" hidden>
+        <h2>Bank details</h2>
+        <input id="sort" placeholder="Sort code" />
+      </section>
+      <section data-s="review" hidden>
+        <h2>Review</h2>
+        <p>All done</p>
+        <ul>
+          <li>one</li>
+          <li>two</li>
+        </ul>
+      </section>
+      <button type="button" id="next">Continue</button>
+    </main>
+    <dialog id="auth">
+      <h2>Sign in</h2>
+      <form method="post"><input type="email" /><input type="password" /> <button>Log in now</button></form>
+      <button type="button" id="forgot">Forgot password?</button>
+      <div id="reset" hidden>
+        <h3>Reset</h3>
+        <p>Enter your email</p>
+        <input type="email" aria-label="reset email" />
+      </div>
+    </dialog>
+    <script>
+      const $ = (s) => document.querySelector(s);
+      let at = 'who',
+        who = -1;
+      let uk = -1;
+      const radios = [...document.querySelectorAll('[role=radiogroup]:not(#uk) [role=radio]')];
+      const answers = [...document.querySelectorAll('#uk [role=radio]')];
+      answers.forEach(
+        (r, i) =>
+          (r.onclick = () => {
+            uk = i;
+            answers.forEach((x) => x.setAttribute('aria-checked', String(x === r)));
+          }),
+      );
+      document
+        .querySelectorAll('.cat')
+        .forEach((c) => (c.onclick = () => c.setAttribute('aria-pressed', 'true')));
+      radios.forEach(
+        (r, i) =>
+          (r.onclick = () => {
+            who = i;
+            radios.forEach((x) => x.setAttribute('aria-checked', String(x === r)));
+            $('#uk').hidden = i !== 1;
+          }),
+      );
+      function show(name) {
+        at = name;
+        document.querySelectorAll('[data-s]').forEach((s) => (s.hidden = s.dataset.s !== name));
+        $('#next').textContent = name === 'review' ? 'Publish' : 'Continue';
+        history.replaceState(null, '', '#' + name);
+      }
+      $('#next').onclick = () => {
+        if (at === 'who' && (who === 0 || (who === 1 && uk === 0))) show('title');
+        else if (
+          at === 'title' &&
+          $('#title').value &&
+          $('#photo').files.length &&
+          document.querySelector('.cat[aria-pressed=true]')
+        )
+          show(who === 1 ? 'bank' : 'review');
+        else if (at === 'bank') show('review');
+        else if (at === 'review') document.title = 'PUBLISHED';
+      };
+      $('#open').onclick = () => $('#auth').showModal();
+      $('#forgot').onclick = () => ($('#reset').hidden = false);
+    </script>
+  </body>
+</html>

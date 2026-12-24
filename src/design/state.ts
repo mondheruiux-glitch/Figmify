@@ -1,0 +1,79 @@
+import type { RunConfig } from '../config/schema.js';
+import { AppError } from '../errors.js';
+import type { Store } from '../store/db.js';
+import { deriveTokens } from './tokens.js';
+import {
+  mergeProfiles,
+  ProfileSchema,
+  TokenSetSchema,
+  type CssVar,
+  type Profile,
+  type TokenSet,
+} from './types.js';
+
+/** Latest profile per area, as recorded by the `profile:*` steps. */
+export function latestProfiles(store: Store, runId: string): Map<string, Profile> {
+  const out = new Map<string, Profile>();
+  for (const e of store.listEvents(runId, 'design.profile')) {
+    const parsed = ProfileSchema.safeParse(e.data?.profile);
+    if (parsed.success) out.set(String(e.data?.areaKey), parsed.data);
+  }
+  return out;
+}
+
+/** The site's own `:root` custom properties; a name with different values on different screens is dropped. */
+export function cssVarsOf(store: Store, runId: string): CssVar[] {
+  const seen = new Map<string, Set<string>>();
+  for (const j of store.listJobs(runId)) {
+    if (j.status !== 'completed') continue;
+    for (const v of store.getScreenFacts(j.id)?.cssVars ?? []) {
+      const set = seen.get(v.name) ?? new Set<string>();
+      set.add(v.value);
+      seen.set(v.name, set);
+    }
+  }
+  return [...seen.entries()]
+    .filter(([, values]) => values.size === 1)
+    .map(([name, values]) => ({ name, value: [...values][0]! }))
+    .sort((a, b) => (a.name < b.name ? -1 : 1));
+}
+
+export function saveTokens(store: Store, runId: string, set: TokenSet, source: 'auto' | 'edited') {
+  store.event(runId, 'design.tokenset', { source, set });
+}
+
+/**
+ * The token set for the run: the edited one if there is one; otherwise derived from the latest profiles
+ * (again when a profile step ran after it was derived).
+ */
+export function currentTokens(
+  store: Store,
+  runId: string,
+  config: RunConfig,
+  reset = false,
+): { set: TokenSet; source: 'auto' | 'edited' } {
+  const last = store.listEvents(runId, 'design.tokenset').at(-1);
+  const stored = last ? TokenSetSchema.safeParse(last.data?.set) : null;
+  const newestProfile = store.listEvents(runId, 'design.profile').at(-1);
+  if (!reset && last && stored?.success) {
+    const source = last.data?.source === 'edited' ? 'edited' : 'auto';
+    if (source === 'edited' || !newestProfile || newestProfile.at <= last.at)
+      return { set: stored.data, source };
+  }
+  const profiles = [...latestProfiles(store, runId).values()];
+  if (!profiles.length) throw new AppError('LMC-ORG-001', 'run the profile steps first');
+  const set = deriveTokens(mergeProfiles(profiles), cssVarsOf(store, runId), config.design);
+  saveTokens(store, runId, set, 'auto');
+  return { set, source: 'auto' };
+}
+
+export interface TokensResult {
+  collectionId: string;
+  variables: Record<string, string>;
+  textStyles: Record<string, string>;
+  effectStyles: Record<string, string>;
+}
+export function lastTokensResult(store: Store, runId: string): TokensResult | null {
+  const e = store.listEvents(runId, 'design.tokens').at(-1);
+  return e?.data ? (e.data as unknown as TokensResult) : null;
+}

@@ -1,0 +1,48 @@
+<!doctype html>
+<html>
+  <head>
+    <title>Scroll mirror</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: sans-serif;
+      }
+      .r {
+        height: 600px;
+        opacity: 0;
+        transform: translateY(80px);
+        transition:
+          opacity 0.6s,
+          transform 0.6s;
+      }
+      .r.in {
+        opacity: 1;
+        transform: none;
+      }
+    </style>
+  </head>
+  <body>
+    <header style="height: 900px"><h1>Scroll mirror</h1></header>
+    <section class="r">
+      <h2>Section 0</h2>
+      <p>Real content</p>
+    </section>
+    <section class="r">
+      <h2>Section 1</h2>
+      <p>Real content</p>
+    </section>
+    <section class="r">
+      <h2>Section 2</h2>
+      <p>Real content</p>
+    </section>
+    <script>
+      const update = () =>
+        document.querySelectorAll('.r').forEach((el) => {
+          const r = el.getBoundingClientRect();
+          el.classList.toggle('in', r.top < innerHeight && r.bottom > 0);
+        });
+      addEventListener('scroll', update, { passive: true });
+      update();
+    </script>
+  </body>
+</html>

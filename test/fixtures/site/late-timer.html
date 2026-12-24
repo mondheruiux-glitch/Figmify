@@ -1,0 +1,30 @@
+<!doctype html>
+<html>
+  <head>
+    <title>Late timer</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: sans-serif;
+      }
+      .blk {
+        height: 600px;
+      }
+    </style>
+  </head>
+  <body>
+    <header style="height: 200px"><h1>Late timer</h1></header>
+    <section class="blk" data-i="0"></section>
+    <section class="blk" data-i="1"></section>
+    <section class="blk" data-i="2"></section>
+    <script>
+      setTimeout(
+        () =>
+          document.querySelectorAll('.blk').forEach((el) => {
+            el.innerHTML = '<h2>Section ' + el.dataset.i + '</h2><p>Real content</p>';
+          }),
+        2500,
+      );
+    </script>
+  </body>
+</html>

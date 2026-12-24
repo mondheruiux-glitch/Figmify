@@ -1,0 +1,104 @@
+{
+  "name": "Cover for mobile",
+  "source": {
+    "fileKey": "<your-Figma-File-key>",
+    "page": "for claude",
+    "pageId": "10720:20017",
+    "section": "Cover (10721:3358)",
+    "nodeId": "10721:2651"
+  },
+  "size": [1920, 1080],
+  "text": [
+    {
+      "id": "10725:4247",
+      "role": "project name",
+      "placeholder": "Project Name",
+      "size": 90
+    }
+  ],
+  "logo": [
+    {
+      "slot": "Logo here",
+      "slotId": "10725:4246",
+      "size": [800, 75]
+    }
+  ],
+  "stats": [
+    {
+      "frame": "Screens",
+      "frameId": "10725:4250",
+      "label": {
+        "id": "10725:4251",
+        "current": "Screens"
+      },
+      "value": {
+        "id": "10725:4252",
+        "current": "69"
+      }
+    },
+    {
+      "frame": "Pages",
+      "frameId": "10725:4253",
+      "label": {
+        "id": "10725:4254",
+        "current": "Pages"
+      },
+      "value": {
+        "id": "10725:4255",
+        "current": "19"
+      }
+    },
+    {
+      "frame": "Flows",
+      "frameId": "10725:4256",
+      "label": {
+        "id": "10725:4257",
+        "current": "Flows"
+      },
+      "value": {
+        "id": "10725:4258",
+        "current": "5"
+      }
+    }
+  ],
+  "photo": [
+    {
+      "device": "10721:4185",
+      "screenshot": "child frame named Screenshot (266x575, image fill)"
+    },
+    {
+      "device": "10721:4189",
+      "screenshot": "child frame named Screenshot (266x575, image fill)"
+    },
+    {
+      "device": "10721:4194",
+      "screenshot": "child frame named Screenshot (266x575, image fill)"
+    },
+    {
+      "device": "10721:4198",
+      "screenshot": "child frame named Screenshot (266x575, image fill)"
+    },
+    {
+      "device": "10721:4203",
+      "screenshot": "child frame named Screenshot (266x575, image fill)"
+    },
+    {
+      "device": "10721:4207",
+      "screenshot": "child frame named Screenshot (266x575, image fill)"
+    },
+    {
+      "device": "10721:4211",
+      "screenshot": "child frame named Screenshot (266x575, image fill)"
+    }
+  ],
+  "keep": ["Glare (10721:2652)", "device frames and shadows (Group 4, 10721:4183)", "Rule (10725:4249)"],
+  "meta": {
+    "id": "10725:4248",
+    "role": "host, date and status"
+  },
+  "idsChecked": "every ID in this file was read back from Figma.",
+  "photoNote": "7 phones in Group 4 (10721:4183): Frame 10 and Frame 11 hold 2 each, Frame 12 holds 3. A run finds each Screenshot by name inside Device 13PM, so ids are not needed.",
+  "rule": {
+    "id": "10725:4249"
+  }
+}

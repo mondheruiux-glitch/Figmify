@@ -1,0 +1,138 @@
+<!doctype html>
+<html>
+  <head>
+    <title>Kit</title>
+    <style>
+      body {
+        font-family: sans-serif;
+        margin: 0;
+      }
+      header {
+        display: flex;
+        gap: 24px;
+        align-items: center;
+        padding: 16px 24px;
+        background: #0a1a14;
+      }
+      header nav a {
+        color: #ffffff;
+        text-decoration: none;
+        padding: 6px 12px;
+        border-radius: 8px;
+      }
+      header nav a:hover {
+        background: #1f3a2f;
+      }
+      header nav a[aria-current='page'] {
+        background: #00c685;
+        color: #0a1a14;
+      }
+      .btn {
+        display: inline-flex;
+        padding: 10px 20px;
+        border-radius: 10px;
+        font: 600 15px sans-serif;
+        border: 0;
+      }
+      .btn-primary {
+        background: #00c685;
+        color: #0a1a14;
+      }
+      .btn-primary:hover {
+        background: #00a870;
+      }
+      .btn-primary:focus-visible {
+        outline: 2px solid #0a1a14;
+      }
+      .btn-primary:active {
+        background: #008f5f;
+      }
+      .btn-primary:disabled {
+        opacity: 0.5;
+      }
+      .btn-outline {
+        background: transparent;
+        color: #0a1a14;
+        border: 1px solid #0a1a14;
+      }
+      .btn-outline:hover {
+        background: #f1f5f3;
+      }
+      .btn-sm {
+        padding: 6px 12px;
+        font-size: 13px;
+      }
+      .badge {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: #e6f9f2;
+        color: #00754f;
+        font-size: 12px;
+      }
+      .card {
+        width: 280px;
+        padding: 20px;
+        border-radius: 16px;
+        border: 1px solid #e5e7eb;
+        background: #fff;
+      }
+      input {
+        padding: 10px;
+        border: 1px solid #c5d1c0;
+        border-radius: 8px;
+      }
+      input:focus-visible {
+        outline: 2px solid #00c685;
+      }
+      footer {
+        background: #0a1a14;
+        color: #fff;
+        padding: 40px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <strong style="color: #fff">Brand</strong>
+      <nav>
+        <a href="/kit" aria-current="page">Home</a>
+        <a href="/about">About</a>
+        <a href="/pricing">Pricing</a>
+      </nav>
+    </header>
+    <main style="padding: 24px">
+      <button class="btn btn-primary">Get a quote</button>
+      <button class="btn btn-primary btn-sm">Start</button>
+      <button class="btn btn-primary" disabled>Sold out</button>
+      <a class="btn btn-outline" href="/about">Learn more</a>
+      <a href="/pricing">Plain link</a>
+      <svg aria-label="Shield" width="24" height="24" viewBox="0 0 24 24">
+        <path d="M12 2l8 4v6c0 5-3 8-8 10C7 20 4 17 4 12V6z" fill="#00c685" />
+      </svg>
+      <svg width="24" height="24" viewBox="0 0 24 24">
+        <path d="M12 2l8 4v6c0 5-3 8-8 10C7 20 4 17 4 12V6z" fill="#0a1a14" />
+      </svg>
+      <svg width="16" height="16" viewBox="0 0 16 16">
+        <title>Arrow</title>
+        <path d="M2 8h12M9 3l5 5-5 5" stroke="#0a1a14" fill="none" />
+      </svg>
+      <span class="badge">New</span><span class="badge">Popular</span>
+      <div class="card">
+        <h3>Basic</h3>
+        <p>For one home</p>
+      </div>
+      <div class="card">
+        <h3>Plus</h3>
+        <p>For families</p>
+      </div>
+      <input type="email" placeholder="you@example.com" />
+      <div role="tablist">
+        <button role="tab" aria-selected="true">Monthly</button>
+        <button role="tab" aria-selected="false">Yearly</button>
+      </div>
+      <button class="btn btn-outline">Delete account</button>
+    </main>
+    <footer><a href="/about" style="color: #fff">About</a></footer>
+  </body>
+</html>

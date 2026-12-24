@@ -1,0 +1,152 @@
+<!doctype html>
+<html>
+  <head>
+    <title>Components</title>
+    <style>
+      body {
+        font-family: sans-serif;
+        padding: 16px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      .error {
+        color: #b91c1c;
+        display: none;
+      }
+      form.invalid .error {
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <button
+        type="button"
+        aria-expanded="false"
+        aria-controls="nav"
+        onclick="
+          const n = document.getElementById('nav');
+          const open = n.hidden;
+          n.hidden = !open;
+          this.setAttribute('aria-expanded', String(open));
+        "
+      >
+        Menu
+      </button>
+      <nav id="nav" hidden>
+        <a href="/a">Alpha</a>
+        <a href="/b">Beta</a>
+        <a href="/c">Gamma</a>
+        <span>Extra</span>
+      </nav>
+    </header>
+
+    <section>
+      <div role="tablist">
+        <button type="button" role="tab" aria-selected="true" onclick="selectTab('monthly')">Monthly</button>
+        <button type="button" role="tab" aria-selected="false" onclick="selectTab('yearly')">Yearly</button>
+      </div>
+      <div id="panel-monthly"><p>Monthly plan</p></div>
+      <div id="panel-yearly" hidden>
+        <h3>Yearly plan</h3>
+        <p>$99/year</p>
+        <span>Save 20%</span>
+        <small>Billed annually</small>
+      </div>
+    </section>
+
+    <section>
+      <details>
+        <summary>Shipping</summary>
+        <div>
+          <p>Free shipping over $50</p>
+          <p>2-day express available</p>
+          <p>International delivery</p>
+        </div>
+      </details>
+      <details>
+        <summary>Returns</summary>
+        <p>30 days</p>
+      </details>
+      <details>
+        <summary>Warranty</summary>
+        <p>2 years</p>
+      </details>
+    </section>
+
+    <section>
+      <button
+        type="button"
+        aria-haspopup="menu"
+        onclick="document.getElementById('acct-menu').hidden = false"
+      >
+        Account
+      </button>
+      <ul id="acct-menu" hidden>
+        <li>Profile</li>
+        <li>Billing</li>
+        <li>Preferences</li>
+      </ul>
+    </section>
+
+    <section>
+      <button type="button" aria-controls="dlg" onclick="document.getElementById('dlg').showModal()">
+        Open preview
+      </button>
+      <dialog id="dlg">
+        <h3>Preview Dialog</h3>
+        <p>Preview details here</p>
+        <span>Status: Ready</span>
+        <button type="button" onclick="this.closest('dialog').close()">Close</button>
+      </dialog>
+    </section>
+
+    <section>
+      <form id="contact-form" method="post" action="/api/mutate">
+        <h2>Contact</h2>
+        <label>Email <input name="email" type="email" required /></label>
+        <label>Message <input name="message" required /></label>
+        <label>Secret <input name="secret" type="password" /></label>
+        <p class="error">Please fill required fields</p>
+        <p class="error">Email is required</p>
+        <p class="error">Message is required</p>
+        <button type="submit">Send</button>
+      </form>
+    </section>
+
+    <section>
+      <button type="button" aria-expanded="false">Delete account</button>
+      <a href="https://example.org/">External</a>
+    </section>
+
+    <section>
+      <div id="items"></div>
+    </section>
+
+    <script>
+      function selectTab(which) {
+        const tabs = document.querySelectorAll('[role="tab"]');
+        tabs[0].setAttribute('aria-selected', String(which === 'monthly'));
+        tabs[1].setAttribute('aria-selected', String(which === 'yearly'));
+        document.getElementById('panel-monthly').hidden = which !== 'monthly';
+        document.getElementById('panel-yearly').hidden = which !== 'yearly';
+      }
+      document.getElementById('contact-form').addEventListener(
+        'invalid',
+        (e) => {
+          e.currentTarget.classList.add('invalid');
+        },
+        true,
+      );
+      if (location.search.includes('items=1')) {
+        fetch('/api/items?list=1')
+          .then((r) => r.json())
+          .then((d) => {
+            document.getElementById('items').textContent =
+              Array.isArray(d) && d.length === 0 ? 'No items' : 'Has items';
+          });
+      }
+    </script>
+  </body>
+</html>

@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "routes": ["/hidden-onboarding"],
+  "readySelectors": { "/dashboard/**": "[data-loaded]" },
+  "states": [
+    {
+      "route": "/pricing",
+      "name": "Yearly billing",
+      "steps": [{ "click": { "role": "tab", "name": "Yearly" } }]
+    },
+    {
+      "route": "/",
+      "name": "Mobile menu open",
+      "viewports": ["mobile"],
+      "steps": [{ "click": { "role": "button", "name": "Menu" } }]
+    },
+    {
+      "route": "/search",
+      "name": "Search results",
+      "steps": [
+        { "fill": { "target": { "label": "Search" }, "value": "shoes" } },
+        { "press": "Enter" },
+        { "waitFor": ".results" }
+      ]
+    },
+    { "route": "/contact", "name": "Validation errors", "steps": [{ "validate": {} }] },
+    { "route": "/projects", "name": "Empty", "mocks": [{ "url": "**/api/projects*", "json": [] }] },
+    {
+      "route": "/projects",
+      "name": "Loading",
+      "ready": "dom",
+      "mocks": [{ "url": "**/api/projects*", "delayMs": 60000 }]
+    }
+  ]
+}

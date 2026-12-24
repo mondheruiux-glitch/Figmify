@@ -1,0 +1,148 @@
+{
+  "id": "10721:954",
+  "t": "SECTION",
+  "n": "flows",
+  "x": 2400,
+  "y": 5046,
+  "w": 622,
+  "h": 701,
+  "fills": [{ "type": "SOLID", "color": "#ffffff" }],
+  "strokes": [{ "type": "SOLID", "opacity": 0.1, "color": "#000000" }],
+  "sw": 1,
+  "sa": "INSIDE",
+  "cr": 2,
+  "kids": [
+    {
+      "id": "10721:947",
+      "t": "LINE",
+      "n": "arrow",
+      "x": 457,
+      "y": 357,
+      "w": 40,
+      "h": 0,
+      "strokes": [{ "type": "SOLID", "color": "#6b6e78" }],
+      "sw": 1.5,
+      "sa": "CENTER",
+      "cons": ["MIN", "MIN"],
+      "note": "exported as VECTOR with no fill paths: a 40-wide straight stroke, rebuilt as a line"
+    },
+    {
+      "id": "10721:948",
+      "t": "FRAME",
+      "n": "F1.1 · 1.01",
+      "x": 125,
+      "y": 223,
+      "w": 320,
+      "h": 267,
+      "clip": true,
+      "al": {
+        "mode": "VERTICAL",
+        "pri": "AUTO",
+        "cnt": "AUTO",
+        "gap": 8,
+        "pad": [0, 0, 0, 0],
+        "pa": "MIN",
+        "ca": "MIN"
+      },
+      "cons": ["MIN", "MIN"],
+      "kids": [
+        {
+          "id": "10721:949",
+          "t": "RECTANGLE",
+          "n": "Rectangle",
+          "x": 0,
+          "y": 0,
+          "w": 320,
+          "h": 200,
+          "fills": [{ "type": "IMAGE", "slot": "photo", "scaleMode": "FILL" }],
+          "strokes": [{ "type": "SOLID", "color": "#cccfd6" }],
+          "sw": 1,
+          "sa": "INSIDE",
+          "cr": 8,
+          "ls": ["FIXED", "FIXED"]
+        },
+        {
+          "id": "10721:950",
+          "t": "TEXT",
+          "n": "F1.1 · 1.01",
+          "x": 0,
+          "y": 208,
+          "w": 320,
+          "h": 13,
+          "ls": ["FIXED", "HUG"],
+          "text": {
+            "chars": "F1.1 · 1.01",
+            "ah": "LEFT",
+            "av": "TOP",
+            "auto": "HEIGHT",
+            "segs": [
+              {
+                "s": 0,
+                "e": 11,
+                "font": { "family": "Inter", "style": "Regular" },
+                "size": 11,
+                "fills": [{ "type": "SOLID", "color": "#6b6e78" }],
+                "lh": { "unit": "AUTO" },
+                "ls": { "unit": "PERCENT", "value": 0 }
+              }
+            ]
+          }
+        },
+        {
+          "id": "10721:951",
+          "t": "TEXT",
+          "n": "Your Project",
+          "x": 0,
+          "y": 229,
+          "w": 320,
+          "h": 17,
+          "ls": ["FIXED", "HUG"],
+          "text": {
+            "chars": "Your Project",
+            "ah": "LEFT",
+            "av": "TOP",
+            "auto": "HEIGHT",
+            "segs": [
+              {
+                "s": 0,
+                "e": 7,
+                "font": { "family": "Inter", "style": "Semi Bold" },
+                "size": 14,
+                "fills": [{ "type": "SOLID", "color": "#121214" }],
+                "lh": { "unit": "AUTO" },
+                "ls": { "unit": "PERCENT", "value": 0 }
+              }
+            ]
+          }
+        },
+        {
+          "id": "10721:952",
+          "t": "TEXT",
+          "n": "via start",
+          "x": 0,
+          "y": 254,
+          "w": 320,
+          "h": 13,
+          "ls": ["FIXED", "HUG"],
+          "text": {
+            "chars": "via start",
+            "ah": "LEFT",
+            "av": "TOP",
+            "auto": "HEIGHT",
+            "segs": [
+              {
+                "s": 0,
+                "e": 9,
+                "font": { "family": "Inter", "style": "Regular" },
+                "size": 11,
+                "fills": [{ "type": "SOLID", "color": "#6b6e78" }],
+                "lh": { "unit": "AUTO" },
+                "ls": { "unit": "PERCENT", "value": 0 }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

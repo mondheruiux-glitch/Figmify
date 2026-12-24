@@ -1,0 +1,34 @@
+<!doctype html>
+<html>
+  <head>
+    <title>Late chunk</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: sans-serif;
+      }
+      .blk {
+        height: 600px;
+      }
+    </style>
+  </head>
+  <body>
+    <header style="height: 200px"><h1>Late chunk</h1></header>
+    <section class="blk" data-i="0"></section>
+    <section class="blk" data-i="1"></section>
+    <section class="blk" data-i="2"></section>
+    <script>
+      setTimeout(
+        () =>
+          fetch('/api/chunk')
+            .then((r) => r.text())
+            .then(() =>
+              document.querySelectorAll('.blk').forEach((el) => {
+                el.innerHTML = '<h2>Section ' + el.dataset.i + '</h2><p>Real content</p>';
+              }),
+            ),
+        1500,
+      );
+    </script>
+  </body>
+</html>

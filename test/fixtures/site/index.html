@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Home | Shop</title>
+    <link rel="stylesheet" href="/site.css" />
+    <style>
+      body {
+        margin: 0;
+        font:
+          16px/1.5 system-ui,
+          sans-serif;
+      }
+      header nav {
+        display: flex;
+        gap: 16px;
+        padding: 16px;
+      }
+      .hero {
+        height: 1400px;
+        background: #f4f4f5;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 16px;
+        padding: 16px;
+      }
+      @media (max-width: 767px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+        header nav {
+          display: none;
+        }
+        .burger {
+          display: block;
+        }
+      }
+      .burger {
+        display: none;
+      }
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+        }
+        to {
+          opacity: 1;
+        }
+      }
+      .reveal {
+        opacity: 0;
+        animation: fadeIn 2s ease 3s forwards;
+      }
+      #cookie-banner {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        padding: 24px;
+        background: #111;
+        color: #fff;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <nav>
+        <a href="/">Home</a><a href="/about">About</a><a href="/pricing?utm_source=nav">Pricing</a
+        ><a href="/blog">Blog</a> <a href="/logout">Log out</a><a href="/account/delete">Delete account</a
+        ><a href="/files/report.pdf">Report</a> <a href="mailto:hi@shop.test">Mail</a
+        ><a href="https://example.org/">Elsewhere</a>
+      </nav>
+      <button class="burger" aria-expanded="false" aria-controls="m">Menu</button>
+    </header>
+    <section class="hero">
+      <h1>Welcome</h1>
+      <p class="reveal">Revealed text</p>
+      <p class="email">jane.doe@example.com</p>
+    </section>
+    <section class="grid">
+      <div>A</div>
+      <div>B</div>
+      <div>C</div>
+    </section>
+    <img
+      class="lazy"
+      loading="lazy"
+      src="/img/below-fold.png"
+      width="200"
+      height="100"
+      alt="Below the fold"
+    />
+    <div id="cookie-banner">We use cookies <button>Accept</button></div>
+    <script>
+      fetch('/api/mutate', { method: 'POST', body: 'x=1' }).catch(() => {});
+      fetch('/api/graphql', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ query: 'query P { products { id } }' }),
+      });
+      fetch('/api/graphql', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ query: 'mutation D { del }' }),
+      }).catch(() => {});
+    </script>
+  </body>
+</html>

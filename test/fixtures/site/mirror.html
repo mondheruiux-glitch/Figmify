@@ -1,0 +1,40 @@
+<!doctype html>
+<html>
+  <head>
+    <title>Mirror</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: sans-serif;
+      }
+      .r {
+        height: 600px;
+        opacity: 0;
+        transition: opacity 0.6s;
+      }
+    </style>
+  </head>
+  <body>
+    <header style="height: 900px"><h1>Mirror</h1></header>
+    <section class="r">
+      <h2>Section 0</h2>
+      <p>Real content</p>
+    </section>
+    <section class="r">
+      <h2>Section 1</h2>
+      <p>Real content</p>
+    </section>
+    <section class="r">
+      <h2>Section 2</h2>
+      <p>Real content</p>
+    </section>
+    <script>
+      const io = new IntersectionObserver((es) =>
+        es.forEach((e) => {
+          e.target.style.opacity = e.isIntersecting ? 1 : 0;
+        }),
+      );
+      document.querySelectorAll('.r').forEach((el) => io.observe(el));
+    </script>
+  </body>
+</html>

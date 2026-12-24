@@ -1,0 +1,738 @@
+{
+  "id": "10721:3358",
+  "t": "SECTION",
+  "n": "Cover",
+  "x": 3998,
+  "y": 4755,
+  "w": 4776,
+  "h": 1894,
+  "fills": [{ "type": "SOLID", "color": "#ffffff" }],
+  "strokes": [{ "type": "SOLID", "opacity": 0.1, "color": "#000000" }],
+  "sw": 1,
+  "sa": "INSIDE",
+  "cr": 2,
+  "shared": {
+    "glare": {
+      "t": "FRAME",
+      "n": "Glare",
+      "w": 1000,
+      "h": 1000,
+      "op": 0.7,
+      "clip": false,
+      "cons": ["MIN", "MIN"],
+      "kids": [
+        {
+          "t": "VECTOR",
+          "n": "Rectangle 85",
+          "x": 639.92,
+          "y": 264.74,
+          "w": 534.03,
+          "h": 533.78,
+          "rot": -166.94,
+          "fills": [
+            {
+              "type": "GRADIENT_RADIAL",
+              "stops": [
+                { "pos": 0, "color": "#5ae9fd", "a": 1 },
+                { "pos": 1, "color": "#5ae9fd", "a": 0 }
+              ],
+              "transform": [
+                [0, 0.23, 0.39],
+                [-0.23, 0, 0.56]
+              ]
+            }
+          ],
+          "strokes": [{ "type": "SOLID", "color": "#00e29a" }],
+          "sw": 75.14519500732422,
+          "sa": "CENTER",
+          "fx": [{ "type": "LAYER_BLUR", "visible": true, "radius": 358.1387939453125 }],
+          "cons": ["SCALE", "SCALE"],
+          "paths": [
+            {
+              "d": "M0 266.89 C0 119.491 119.618 0 267.017 0 C414.416 0 534.034 119.491 534.034 266.89 C534.034 414.289 414.416 533.78 267.017 533.78 C119.618 533.78 0 414.289 0 266.89 Z",
+              "wr": "NONZERO"
+            }
+          ]
+        },
+        {
+          "t": "RECTANGLE",
+          "n": "Rectangle 83",
+          "x": 728.97,
+          "y": 294.97,
+          "w": 495.22,
+          "h": 495.32,
+          "rot": -159.76,
+          "hidden": true,
+          "blend": "COLOR",
+          "fills": [
+            {
+              "type": "GRADIENT_RADIAL",
+              "stops": [
+                { "pos": 0, "color": "#38ff70", "a": 1 },
+                { "pos": 1, "color": "#4ae074", "a": 0.65 }
+              ],
+              "transform": [
+                [0, 1, 0],
+                [-1, 0, 1]
+              ]
+            }
+          ],
+          "cr": 712.0744018554688,
+          "fx": [{ "type": "LAYER_BLUR", "visible": true, "radius": 344.46600341796875 }],
+          "cons": ["SCALE", "SCALE"]
+        },
+        {
+          "t": "VECTOR",
+          "n": "Rectangle 86",
+          "x": 392.01,
+          "y": 5.44,
+          "w": 703.35,
+          "h": 680.41,
+          "rot": -147.31,
+          "blend": "SCREEN",
+          "fills": [
+            {
+              "type": "GRADIENT_RADIAL",
+              "stops": [
+                { "pos": 0, "color": "#8b78ff", "a": 1 },
+                { "pos": 1, "color": "#6349ff", "a": 0.37 }
+              ],
+              "transform": [
+                [0, 1, 0],
+                [-0.31, 0, 0.66]
+              ]
+            }
+          ],
+          "fx": [{ "type": "LAYER_BLUR", "visible": true, "radius": 393.2861633300781 }],
+          "cons": ["SCALE", "SCALE"],
+          "paths": [
+            {
+              "d": "M0 340.207 C0 152.316 152.316 0 340.207 0 L363.144 0 C551.035 0 703.351 152.316 703.351 340.207 C703.351 528.098 551.035 680.413 363.144 680.413 L340.206 680.413 C152.316 680.413 0 528.098 0 340.207 Z",
+              "wr": "NONZERO"
+            }
+          ]
+        },
+        {
+          "t": "VECTOR",
+          "n": "Rectangle 87",
+          "x": 1022.67,
+          "y": 325.28,
+          "w": 505.29,
+          "h": 504.45,
+          "rot": 141.55,
+          "fills": [
+            {
+              "type": "GRADIENT_ANGULAR",
+              "stops": [
+                { "pos": 0, "color": "#ffe072", "a": 1 },
+                { "pos": 1, "color": "#ffd84b", "a": 0 }
+              ],
+              "transform": [
+                [0, 1, 0],
+                [-1, 0, 1]
+              ]
+            }
+          ],
+          "fx": [{ "type": "LAYER_BLUR", "visible": true, "radius": 447.3906555175781 }],
+          "cons": ["SCALE", "SCALE"],
+          "paths": [
+            {
+              "d": "M0 252.224 C0 112.924 113.347 0 252.646 0 C391.945 0 505.292 112.924 505.292 252.224 C505.292 391.523 391.945 504.447 252.646 504.447 C113.347 504.447 0 391.523 0 252.224 Z",
+              "wr": "NONZERO"
+            }
+          ]
+        },
+        {
+          "t": "RECTANGLE",
+          "n": "Rectangle 88",
+          "x": 866.93,
+          "y": -8.57,
+          "w": 750.54,
+          "h": 750.68,
+          "rot": -159.76,
+          "blend": "LIGHTEN",
+          "fills": [{ "type": "SOLID", "color": "#ff4400" }],
+          "cr": 875.79150390625,
+          "fx": [{ "type": "LAYER_BLUR", "visible": true, "radius": 423.66412353515625 }],
+          "cons": ["SCALE", "SCALE"]
+        }
+      ]
+    },
+    "device": {
+      "t": "FRAME",
+      "n": "Device 13PM",
+      "w": 300,
+      "h": 605,
+      "clip": false,
+      "ls": ["FILL", "FIXED"],
+      "kids": [
+        {
+          "t": "FRAME",
+          "n": "Shadow",
+          "x": 3,
+          "y": 1,
+          "w": 294,
+          "h": 602,
+          "fills": [{ "type": "SOLID", "color": "#000000" }],
+          "cr": 50,
+          "clip": false,
+          "cons": ["SCALE", "SCALE"],
+          "kids": []
+        },
+        {
+          "t": "FRAME",
+          "n": "Screenshot",
+          "x": 17,
+          "y": 15,
+          "w": 266,
+          "h": 575,
+          "fills": [{ "type": "IMAGE", "slot": "phone screen", "scaleMode": "FILL" }],
+          "cr": 15,
+          "clip": true,
+          "al": {
+            "mode": "VERTICAL",
+            "pri": "AUTO",
+            "cnt": "AUTO",
+            "gap": 10,
+            "pad": [10, 10, 10, 10],
+            "pa": "MIN",
+            "ca": "MIN"
+          },
+          "cons": ["CENTER", "CENTER"],
+          "kids": []
+        },
+        {
+          "t": "RECTANGLE",
+          "n": "iPhone 13pm",
+          "x": 0,
+          "y": 0,
+          "w": 300,
+          "h": 605,
+          "cons": ["SCALE", "SCALE"],
+          "fills": [],
+          "strokes": [{ "type": "SOLID", "color": "#121214" }],
+          "sw": 12,
+          "sa": "INSIDE",
+          "cr": 48,
+          "note": "phone frame drawn as a stroke (was a 31 KB picture)"
+        }
+      ]
+    },
+    "statsRow": {
+      "t": "FRAMES",
+      "note": "three stat frames, vertical auto layout, gap 8, each: label text (Inter Regular 18, #6b6e78) over value text (Inter Semi Bold 34, #121214)",
+      "items": [
+        { "n": "Screens", "x": 80, "label": "Screens", "value": "69", "w": 69 },
+        { "n": "Pages", "x": 213, "label": "Pages", "value": "19", "w": 53 },
+        { "n": "Flows", "x": 330, "label": "Flows", "value": "5", "w": 50 }
+      ],
+      "h": 71
+    }
+  },
+  "kids": [
+    {
+      "id": "10720:21289",
+      "t": "FRAME",
+      "n": "cover for websiite",
+      "x": 209,
+      "y": 291,
+      "w": 1920,
+      "h": 1080,
+      "fills": [{ "type": "SOLID", "color": "#ffffff" }],
+      "clip": true,
+      "cons": ["MIN", "MIN"],
+      "kids": [
+        { "id": "10720:21290", "use": "glare", "x": 896, "y": -20 },
+        {
+          "id": "10721:955",
+          "t": "TEXT",
+          "n": "Logo here",
+          "x": 80,
+          "y": 80,
+          "w": 303,
+          "h": 75,
+          "cons": ["MIN", "MIN"],
+          "text": {
+            "chars": "Logo here",
+            "ah": "LEFT",
+            "av": "TOP",
+            "auto": "HEIGHT",
+            "segs": [
+              {
+                "s": 0,
+                "e": 9,
+                "font": { "family": "Inter", "style": "Semi Bold" },
+                "size": 60,
+                "fills": [{ "type": "SOLID", "color": "#ffffff" }],
+                "lh": { "unit": "PERCENT", "value": 125 },
+                "ls": { "unit": "PERCENT", "value": -2 }
+              }
+            ]
+          }
+        },
+        {
+          "id": "10721:3420",
+          "t": "FRAME",
+          "n": "laptop",
+          "x": 676,
+          "y": 147,
+          "w": 1407.59,
+          "h": 785,
+          "fills": [{ "type": "SOLID", "visible": false, "color": "#ffffff" }],
+          "clip": false,
+          "cons": ["MIN", "CENTER"],
+          "kids": [
+            {
+              "id": "10721:3421",
+              "t": "GROUP",
+              "n": "screen",
+              "x": 133.69,
+              "y": 0,
+              "w": 1140.25,
+              "h": 770.69,
+              "kids": [
+                {
+                  "id": "10721:3422",
+                  "t": "VECTOR",
+                  "n": "Rectangle 3",
+                  "x": 133.69,
+                  "y": 0,
+                  "w": 1140.25,
+                  "h": 770.69,
+                  "fills": [{ "type": "SOLID", "color": "#1a202c" }],
+                  "cons": ["SCALE", "SCALE"],
+                  "paths": [
+                    {
+                      "d": "M0 24.3068 C0 10.8825 10.8825 0 24.3068 0 L1115.95 0 C1129.37 0 1140.25 10.8825 1140.25 24.3068 L1140.25 770.692 L0 770.692 L0 24.3068 Z",
+                      "wr": "NONZERO"
+                    }
+                  ]
+                },
+                {
+                  "id": "10721:3423",
+                  "t": "VECTOR",
+                  "n": "Rectangle 4",
+                  "x": 142.53,
+                  "y": 7.22,
+                  "w": 1122.98,
+                  "h": 732.79,
+                  "fills": [{ "type": "SOLID", "color": "#000000" }],
+                  "cons": ["SCALE", "SCALE"],
+                  "paths": [
+                    {
+                      "d": "M0 17.6777 C0 7.91457 7.91457 0 17.6777 0 L1105.3 0 C1115.06 0 1122.98 7.91457 1122.98 17.6777 L1122.98 732.789 L0 732.789 L0 17.6777 Z",
+                      "wr": "NONZERO"
+                    }
+                  ]
+                },
+                {
+                  "id": "10721:3424",
+                  "t": "FRAME",
+                  "n": "main screen",
+                  "x": 173.46,
+                  "y": 53.41,
+                  "w": 1060.66,
+                  "h": 650.76,
+                  "fills": [{ "type": "SOLID", "color": "#0f0f10" }],
+                  "clip": false,
+                  "cons": ["SCALE", "SCALE"],
+                  "kids": [
+                    {
+                      "id": "10721:3425",
+                      "t": "RECTANGLE",
+                      "n": "image here",
+                      "x": 0.18,
+                      "y": 0.22,
+                      "w": 1060.11,
+                      "h": 650.76,
+                      "fills": [{ "type": "IMAGE", "slot": "laptop screen", "scaleMode": "FILL" }],
+                      "cons": ["SCALE", "SCALE"]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "10721:3426",
+              "t": "GROUP",
+              "n": "base",
+              "x": 0,
+              "y": 761.83,
+              "w": 1407.59,
+              "h": 23.17,
+              "kids": [
+                {
+                  "id": "10721:3427",
+                  "t": "VECTOR",
+                  "n": "Rectangle 5",
+                  "x": 0,
+                  "y": 762.66,
+                  "w": 1407.59,
+                  "h": 22.34,
+                  "fills": [
+                    {
+                      "type": "GRADIENT_LINEAR",
+                      "stops": [
+                        { "pos": 0, "color": "#80868a", "a": 1 },
+                        { "pos": 1, "color": "#2a2c2f", "a": 1 }
+                      ],
+                      "transform": [
+                        [0, 1, 0],
+                        [-1, 0, 1]
+                      ]
+                    }
+                  ],
+                  "cons": ["SCALE", "SCALE"],
+                  "paths": [
+                    {
+                      "d": "M0 0 L1407.59 0 L1407.59 7.44638 C1407.59 7.44638 1343.48 22.3391 1270.74 22.3391 C1197.99 22.3391 209.592 21.5945 136.849 21.5945 C64.1052 21.5945 0 7.44638 0 7.44638 L0 0 Z",
+                      "wr": "NONZERO"
+                    }
+                  ]
+                },
+                {
+                  "id": "10721:3428",
+                  "t": "VECTOR",
+                  "n": "Rectangle 6",
+                  "x": 0,
+                  "y": 761.83,
+                  "w": 1407.59,
+                  "h": 8.27,
+                  "fills": [
+                    {
+                      "type": "GRADIENT_LINEAR",
+                      "stops": [
+                        { "pos": 0, "color": "#2a2c2f", "a": 1 },
+                        { "pos": 0.21, "color": "#80868a", "a": 1 },
+                        { "pos": 0.77, "color": "#80868a", "a": 1 },
+                        { "pos": 1, "color": "#2a2c2f", "a": 1 }
+                      ],
+                      "transform": [
+                        [1, 0, 0],
+                        [0, 0, 0.5]
+                      ]
+                    }
+                  ],
+                  "cons": ["SCALE", "SCALE"],
+                  "paths": [
+                    {
+                      "d": "M0 1.10486 C0 0.494661 0.494661 0 1.10486 0 L1406.48 0 C1407.09 0 1407.59 0.494661 1407.59 1.10486 L1407.59 8.27367 L0 8.27367 L0 1.10486 Z",
+                      "wr": "NONZERO"
+                    }
+                  ]
+                },
+                {
+                  "id": "10721:3429",
+                  "t": "VECTOR",
+                  "n": "Rectangle 7",
+                  "x": 599.22,
+                  "y": 761.83,
+                  "w": 210.05,
+                  "h": 8.27,
+                  "fills": [
+                    {
+                      "type": "GRADIENT_LINEAR",
+                      "stops": [
+                        { "pos": 0, "color": "#2a2c2f", "a": 1 },
+                        { "pos": 0.23, "color": "#80868a", "a": 1 },
+                        { "pos": 0.8, "color": "#80868a", "a": 1 },
+                        { "pos": 1, "color": "#2a2c2f", "a": 1 }
+                      ],
+                      "transform": [
+                        [1, 0, 0],
+                        [0, 0, 0.5]
+                      ]
+                    }
+                  ],
+                  "cons": ["SCALE", "SCALE"],
+                  "paths": [
+                    {
+                      "d": "M0 0 L210.047 0 C210.047 4.56942 206.343 8.27367 201.773 8.27367 L8.27367 8.27367 C3.70425 8.27367 0 4.56942 0 0 Z",
+                      "wr": "NONZERO"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "10725:4260",
+          "t": "TEXT",
+          "n": "Logo here",
+          "x": 80,
+          "y": 80,
+          "w": 800,
+          "h": 75,
+          "cons": ["MIN", "MIN"],
+          "text": {
+            "chars": "Logo here",
+            "ah": "LEFT",
+            "av": "TOP",
+            "auto": "HEIGHT",
+            "segs": [
+              {
+                "s": 0,
+                "e": 9,
+                "font": { "family": "Inter", "style": "Semi Bold" },
+                "size": 60,
+                "fills": [{ "type": "SOLID", "color": "#272727" }],
+                "lh": { "unit": "PERCENT", "value": 125 },
+                "ls": { "unit": "PERCENT", "value": -2 }
+              }
+            ]
+          }
+        },
+        {
+          "id": "10725:4261",
+          "t": "TEXT",
+          "n": "Project Name",
+          "x": 80,
+          "y": 514,
+          "w": 800,
+          "h": 113,
+          "cons": ["MIN", "MIN"],
+          "text": {
+            "chars": "Project Name",
+            "ah": "LEFT",
+            "av": "TOP",
+            "auto": "HEIGHT",
+            "segs": [
+              {
+                "s": 0,
+                "e": 12,
+                "font": { "family": "Inter", "style": "Semi Bold" },
+                "size": 90,
+                "fills": [{ "type": "SOLID", "color": "#121214" }],
+                "lh": { "unit": "PERCENT", "value": 125 },
+                "ls": { "unit": "PERCENT", "value": -2 }
+              }
+            ]
+          }
+        },
+        {
+          "id": "10725:4262",
+          "t": "TEXT",
+          "n": "your-site.example YYYY-MM-DD · Captured · as built",
+          "x": 80,
+          "y": 647,
+          "w": 760,
+          "h": 72,
+          "cons": ["MIN", "MIN"],
+          "text": {
+            "chars": "host\ndate · Captured · as built",
+            "ah": "LEFT",
+            "av": "TOP",
+            "auto": "HEIGHT",
+            "segs": [
+              {
+                "s": 0,
+                "e": 69,
+                "font": { "family": "Inter", "style": "Regular" },
+                "size": 24,
+                "fills": [{ "type": "SOLID", "color": "#6b6e78" }],
+                "lh": { "unit": "PERCENT", "value": 150 },
+                "ls": { "unit": "PERCENT", "value": 0 }
+              }
+            ]
+          }
+        },
+        {
+          "id": "10725:4263",
+          "t": "RECTANGLE",
+          "n": "Rule",
+          "x": 80,
+          "y": 767,
+          "w": 760,
+          "h": 2,
+          "fills": [{ "type": "SOLID", "color": "#e0e3e8" }],
+          "cons": ["MIN", "MIN"]
+        },
+        { "use": "statsRow", "y": 801, "idBase": 4264 }
+      ]
+    },
+    {
+      "id": "10721:2651",
+      "t": "FRAME",
+      "n": "cover for Mobile",
+      "x": 2586,
+      "y": 291,
+      "w": 1920,
+      "h": 1080,
+      "fills": [{ "type": "SOLID", "color": "#ffffff" }],
+      "clip": true,
+      "cons": ["MIN", "MIN"],
+      "kids": [
+        { "id": "10721:2652", "use": "glare", "x": 920, "y": 40 },
+        {
+          "id": "10721:4183",
+          "t": "GROUP",
+          "n": "Group 4",
+          "x": 1006,
+          "y": -377,
+          "w": 978,
+          "h": 1895,
+          "note": "three vertical columns of phones, gap 40: column A x1684 y-225 (2 devices, y 0 and 645), column B x1006 y46 (2 devices), column C x1346 y-377 (3 devices, y 0, 645, 1290)",
+          "kids": [
+            {
+              "n": "Frame 10",
+              "x": 1684,
+              "y": -225,
+              "w": 300,
+              "h": 1250,
+              "al": {
+                "mode": "VERTICAL",
+                "gap": 40,
+                "pri": "AUTO",
+                "cnt": "FIXED",
+                "pad": [0, 0, 0, 0],
+                "pa": "MIN",
+                "ca": "MIN"
+              },
+              "devices": [0, 645],
+              "t": "FRAME",
+              "clip": false,
+              "ids": ["10721:4185", "10721:4189"],
+              "cons": ["MIN", "MIN"]
+            },
+            {
+              "n": "Frame 11",
+              "x": 1006,
+              "y": 46,
+              "w": 300,
+              "h": 1250,
+              "al": {
+                "mode": "VERTICAL",
+                "gap": 40,
+                "pri": "AUTO",
+                "cnt": "FIXED",
+                "pad": [0, 0, 0, 0],
+                "pa": "MIN",
+                "ca": "MIN"
+              },
+              "devices": [0, 645],
+              "t": "FRAME",
+              "clip": false,
+              "ids": ["10721:4194", "10721:4198"],
+              "cons": ["MIN", "MIN"]
+            },
+            {
+              "n": "Frame 12",
+              "x": 1346,
+              "y": -377,
+              "w": 300,
+              "h": 1895,
+              "al": {
+                "mode": "VERTICAL",
+                "gap": 40,
+                "pri": "AUTO",
+                "cnt": "FIXED",
+                "pad": [0, 0, 0, 0],
+                "pa": "MIN",
+                "ca": "MIN"
+              },
+              "devices": [0, 645, 1290],
+              "t": "FRAME",
+              "clip": false,
+              "ids": ["10721:4203", "10721:4207", "10721:4211"],
+              "cons": ["MIN", "MIN"]
+            }
+          ]
+        },
+        {
+          "id": "10725:4246",
+          "t": "TEXT",
+          "n": "Logo here",
+          "x": 80,
+          "y": 81,
+          "w": 800,
+          "h": 75,
+          "cons": ["MIN", "MIN"],
+          "text": {
+            "chars": "Logo here",
+            "ah": "LEFT",
+            "av": "TOP",
+            "auto": "HEIGHT",
+            "segs": [
+              {
+                "s": 0,
+                "e": 9,
+                "font": { "family": "Inter", "style": "Semi Bold" },
+                "size": 60,
+                "fills": [{ "type": "SOLID", "color": "#272727" }],
+                "lh": { "unit": "PERCENT", "value": 125 },
+                "ls": { "unit": "PERCENT", "value": -2 }
+              }
+            ]
+          }
+        },
+        {
+          "id": "10725:4247",
+          "t": "TEXT",
+          "n": "Project Name",
+          "x": 80,
+          "y": 515,
+          "w": 800,
+          "h": 113,
+          "cons": ["MIN", "MIN"],
+          "text": {
+            "chars": "Project Name",
+            "ah": "LEFT",
+            "av": "TOP",
+            "auto": "HEIGHT",
+            "segs": [
+              {
+                "s": 0,
+                "e": 12,
+                "font": { "family": "Inter", "style": "Semi Bold" },
+                "size": 90,
+                "fills": [{ "type": "SOLID", "color": "#121214" }],
+                "lh": { "unit": "PERCENT", "value": 125 },
+                "ls": { "unit": "PERCENT", "value": -2 }
+              }
+            ]
+          }
+        },
+        {
+          "id": "10725:4248",
+          "t": "TEXT",
+          "n": "your-site.example YYYY-MM-DD · Captured · as built",
+          "x": 80,
+          "y": 648,
+          "w": 760,
+          "h": 72,
+          "cons": ["MIN", "MIN"],
+          "text": {
+            "chars": "host\ndate · Captured · as built",
+            "ah": "LEFT",
+            "av": "TOP",
+            "auto": "HEIGHT",
+            "segs": [
+              {
+                "s": 0,
+                "e": 69,
+                "font": { "family": "Inter", "style": "Regular" },
+                "size": 24,
+                "fills": [{ "type": "SOLID", "color": "#6b6e78" }],
+                "lh": { "unit": "PERCENT", "value": 150 },
+                "ls": { "unit": "PERCENT", "value": 0 }
+              }
+            ]
+          }
+        },
+        {
+          "id": "10725:4249",
+          "t": "RECTANGLE",
+          "n": "Rule",
+          "x": 80,
+          "y": 768,
+          "w": 760,
+          "h": 2,
+          "fills": [{ "type": "SOLID", "color": "#e0e3e8" }],
+          "cons": ["MIN", "MIN"]
+        },
+        { "use": "statsRow", "y": 802, "idBase": 4250 }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+<!doctype html>
+<html>
+  <head>
+    <title>Reveal IO</title>
+    <style>
+      .io {
+        height: 300px;
+        opacity: 0;
+        transition: opacity 1s;
+      }
+      .io.in {
+        opacity: 1;
+      }
+    </style>
+  </head>
+  <body>
+    <main id="m"></main>
+    <script>
+      const m = document.getElementById('m');
+      const io = new IntersectionObserver((entries) => {
+        for (const e of entries) if (e.isIntersecting) e.target.classList.add('in');
+      });
+      for (let i = 0; i < 20; i++) {
+        const d = document.createElement('div');
+        d.className = 'io';
+        d.textContent = 'Block ' + i;
+        m.appendChild(d);
+        io.observe(d);
+      }
+    </script>
+  </body>
+</html>

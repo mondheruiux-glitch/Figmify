@@ -1,0 +1,89 @@
+{
+  "name": "Cover for website (desktop)",
+  "source": {
+    "fileKey": "<your-Figma-File-key>",
+    "page": "for claude",
+    "pageId": "10720:20017",
+    "section": "Cover (10721:3358)",
+    "nodeId": "10720:21289"
+  },
+  "size": [1920, 1080],
+  "text": [
+    {
+      "id": "10725:4261",
+      "role": "project name",
+      "placeholder": "Project Name",
+      "size": 90
+    }
+  ],
+  "logo": [
+    {
+      "slot": "Logo here",
+      "slotId": "10725:4260",
+      "size": [800, 75],
+      "note": "the text layer directly in the cover (same slot as the mobile cover)"
+    }
+  ],
+  "stats": [
+    {
+      "frame": "Screens",
+      "frameId": "10725:4264",
+      "label": {
+        "id": "10725:4265",
+        "current": "Screens"
+      },
+      "value": {
+        "id": "10725:4266",
+        "current": "69"
+      }
+    },
+    {
+      "frame": "Pages",
+      "frameId": "10725:4267",
+      "label": {
+        "id": "10725:4268",
+        "current": "Pages"
+      },
+      "value": {
+        "id": "10725:4269",
+        "current": "19"
+      }
+    },
+    {
+      "frame": "Flows",
+      "frameId": "10725:4270",
+      "label": {
+        "id": "10725:4271",
+        "current": "Flows"
+      },
+      "value": {
+        "id": "10725:4272",
+        "current": "5"
+      }
+    }
+  ],
+  "photo": [
+    {
+      "id": "10721:3425",
+      "role": "laptop screen",
+      "placeholder": "image here",
+      "size": [1060, 651],
+      "note": "RECT with an image fill inside laptop > main screen (10721:3424)"
+    }
+  ],
+  "keep": ["Glare (10720:21290)", "laptop frame and base (10721:3421, 10721:3426)", "Rule (10721:3346)"],
+  "looseLogoText": {
+    "id": "10721:955",
+    "size": [303, 75],
+    "note": "a second 'Logo here' at the top of the cover; not used by runs unless the user says so"
+  },
+  "meta": {
+    "id": "10725:4262",
+    "role": "host, date and status",
+    "current": "your-site.example / 202\u2026"
+  },
+  "idsChecked": "every ID in this file was read back from Figma.",
+  "rule": {
+    "id": "10725:4263"
+  }
+}

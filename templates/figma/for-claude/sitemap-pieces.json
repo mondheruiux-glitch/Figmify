@@ -1,0 +1,33 @@
+{
+  "name": "Site map pieces",
+  "source": {
+    "fileKey": "<your-Figma-File-key>",
+    "page": "for claude",
+    "pageId": "10720:20017",
+    "section": "sitemap (10721:940)"
+  },
+  "area chip": {
+    "id": "10721:930",
+    "note": "auto layout, 164x31: an Ellipse (accent colour dot) and one text",
+    "text": [
+      { "id": "10721:932", "placeholder": "2 How It Works · 1", "fill": "area code, title and page count" }
+    ],
+    "accent": { "id": "10721:931", "role": "dot colour = the area colour" }
+  },
+  "screen card": {
+    "id": "10721:933",
+    "note": "vertical auto layout, 260x232",
+    "photo": [{ "id": "10721:934", "role": "preview (256x150), image fill from the captured frame" }],
+    "text": [
+      { "id": "10721:936", "role": "code · role · source", "placeholder": "2.01 · content · header nav" },
+      { "id": "10721:937", "role": "title", "placeholder": "How It Works" },
+      { "id": "10721:938", "role": "path", "placeholder": "/how-it-works" }
+    ]
+  },
+  "connectors": [
+    { "id": "10721:926", "name": "Drop", "size": [2, 28] },
+    { "id": "10721:927", "name": "Spine", "size": [2, 152], "note": "stretch to the column height" },
+    { "id": "10721:928", "name": "Branch", "size": [16, 2] },
+    { "id": "10721:929", "name": "Spine start", "size": [16, 2] }
+  ]
+}

@@ -1,0 +1,25 @@
+<!doctype html>
+<html>
+  <head>
+    <title>JS Layout</title>
+    <style>
+      main {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+      }
+      .narrow main {
+        grid-template-columns: 1fr;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div>Card 1</div>
+      <div>Card 2</div>
+      <div>Card 3</div>
+    </main>
+    <script>
+      document.body.classList.toggle('narrow', innerWidth < 1200);
+    </script>
+  </body>
+</html>

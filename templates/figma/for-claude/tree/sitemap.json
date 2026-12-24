@@ -1,0 +1,275 @@
+{
+  "id": "10721:940",
+  "t": "SECTION",
+  "n": "sitemap",
+  "x": 1465,
+  "y": 5046,
+  "w": 866,
+  "h": 701,
+  "fills": [{ "type": "SOLID", "color": "#ffffff" }],
+  "strokes": [{ "type": "SOLID", "opacity": 0.1, "color": "#000000" }],
+  "sw": 1,
+  "sa": "INSIDE",
+  "cr": 2,
+  "kids": [
+    {
+      "id": "10721:926",
+      "t": "RECTANGLE",
+      "n": "Drop",
+      "x": 393,
+      "y": 197,
+      "w": 2,
+      "h": 28,
+      "fills": [{ "type": "SOLID", "color": "#b8bdc7" }],
+      "cons": ["MIN", "MIN"]
+    },
+    {
+      "id": "10721:927",
+      "t": "RECTANGLE",
+      "n": "Spine",
+      "x": 295,
+      "y": 239,
+      "w": 2,
+      "h": 151.5,
+      "fills": [{ "type": "SOLID", "color": "#b8bdc7" }],
+      "cons": ["MIN", "MIN"]
+    },
+    {
+      "id": "10721:928",
+      "t": "RECTANGLE",
+      "n": "Branch",
+      "x": 295,
+      "y": 390.5,
+      "w": 16,
+      "h": 2,
+      "fills": [{ "type": "SOLID", "color": "#b8bdc7" }],
+      "cons": ["MIN", "MIN"]
+    },
+    {
+      "id": "10721:929",
+      "t": "RECTANGLE",
+      "n": "Spine start",
+      "x": 295,
+      "y": 239,
+      "w": 16,
+      "h": 2,
+      "fills": [{ "type": "SOLID", "color": "#b8bdc7" }],
+      "cons": ["MIN", "MIN"]
+    },
+    {
+      "id": "10721:930",
+      "t": "FRAME",
+      "n": "Area 2 How It Works · 2",
+      "x": 311,
+      "y": 225,
+      "w": 164,
+      "h": 31,
+      "fills": [{ "type": "SOLID", "color": "#d8edeb" }],
+      "cr": 999,
+      "clip": true,
+      "al": {
+        "mode": "HORIZONTAL",
+        "pri": "AUTO",
+        "cnt": "AUTO",
+        "gap": 8,
+        "pad": [7, 14, 7, 12],
+        "pa": "MIN",
+        "ca": "CENTER"
+      },
+      "cons": ["MIN", "MIN"],
+      "kids": [
+        {
+          "id": "10721:931",
+          "t": "ELLIPSE",
+          "n": "Ellipse",
+          "x": 12,
+          "y": 10.5,
+          "w": 10,
+          "h": 10,
+          "fills": [{ "type": "SOLID", "color": "#0d8c80" }],
+          "ls": ["FIXED", "FIXED"],
+          "arc": { "startingAngle": 0, "endingAngle": 6.2831854820251465, "innerRadius": 0 }
+        },
+        {
+          "id": "10721:932",
+          "t": "TEXT",
+          "n": "2 How It Works · 1",
+          "x": 30,
+          "y": 7,
+          "w": 120,
+          "h": 17,
+          "ls": ["HUG", "HUG"],
+          "text": {
+            "chars": "2 How It Works · 1",
+            "ah": "LEFT",
+            "av": "TOP",
+            "auto": "WIDTH_AND_HEIGHT",
+            "segs": [
+              {
+                "s": 0,
+                "e": 18,
+                "font": { "family": "Inter", "style": "Semi Bold" },
+                "size": 14,
+                "fills": [{ "type": "SOLID", "color": "#10433f" }],
+                "lh": { "unit": "AUTO" },
+                "ls": { "unit": "PERCENT", "value": 0 }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "10721:933",
+      "t": "FRAME",
+      "n": "2.01 How It Works",
+      "x": 311,
+      "y": 272,
+      "w": 260,
+      "h": 232,
+      "fills": [{ "type": "SOLID", "color": "#ffffff" }],
+      "strokes": [{ "type": "SOLID", "color": "#0d8c80" }],
+      "sw": 2,
+      "sa": "INSIDE",
+      "cr": 14,
+      "fx": [
+        {
+          "type": "DROP_SHADOW",
+          "visible": true,
+          "color": "#000000",
+          "a": 0.06,
+          "x": 0,
+          "y": 4,
+          "radius": 12
+        }
+      ],
+      "clip": true,
+      "al": {
+        "mode": "VERTICAL",
+        "pri": "AUTO",
+        "cnt": "FIXED",
+        "gap": 0,
+        "pad": [0, 0, 0, 0],
+        "pa": "MIN",
+        "ca": "MIN"
+      },
+      "cons": ["MIN", "MIN"],
+      "kids": [
+        {
+          "id": "10721:934",
+          "t": "RECTANGLE",
+          "n": "Preview",
+          "x": 2,
+          "y": 2,
+          "w": 256,
+          "h": 150,
+          "fills": [{ "type": "IMAGE", "slot": "photo", "scaleMode": "CROP" }],
+          "ls": ["FILL", "FIXED"]
+        },
+        {
+          "id": "10721:935",
+          "t": "FRAME",
+          "n": "Details",
+          "x": 2,
+          "y": 152,
+          "w": 256,
+          "h": 78,
+          "clip": true,
+          "al": {
+            "mode": "VERTICAL",
+            "pri": "AUTO",
+            "cnt": "FIXED",
+            "gap": 4,
+            "pad": [12, 14, 12, 14],
+            "pa": "MIN",
+            "ca": "MIN"
+          },
+          "ls": ["FILL", "HUG"],
+          "kids": [
+            {
+              "id": "10721:936",
+              "t": "TEXT",
+              "n": "2.01 · content · header nav",
+              "x": 14,
+              "y": 12,
+              "w": 228,
+              "h": 13,
+              "ls": ["FILL", "HUG"],
+              "text": {
+                "chars": "2.01 · content · header nav",
+                "ah": "LEFT",
+                "av": "TOP",
+                "auto": "HEIGHT",
+                "segs": [
+                  {
+                    "s": 0,
+                    "e": 27,
+                    "font": { "family": "Inter", "style": "Regular" },
+                    "size": 11,
+                    "fills": [{ "type": "SOLID", "color": "#6b6e78" }],
+                    "lh": { "unit": "AUTO" },
+                    "ls": { "unit": "PERCENT", "value": 0 }
+                  }
+                ]
+              }
+            },
+            {
+              "id": "10721:937",
+              "t": "TEXT",
+              "n": "How It Works",
+              "x": 14,
+              "y": 29,
+              "w": 228,
+              "h": 18,
+              "ls": ["FILL", "HUG"],
+              "text": {
+                "chars": "How It Works",
+                "ah": "LEFT",
+                "av": "TOP",
+                "auto": "HEIGHT",
+                "segs": [
+                  {
+                    "s": 0,
+                    "e": 12,
+                    "font": { "family": "Inter", "style": "Semi Bold" },
+                    "size": 15,
+                    "fills": [{ "type": "SOLID", "color": "#121214" }],
+                    "lh": { "unit": "AUTO" },
+                    "ls": { "unit": "PERCENT", "value": 0 }
+                  }
+                ]
+              }
+            },
+            {
+              "id": "10721:938",
+              "t": "TEXT",
+              "n": "/how-it-works",
+              "x": 14,
+              "y": 51,
+              "w": 228,
+              "h": 15,
+              "ls": ["FILL", "HUG"],
+              "text": {
+                "chars": "/how-it-works",
+                "ah": "LEFT",
+                "av": "TOP",
+                "auto": "HEIGHT",
+                "segs": [
+                  {
+                    "s": 0,
+                    "e": 13,
+                    "font": { "family": "Inter", "style": "Regular" },
+                    "size": 12,
+                    "fills": [{ "type": "SOLID", "color": "#6b6e78" }],
+                    "lh": { "unit": "AUTO" },
+                    "ls": { "unit": "PERCENT", "value": 0 }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Hash app</title>
+  </head>
+  <body>
+    <nav id="top">
+      <a href="#home">Home</a>
+      <a href="#live">Live</a>
+      <a href="#explore/films">Films</a>
+      <a href="#explore/kids">Kids</a>
+      <a href="#same">Same</a>
+      <a href="#top">Back to top</a>
+    </nav>
+    <section id="home"></section>
+    <main id="view"></main>
+    <dialog id="signin">
+      <form><input type="password" name="pw" /></form>
+    </dialog>
+    <script>
+      const views = {
+        live: '<h1>Live TV</h1><p>Channels on air now.</p>',
+        'explore/films': '<h1>Films</h1><p>Feature films and dramas.</p>',
+        'explore/kids': '<h1>Kids</h1><p>Shows for children.</p>',
+      };
+      const home = '<h1>Welcome</h1><p>Pick something to watch.</p>';
+      const show = () => {
+        const key = location.hash.slice(1);
+        document.getElementById('view').innerHTML = views[key] ?? home;
+      };
+      addEventListener('hashchange', show);
+      show();
+    </script>
+  </body>
+</html>

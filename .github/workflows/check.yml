@@ -1,0 +1,43 @@
+name: check
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm check
+  install-smoke:
+    # What a new user does: no node_modules, no dist, an empty working folder. The launcher installs and builds itself.
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Chromium system libraries (Linux)
+        if: runner.os == 'Linux'
+        run: sudo npx --yes playwright@1.66.0 install-deps chromium
+      - name: First run from an empty folder
+        run: |
+          cd "$(mktemp -d)"
+          node "$GITHUB_WORKSPACE/bin/lmcap.mjs" doctor | tee out.json
+          grep -q '"ok":true' out.json
+      - name: Second run installs nothing
+        run: |
+          cd "$(mktemp -d)"
+          node "$GITHUB_WORKSPACE/bin/lmcap.mjs" doctor 2> err.txt | grep -q '"ok":true'
+          ! grep -q "first run" err.txt

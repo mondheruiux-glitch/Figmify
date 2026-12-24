@@ -1,0 +1,43 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Tokens</title>
+    <style>
+      :root {
+        --color-brand: #00c685;
+        --color-ink: rgb(17 17 17);
+        --radius-card: 12px;
+        --space-4: 1rem;
+        --not-a-token: url(x.png);
+        --alias: var(--color-brand);
+      }
+      .btn {
+        background: var(--color-brand);
+        border-radius: 9999px;
+        padding: 12px 24px;
+        color: #fff;
+        display: inline-block;
+      }
+      .card {
+        border-radius: var(--radius-card);
+        padding: var(--space-4);
+      }
+    </style>
+  </head>
+  <body>
+    <a class="btn">One</a><a class="btn">Two</a><a class="btn">Three</a>
+    <div class="card">
+      <h3>A</h3>
+      <p>x</p>
+    </div>
+    <div class="card">
+      <h3>B</h3>
+      <p>y</p>
+    </div>
+    <div class="card">
+      <h3>C</h3>
+      <p>z</p>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,48 @@
+# Known limitations
+
+- Layer quality is Figma's converter's. lmcap controls readiness and scope, not how layers are built.
+- Content inside inner scroll containers (app shells where `body` doesn't scroll) is captured as shown, not expanded.
+- Content that mounts after more than `ready.contentQuietMs` (2 s) of complete silence (no request, no DOM change) is not waited for; the screen is flagged `incomplete` (`lmcap status`) and can be redone with `lmcap recapture --incomplete`.
+- Reveal fixes touch only in-flow elements hidden by opacity or visibility. Positioned overlays (hover cards, menus, tooltips) stay as they are. Entrance offsets made of translate/scale are reset; rotations are kept.
+- Observers whose root is an element (carousels, scroll panes) behave natively, so only their visible slide is captured.
+- Pages taller than `maxPageHeight` (16,000 px) are scrolled only that far for lazy content; captures over 50 MB fail with LMC-CAP-003.
+- Matching captured frames to jobs uses the node ID when Figma returns one, else the frame width inside the route's Section.
+- Unix sockets limit path length (~104 bytes on macOS); set LMCAP_HOME to a short folder if the daemon can't start.
+- Setting `routeOverrides[glob].freeze = false` skips `FREEZE_CSS`, `finishAnimations`, and animation finishing in `settle`; animations keep running at their current frame rather than snapping to their final state.
+- Lighten: a flattened block is one image layer in Figma, not editable shapes. Only blocks with no text and no controls are flattened; turn it off with `lighten.flatten: false` (or per route).
+- Lighten: images are resampled to 2× their displayed size (1× after a size failure), so zooming far into an image in Figma shows less detail than the original file. Opaque images become JPEG.
+- Lighten: an image that cannot be fetched again (blocked, signed URL that expired) is kept as it is.
+- Organize: no prototype links across pages. On per-area layouts, links to other areas are NODE hyperlinks in spec cards instead.
+- Organize: a state frame gets a hotspot from its opener's box on the Default frame; wizard steps get none, and a control that is hidden when the page is captured gets none. The spec card and Interaction annotations always name the steps.
+- Organize: Figma allows one flow starting point per frame, so a flow that starts on the same frame as an earlier one (usually Home) has no starting point of its own.
+- Organize: roles, areas and flows are heuristics. Check `lmcap blueprint` on unusual sites and adjust with `--set`.
+- Organize: flow thumbnails use `exportAsync`, about 0.3–1 s per unique screen in the flows step.
+- Organize: running `arrange` after a recapture repositions route Sections; run the organize steps again afterwards.
+- Organize: Figma's plugin API does not offer `setFileThumbnailNodeAsync` inside `use_figma`, so the file thumbnail is not set automatically. The Read me says: right-click the Cover frame → Set as thumbnail.
+- Organize: pages that share one `<title>` are named from their URL path instead, so screens and flows stay distinguishable.
+- Organize: when no flow recipe fits (small sites), the Flows page shows short "visit" flows built from the header navigation and real links; with no links at all it explains why it is empty.
+- Organize: "What is this screen" comes from the page role (URL patterns) plus the page's own headings and counts. It describes what is there; it does not judge intent.
+- Design tokens: text styles are only created for fonts installed in Figma; texts in other fonts are not styled (listed as `skippedFonts`).
+- Design tokens: gradients, images and blur effects are not tokenised; there is one mode (a capture shows one theme).
+- Design tokens: values are matched exactly. A layer 0.5 px off a spacing token stays unlinked and is counted in the coverage.
+- Design tokens: variables lmcap made earlier that a new token set no longer contains are left in place (listed as `stale`), because layers may still be bound to them.
+- Design tokens: publishing the collection as a library is done in Figma (Assets → Publish); the plugin API cannot do it.
+- Components: found by layer structure (text and pictures ignored, at least `design.minRepeats` copies). Look-alikes that mean different things can end up in one component; rename or split them in Figma.
+- Components: `design.swap` is off by default. A swap that changes the size of a layer, or whose text font is not installed, is undone.
+- UI kit: Chromium only. Hover, focus and pressed come from CSS pseudo-classes (forced, no events). Styles a site applies with JavaScript on `mouseenter` or `focus` are not seen; open menus and dialogs come only from the interaction states captured with `--preset handoff`.
+- UI kit: a variant needs its source layer. Layers are found by their box in the frame (within 3 px or 4%); sticky headers, transforms and offsets can miss, and misses are listed (`missing`) rather than guessed.
+- UI kit: surfaces come from the colour behind the element at capture time. A picture behind it is not copied, so text over a photo is shown on the light or dark band by its colour only. The kit needs the pieces on the "for claude" page; without them the step stops with `LMC-TPL-001`.
+- UI kit: kinds are guessed from tags, ARIA and style, not from names. A link painted like a button is a Button unless it sits in a nav with look-alike siblings. Check `lmcap kit` on unusual sites.
+- UI kit: icon-only buttons get no `Label` property. Pressed state of a control is read with `:hover:active`; sites that style `:active` only via JavaScript get none.
+- UI kit: screens captured before this feature have no UI facts; recapture them with `design.kit` on.
+- Icons: found by shape (small, no text, no pictures, only vector layers), deduplicated by size and path. The same icon in two colours is one component (the first colour seen); icons drawn as CSS or fonts, or inside flattened blocks, are not found. Names come from `aria-label`, `<title>` or `alt`; otherwise `Icon 24x24`.
+- Kit swap: only layers with the same structure as the component are swapped; a text font that is not installed, or any size change, undoes that swap.
+- The step walker only understands standard controls (radios, inputs, selects, file pickers) and buttons named Continue, Next, Get started, Start, Proceed, Preview or Review. Emailed codes and steps that need a server reply stop it; `notCaptured` lists where.
+- Figma limits how many MCP calls an account can make, by plan and seat, and changes the numbers. On a Starter plan with a View seat, two full runs worked in December 2026 and a later session was refused after a few calls. If Figma refuses, lmcap cannot go on until the limit resets or the plan changes; see Figma's rate-limits page.
+- `generate_figma_design` is not offered in every Claude client. Without it lmcap cannot capture.
+- Safety: before lmcap clicks, the page stops sending socket messages and beacons, and requests whose address names a change (`delete`, `follow`, `checkout`…) are held back. A button with a harmless name that changes something through a plain GET to a harmless-looking address, a redirect, or a socket opened by a web worker is still not caught. Set `discovery.clickProbe.enabled` to false for a site where that matters.
+- Safety words exist for English, French, Spanish, Portuguese, German, Italian and Arabic. On a page whose `lang` is another language lmcap presses only tabs, menus and disclosures, so screens behind other buttons are missed (listed in the Read me).
+- A view that loads its content over a socket message after a click is captured without that content, or not at all.
+- Pages that share a layout are sampled (`discovery.samplesPerTemplate`, 2 by default); the Read me says how many were left out per layout.
+- A screen sent over 20 MB arrives but Figma opens it slowly. Empty blocks in a Figma screen are retried once; their cause on real sites (mostly at tablet width) is still unknown.
+- The Figma call estimate is a rough target. Batches of 12 and the polling delay have not been tried against real Figma; use `--batch 6` if calls are refused.

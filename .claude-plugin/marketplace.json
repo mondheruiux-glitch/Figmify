@@ -1,0 +1,12 @@
+{
+  "name": "figmify",
+  "description": "lmcap: capture an authorized website into Figma as editable layers",
+  "owner": { "name": "lmcap contributors" },
+  "plugins": [
+    {
+      "name": "lmcap",
+      "source": "./",
+      "description": "Capture an authorized website, every screen, state and flow, into a Figma Design file as editable layers, with design tokens and components."
+    }
+  ]
+}

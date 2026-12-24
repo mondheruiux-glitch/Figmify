@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>http://__FIXTURE_ORIGIN__/</loc></url>
+  <url><loc>http://__FIXTURE_ORIGIN__/hidden</loc></url>
+  <url><loc>http://__FIXTURE_ORIGIN__/private/secret</loc></url>
+</urlset>

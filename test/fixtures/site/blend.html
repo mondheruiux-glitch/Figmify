@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Blend</title>
+    <style>
+      body {
+        margin: 0;
+        font:
+          16px system-ui,
+          sans-serif;
+        background: #6a3dff;
+      }
+      .box {
+        position: relative;
+        width: 300px;
+        height: 200px;
+        margin: 40px;
+      }
+      /* Blends with whatever is behind the block, so it only looks right on the real page. */
+      .cell {
+        display: inline-block;
+        width: 10px;
+        height: 4px;
+        background: #ffffff;
+        mix-blend-mode: difference;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Blend</h1>
+    <div class="box" id="box"></div>
+    <script>
+      const b = document.getElementById('box');
+      for (let i = 0; i < 400; i++) {
+        const d = document.createElement('div');
+        d.className = 'cell';
+        b.appendChild(d);
+      }
+    </script>
+  </body>
+</html>

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Spill</title>
+    <style>
+      body {
+        margin: 0;
+        font:
+          16px system-ui,
+          sans-serif;
+      }
+      .box {
+        position: relative;
+        width: 300px;
+        height: 200px;
+        margin: 40px;
+        background: #102018;
+      }
+      .cell {
+        display: inline-block;
+        width: 10px;
+        height: 4px;
+        background: #1f3a30;
+      }
+      /* Part of the pattern is painted outside the block's own box. */
+      .spill {
+        position: absolute;
+        left: 500px;
+        top: 20px;
+        width: 160px;
+        height: 160px;
+        background: #ff0066;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Spill</h1>
+    <div class="box" id="box"></div>
+    <script>
+      const b = document.getElementById('box');
+      for (let i = 0; i < 400; i++) {
+        const d = document.createElement('div');
+        d.className = 'cell';
+        b.appendChild(d);
+      }
+      const s = document.createElement('div');
+      s.className = 'spill';
+      b.appendChild(s);
+    </script>
+  </body>
+</html>

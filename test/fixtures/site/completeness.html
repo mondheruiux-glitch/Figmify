@@ -1,0 +1,44 @@
+<!doctype html>
+<html>
+  <head>
+    <title>Completeness</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: sans-serif;
+      }
+      .card {
+        position: relative;
+        height: 300px;
+      }
+      .hover {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+      }
+      .gone {
+        display: none;
+        height: 500px;
+      }
+    </style>
+  </head>
+  <body>
+    <section>
+      <h1>Title</h1>
+      <p>Text</p>
+    </section>
+    <div id="ph1" style="height: 500px"><div style="height: 400px"></div></div>
+    <section id="ph2" style="height: 300px"></section>
+    <div id="bg" style="height: 300px; background-image: linear-gradient(red, blue)"></div>
+    <div class="gone"></div>
+    <div class="skeleton" style="height: 40px; width: 200px"></div>
+    <section id="hidden" style="opacity: 0">
+      <h2>Hidden heading</h2>
+      <p>Hidden text</p>
+    </section>
+    <div class="card">
+      <p>Card</p>
+      <div class="hover"><p>Hover text</p></div>
+    </div>
+  </body>
+</html>

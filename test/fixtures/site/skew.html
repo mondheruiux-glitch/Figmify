@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Skew</title>
+    <style>
+      body {
+        margin: 0;
+        font:
+          16px system-ui,
+          sans-serif;
+      }
+      .section {
+        position: relative;
+        height: 400px;
+        overflow: hidden;
+        background: #0a1a14;
+      }
+      /* A dense, faint pattern that is rotated and skewed, like a decorative background. */
+      .grid {
+        position: absolute;
+        left: 20%;
+        top: -20%;
+        width: 100%;
+        height: 100%;
+        transform: translate(-30%, -10%) rotate(-18deg) skewX(-20deg);
+      }
+      .cell {
+        display: inline-block;
+        width: 40px;
+        height: 20px;
+        box-sizing: border-box;
+        border: 1px solid rgba(0, 255, 160, 0.25);
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Skew</h1>
+    <div class="section"><div class="grid" id="grid"></div></div>
+    <script>
+      const g = document.getElementById('grid');
+      for (let i = 0; i < 1200; i++) {
+        const d = document.createElement('div');
+        d.className = 'cell';
+        g.appendChild(d);
+      }
+    </script>
+  </body>
+</html>

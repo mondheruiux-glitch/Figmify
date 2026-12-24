@@ -1,0 +1,227 @@
+<!doctype html>
+<html>
+  <head>
+    <title>UI catalog</title>
+    <style>
+      body {
+        font-family: sans-serif;
+        margin: 0;
+        background: #fff;
+        color: #111;
+      }
+      header {
+        display: flex;
+        gap: 16px;
+        align-items: center;
+        padding: 12px 24px;
+        background: #0a1a14;
+      }
+      header a {
+        color: #fff;
+        text-decoration: none;
+        padding: 6px 12px;
+      }
+      .menu-btn {
+        background: transparent;
+        color: #fff;
+        border: 1px solid #fff;
+        padding: 6px 12px;
+      }
+      aside {
+        position: absolute;
+        left: 0;
+        top: 70px;
+        width: 200px;
+        height: 700px;
+        background: #f1f5f3;
+      }
+      main {
+        margin-left: 220px;
+        padding: 16px;
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 20px;
+        border-radius: 10px;
+        font: 600 15px sans-serif;
+        border: 0;
+      }
+      .primary {
+        background: #00c685;
+        color: #0a1a14;
+      }
+      .secondary {
+        background: #e6e8e7;
+        color: #111;
+      }
+      .tertiary {
+        background: transparent;
+        color: #0a1a14;
+        padding: 10px 20px;
+      }
+      .textbtn {
+        background: transparent;
+        color: #0a1a14;
+        padding: 0;
+        text-decoration: underline;
+      }
+      .danger {
+        background: #d92d20;
+        color: #fff;
+      }
+      .iconbtn {
+        padding: 10px;
+        background: #e6e8e7;
+      }
+      .chip {
+        display: inline-block;
+        background: #eef;
+        border-radius: 12px;
+        padding: 2px 10px;
+        font-size: 13px;
+        text-decoration: none;
+        color: #223;
+      }
+      .avatar {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: #99a;
+        display: inline-block;
+      }
+      .card {
+        width: 260px;
+        border: 1px solid #ccd;
+        border-radius: 12px;
+        padding: 16px;
+        display: inline-block;
+        vertical-align: top;
+        margin: 8px;
+      }
+      .card img {
+        width: 100%;
+        height: 80px;
+        background: #ccd;
+        display: block;
+      }
+      .num {
+        font-size: 32px;
+        font-weight: 700;
+      }
+      table {
+        border-collapse: collapse;
+      }
+      td,
+      th {
+        border: 1px solid #ccd;
+        padding: 6px 10px;
+      }
+      input,
+      textarea {
+        border: 1px solid #667;
+        border-radius: 6px;
+        padding: 8px;
+        display: block;
+      }
+      .alert {
+        background: #fef3c7;
+        padding: 12px;
+        border-radius: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <a href="/">Home</a>
+      <button class="menu-btn" aria-expanded="false" aria-controls="m">Menu</button>
+    </header>
+    <aside aria-label="Docs"><a href="/a">Intro</a> <a href="/b">Setup</a></aside>
+    <main>
+      <nav aria-label="Breadcrumb">
+        <ol>
+          <li><a href="/">Home</a></li>
+          <li><a href="/a">Docs</a></li>
+          <li aria-current="page">Setup</li>
+        </ol>
+      </nav>
+      <nav aria-label="Pagination"><a href="?p=1">1</a> <a href="?p=2">2</a> <a href="?p=3">3</a></nav>
+
+      <p>
+        <button class="btn primary">Get a quote</button>
+        <button class="btn secondary" style="border: 1px solid #889">Compare</button>
+        <button class="btn tertiary">Learn more</button>
+        <button class="btn textbtn">Read terms</button>
+        <button class="btn iconbtn" aria-label="Close">
+          <svg width="16" height="16"><path d="M0 0L16 16" /></svg>
+        </button>
+        <button class="btn danger">Delete account</button>
+        <button class="btn secondary">
+          <svg width="16" height="16"><circle cx="8" cy="8" r="6" /></svg>Lead icon
+        </button>
+        <button class="btn secondary">
+          Trail icon<svg width="16" height="16"><circle cx="8" cy="8" r="6" /></svg>
+        </button>
+      </p>
+
+      <label for="q">Search</label>
+      <input id="q" type="search" placeholder="Search plans" aria-describedby="qh" />
+      <small id="qh">Type a plan name</small>
+      <label for="pw">Password</label>
+      <input id="pw" type="password" aria-invalid="true" aria-describedby="pwe" />
+      <div id="pwe" role="alert">Use at least 8 characters</div>
+      <label for="d">Date</label>
+      <input id="d" type="date" />
+      <label for="n">Name</label>
+      <input id="n" type="text" placeholder="Your name" />
+
+      <table>
+        <tr>
+          <th>Plan</th>
+          <th>Price</th>
+        </tr>
+        <tr>
+          <td>Basic</td>
+          <td>10</td>
+        </tr>
+        <tr>
+          <td>Plus</td>
+          <td>20</td>
+        </tr>
+      </table>
+      <ul>
+        <li>One</li>
+        <li>Two</li>
+        <li>Three</li>
+      </ul>
+      <p><a class="chip tag" href="/t/a">Health</a> <a class="chip tag" href="/t/b">Home</a></p>
+      <span class="avatar" aria-label="User avatar"></span>
+      <progress value="30" max="100"></progress>
+      <div class="alert" role="alert">Saved your changes</div>
+      <details>
+        <summary>What is covered?</summary>
+        <p>Everything.</p>
+      </details>
+      <button id="open-d">Open plans</button>
+      <dialog id="dlg"><p>Hidden dialog</p></dialog>
+
+      <div>
+        <div class="card">
+          <img alt="" />
+          <h3>Plan A</h3>
+          <p class="price">$19 per month</p>
+        </div>
+        <div class="card">
+          <span class="avatar"></span>
+          <h3>Sam Lee</h3>
+          <p>Founder</p>
+        </div>
+        <div class="card">
+          <div class="stat"><span class="num">120</span><span>Members</span></div>
+          <p>Active this year</p>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>

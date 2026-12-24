@@ -1,0 +1,20 @@
+{
+  "name": "Flow pieces",
+  "source": {
+    "fileKey": "<your-Figma-File-key>",
+    "page": "for claude",
+    "pageId": "10720:20017",
+    "section": "flows (10721:954)"
+  },
+  "flow card": {
+    "id": "10721:948",
+    "note": "vertical auto layout, 320x267",
+    "photo": [{ "id": "10721:949", "role": "step screenshot (320x200)" }],
+    "text": [
+      { "id": "10721:950", "role": "step id", "placeholder": "F1.1 · 1.01" },
+      { "id": "10721:951", "role": "screen title", "placeholder": "Your Project" },
+      { "id": "10721:952", "role": "how the step is reached", "placeholder": "via start" }
+    ]
+  },
+  "arrow": { "id": "10721:947", "size": [40, 0], "note": "vector between cards" }
+}

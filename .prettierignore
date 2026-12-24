@@ -1,0 +1,4 @@
+dist
+.lmcap
+pnpm-lock.yaml
+contract/*.txt

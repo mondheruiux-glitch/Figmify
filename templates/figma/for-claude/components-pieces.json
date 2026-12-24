@@ -1,0 +1,57 @@
+{
+  "name": "Component library pieces",
+  "source": {
+    "fileKey": "<your-Figma-File-key>",
+    "page": "for claude",
+    "pageId": "10720:20017",
+    "section": "components",
+    "sectionId": "10731:4858"
+  },
+  "created": "2026-12-19",
+  "pieces": {
+    "category header": {
+      "id": "10731:4843",
+      "size": [1030, null],
+      "text": ["Title", "Count", "Description"]
+    },
+    "group divider": { "id": "10731:4847", "size": [1030, null], "text": ["Title"] },
+    "component block title": { "id": "10731:4849", "size": [1030, null], "text": ["Title", "Description"] },
+    "row label": { "id": "10731:4852", "size": [150, null], "text": ["Label"] },
+    "column label": { "id": "10731:4854", "size": [160, null], "text": ["Label"] },
+    "surface light": {
+      "id": "10731:4856",
+      "size": [880, 96],
+      "fill": "replaced by the site's lightest colour variable"
+    },
+    "surface dark": {
+      "id": "10731:4857",
+      "size": [880, 96],
+      "fill": "replaced by the site's darkest colour variable"
+    }
+  },
+  "structure board": {
+    "id": "10731:4861",
+    "note": "Atoms, Molecules, Organisms, Templates. Each shows: category header, group divider, component block title, then 'Component + Labels' (column labels on top, row labels on the left, light and dark surface bands, dashed cells where variants go).",
+    "categories": {
+      "Atoms": "10731:4862",
+      "Molecules": "10731:4899",
+      "Organisms": "10731:4936",
+      "Templates": "10731:4973"
+    }
+  },
+  "grid": {
+    "cell": [160, 64],
+    "columnStep": 176,
+    "firstColumnX": 166,
+    "labelColumnWidth": 150,
+    "bandX": 150,
+    "bandHeight": 96,
+    "bandY": [40, 144]
+  },
+  "atomicLevels": {
+    "Atoms": ["Buttons", "Links", "Badges", "Inputs (text field, textarea, select)", "Icons"],
+    "Molecules": ["Form field", "Nav item", "List row", "Card header"],
+    "Organisms": ["Navigation bar", "Cards", "Forms", "Footer"],
+    "Templates": ["Page sections (hero, pricing, FAQ, contact)"]
+  }
+}

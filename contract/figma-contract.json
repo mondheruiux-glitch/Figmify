@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "recordedAt": "2026-12-18",
+  "scriptUrl": "https://mcp.figma.com/mcp/html-to-design/capture.js",
+  "endpointTemplate": "https://mcp.figma.com/mcp/capture/{captureId}/submit",
+  "strategy": "api",
+  "apiCall": "figma.captureForDesign",
+  "selector": "body",
+  "completion": "response",
+  "submitMethod": "POST",
+  "maxBytes": 52428800,
+  "pollIntervalMs": 5000,
+  "maxPolls": 10,
+  "nodeIdAccepts": ["PAGE"],
+  "pollReturnsNodeId": true,
+  "captureIdPattern": "^[A-Za-z0-9_-]{8,128}$"
+}

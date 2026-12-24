@@ -1,0 +1,109 @@
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+const read = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8');
+const json = (rel: string) => JSON.parse(read(rel)) as Record<string, any>;
+
+describe('plugin manifests', () => {
+  const pkg = json('package.json');
+  const plugin = json('.claude-plugin/plugin.json');
+  const market = json('.claude-plugin/marketplace.json');
+
+  it('plugin version equals package version (an update is only seen when it changes)', () => {
+    expect(plugin.version).toBe(pkg.version);
+  });
+
+  it('the marketplace lists this plugin by the manifest name, from the repo root', () => {
+    expect(plugin.name).toBe('lmcap');
+    expect(market.name).toBe('figmify');
+    expect(market.plugins).toHaveLength(1);
+    expect(market.plugins[0].name).toBe(plugin.name);
+    expect(market.plugins[0].source).toBe('./');
+    expect(market.owner?.name).toBeTruthy();
+  });
+
+  it('no build output or install stamp is committed (a stamp without a build stops every new install)', () => {
+    const files = execFileSync(
+      'git',
+      ['ls-files', '.lmcap-built', '.lmcap-bootstrap.lock', 'dist', '.lmcap'],
+      {
+        encoding: 'utf8',
+      },
+    );
+    expect(files).toBe('');
+    expect(read('.gitignore')).toMatch(/^\.lmcap-built$/m);
+  });
+
+  it('the launcher exists and the skill sits where plugins look for it', () => {
+    expect(read('bin/lmcap.mjs').startsWith('#!/usr/bin/env node')).toBe(true);
+    expect(read('skills/lmcap/SKILL.md')).toMatch(/^---\nname: lmcap\n/);
+  });
+});
+
+describe('skill lint', () => {
+  const skill = read('skills/lmcap/SKILL.md');
+  const references = ['accounts', 'design', 'problems'].map((n) => read(`skills/lmcap/reference/${n}.md`));
+  const everything = [skill, ...references].join('\n');
+  const commands = [...read('src/cli/bin.ts').matchAll(/^\s+'?([a-z][a-z-]*)'?: async/gm)].map((m) => m[1]!);
+  const figmaModes = [
+    ...read('src/cli/commands/figma.ts').matchAll(/(?:mode|positionals\[0\]) === '([a-z-]+)'/g),
+  ].map((m) => m[1]!);
+
+  it('finds the registered commands', () => {
+    expect(commands).toContain('scan');
+    expect(commands).toContain('figma-script');
+    expect(figmaModes).toContain('setup');
+    expect(figmaModes).toContain('probe-file');
+  });
+
+  it('never tells Claude to use pnpm', () => {
+    expect(everything).not.toMatch(/pnpm/);
+  });
+
+  it('stays small, and every reference file it points to exists', () => {
+    expect(Buffer.byteLength(skill)).toBeLessThan(9 * 1024);
+    for (const m of skill.matchAll(/reference\/([a-z-]+)\.md/g))
+      expect(read(`skills/lmcap/reference/${m[1]}.md`).length).toBeGreaterThan(0);
+  });
+
+  it('runs lmcap through the launcher path and allows exactly that', () => {
+    expect(skill).toContain('node "${CLAUDE_PLUGIN_ROOT}/bin/lmcap.mjs"');
+    expect(skill).toMatch(/allowed-tools: Bash\(node "\$\{CLAUDE_PLUGIN_ROOT\}\/bin\/lmcap\.mjs" \*\)/);
+  });
+
+  it('every `lmcap <command>` in code spans is a registered command', () => {
+    const used = [...everything.matchAll(/(?:`|&& |\| )lmcap ([a-z][a-z-]*)/g)].map((m) => m[1]!);
+    expect(used.length).toBeGreaterThan(10);
+    for (const c of used) expect(commands, `unknown command: lmcap ${c}`).toContain(c);
+  });
+
+  it('every `figma-script <kind>` is one the command accepts', () => {
+    const used = [...everything.matchAll(/lmcap figma-script ([a-z-]+)/g)].map((m) => m[1]!);
+    expect(used.length).toBeGreaterThan(3);
+    for (const k of used) expect(figmaModes, `unknown figma-script kind: ${k}`).toContain(k);
+  });
+
+  it('asks one question and runs the commands in the order of the plan: doctor, preflight, scan, loop, finish, organize, report', () => {
+    const order = [
+      'doctor',
+      'preflight',
+      'scan',
+      'figma-bind',
+      'next',
+      'figma-verified',
+      'organize-plan',
+      'report',
+    ];
+    const at = order.map((c) => skill.search(new RegExp(`lmcap ${c}\\b`)));
+    expect(
+      at.every((n) => n >= 0),
+      `missing: ${order.filter((_, i) => at[i]! < 0)}`,
+    ).toBe(true);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
+    expect(skill.match(/Ask exactly ONE question/g)).toHaveLength(1);
+    expect(skill).toContain('figma-script probe-file');
+    expect(skill).toContain('canEdit:false');
+  });
+});

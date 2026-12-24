@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.lmcap/
+.lmcap-built
+.lmcap-bootstrap.lock/
+*.log
+.DS_Store
