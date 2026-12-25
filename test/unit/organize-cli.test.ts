@@ -10,6 +10,7 @@ describe('organize steps', () => {
       'structure',
       'area:a1',
       'sitemap',
+      'flows', // the page says why there are none
       'cover',
     ]);
   });

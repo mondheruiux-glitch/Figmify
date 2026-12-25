@@ -68,6 +68,9 @@ export async function useFigma(
   return { out: text ? JSON.parse(text) : { raw: result, error }, ran: input.code.length };
 }
 
+/** The answer that ended the run. Of answers that came at the same time, any can be the one. */
+export const endOf = (seen: Seen[]) => seen.find((s) => s.out.finished)?.out ?? {};
+
 /** Sends calls, then the calls each answer holds, until none is left. */
 export async function follow(
   figma: MockFigma,

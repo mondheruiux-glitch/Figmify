@@ -46,14 +46,14 @@ turned a 14-character placeholder into a 45,000-character script, and `PostToolU
 Not yet tested: Figma's real server, the desktop app, and what a permission prompt shows.
 
 - **1.1 Hook in.** `hooks/hooks.json` and `bin/hook.mjs`. Claude sends
-  `// lmcap:<run>:<step>[:part]` + `return { lmcapHookMissing: true }`; the hook replaces `code` with the script from disk.
+  `// lmcap:<run>:<step>[:part]` + `return { placeholder: true }`; the hook replaces `code` with the script from disk.
   It must finish in under a second, and pass every other `use_figma` call through untouched.
 - **1.2 Hook safety.** Replace only when the whole code matches the placeholder, the run exists on this machine and
   `fileKey` is that run's file. Never approve a call: Claude Code's own permission prompts stay.
 - **1.3 Hook out.** After the call, record the result (`figma-organized`, `figma-bind`, `figma-verified`, `figma-arranged`)
   and give Claude one line: `cover ok · next: …`. A failed record says so and names the code.
 - **1.4 Capture loop too.** Record `generate_figma_design` tickets and answers the same way.
-- **1.5 Without hooks.** `lmcapHookMissing` comes back: send the script in checked pieces of at most 6,000 characters,
+- **1.5 Without hooks.** the placeholder's own answer comes back: send the script in checked pieces of at most 6,000 characters,
   stored in the file, then run it. A damaged piece is sent again alone.
 - **1.6 One driver.** `lmcap organize-next --run R` returns only the next placeholders. A step that fails is retried twice,
   then reported; steps that do not need it still run. SKILL.md §6 shrinks to this loop.
@@ -148,7 +148,9 @@ components and screens.
 
 ## Phase 6: nothing is "done" until it is checked
 
-- **6.1 `lmcap audit`.** One read-only script checks the real file: five pages, none empty; ledger complete; component rules;
+- **6.1 `lmcap audit`.** **Built in 0.3.0** (`src/figma/audit.ts` holds the checks and limits; tested only with the stand-in
+  Figma). Still to add with the phase that builds them: the five pages (5), every link in the ledger (2), nesting of
+  components (4), prototype links (5). One read-only script checks the real file: five pages, none empty; ledger complete; component rules;
   token links; swap rate; names; overlaps; flow links. Each result is a number with a limit.
 - **6.2 Repair.** A failed check reruns the step that owns it, twice at most, then audits again.
 - **6.3 Honest ending.** The final message says "Complete" only when the audit passes. Otherwise "Finished with N problems", listed first.

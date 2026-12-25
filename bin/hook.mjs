@@ -10,7 +10,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const NAME = String.raw`(run_\d{14}_[A-Za-z0-9]+):([a-z][a-z0-9-]*(?::[a-z0-9-]+)*)#(\d+)\/(\d+)`;
-const PLACEHOLDER = new RegExp(String.raw`^return \{\s*lmcapHookMissing: true,?\s*\};?\s*// lmcap:${NAME}$`);
+const PLACEHOLDER = new RegExp(String.raw`^return \{\s*placeholder: true,?\s*\};?\s*// lmcap:${NAME}$`);
 const MARKER = new RegExp(String.raw`^// lmcap:${NAME}\n`);
 
 // The same rule as bin/lmcap.mjs, but every candidate: Claude's folder can change during a session.

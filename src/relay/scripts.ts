@@ -3,12 +3,14 @@ import { join } from 'node:path';
 import { fileHasCode, organizeScript, type StepOptions } from '../cli/commands/organize.js';
 import type { RunConfig } from '../config/schema.js';
 import { AppError } from '../errors.js';
+import { auditData } from '../figma/audit.js';
 import { kitAuditData } from '../figma/design-data.js';
 import { arrangeData, engineOf, renderScript, renderStep, setupData } from '../figma/organizer.js';
 import { MAX_CODE, scriptPart, splitCount } from '../figma/split.js';
 import { templateData, type TreeName } from '../figma/template-data.js';
 import { paths } from '../paths.js';
 import type { RunRow, Store } from '../store/db.js';
+import { loadBlueprint } from '../structure/blueprint.js';
 import { markerLine, placeholder } from './marker.js';
 import { piecesOf } from './pieces.js';
 
@@ -52,6 +54,11 @@ export function scriptOf({ store, run, config }: Relay, step: string, opts: Step
       ).code;
     case 'kit-audit':
       return renderScript('figma/kit-audit.js', kitAuditData(store, run.id, config));
+    case 'audit':
+      return renderScript(
+        'figma/audit.js',
+        auditData(store, run.id, config, loadBlueprint(store, run.id, config), step),
+      );
     default:
       return organizeScript(store, run.id, config, step, opts);
   }

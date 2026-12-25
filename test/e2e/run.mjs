@@ -99,6 +99,9 @@ console.log(
       longestScriptWrittenByClaude: Math.max(0, ...written),
       charactersOfCodeWrittenByClaude: written.reduce((a, b) => a + b, 0),
       organize: JSON.parse(next(['organize-next']) || 'null'),
+      audit: JSON.parse(next(['audit', '--show']) || 'null')
+        ?.checks.filter((c) => !c.ok)
+        .map((c) => `${c.level}: ${c.result}`),
       pages: JSON.parse(readFileSync(join(dir, 'file.json'), 'utf8')),
       answer: lines.find((l) => l.type === 'result')?.result,
     },

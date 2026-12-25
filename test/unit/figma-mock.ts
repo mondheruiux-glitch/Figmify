@@ -85,6 +85,10 @@ export class N {
   clipsContent = false;
   characters = '';
   hyperlinks: unknown[] = [];
+  /** The link of the whole text; lmcap never links a part of one. */
+  get hyperlink(): unknown {
+    return (this.hyperlinks.at(-1) as { link: unknown } | undefined)?.link ?? null;
+  }
   // Real Figma refuses two starting points for one node ("Found duplicate input nodeIds").
   private _starts: Array<{ nodeId: string; name: string }> = [];
   get flowStartingPoints(): Array<{ nodeId: string; name: string }> {

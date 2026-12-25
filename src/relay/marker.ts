@@ -15,8 +15,11 @@ export interface Marker {
 
 const nameOf = (m: Marker) => `lmcap:${m.run}:${m.step}#${m.part}/${m.total}`;
 
-/** What Claude sends as `use_figma` code. If no hook replaces it, Figma runs it and says so. */
-export const placeholder = (m: Marker) => `return { lmcapHookMissing: true }; // ${nameOf(m)}`;
+/**
+ * What Claude sends as `use_figma` code. If no hook replaces it, Figma runs it and answers `{"placeholder":true}`.
+ * The words are neutral on purpose: Claude once took a line with "hook missing" in it for the answer and never sent it.
+ */
+export const placeholder = (m: Marker) => `return { placeholder: true }; // ${nameOf(m)}`;
 export const markerLine = (m: Marker) => `// ${nameOf(m)}`;
 
 export function parseMarker(code: string): Marker | null {

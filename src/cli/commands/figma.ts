@@ -4,7 +4,17 @@ import { parseArgs } from 'node:util';
 import { AppError } from '../../errors.js';
 import { renderScript } from '../../figma/organizer.js';
 import { scriptPart, splitCount } from '../../figma/split.js';
-import { advance, setPiecesMode, settle, singleCalls, startPass, wholeScript } from '../../relay/driver.js';
+import { describeCheck } from '../../figma/audit.js';
+import {
+  advance,
+  auditOf,
+  onlyChecked,
+  setPiecesMode,
+  settle,
+  singleCalls,
+  startPass,
+  wholeScript,
+} from '../../relay/driver.js';
 import { answerOf } from '../../relay/hook.js';
 import { piecesOf } from '../../relay/pieces.js';
 import { scriptOf } from '../../relay/scripts.js';
@@ -92,6 +102,43 @@ export async function organizeNext(argv: string[]): Promise<void> {
         ...(values['rebuild-kit'] ? { rebuild: true } : {}),
         ...(values.force ? { force: true } : {}),
       });
+    // After a check on its own, this command goes back to building.
+    else if (onlyChecked(r)) startPass(r);
+    emit({ run: r.run.id, ...advance(r) });
+  } finally {
+    r.store.close();
+  }
+}
+
+/** lmcap audit: the calls that check the file as it is now. --show prints every check of the last audit. */
+export async function audit(argv: string[]): Promise<void> {
+  const { values } = parseArgs({
+    args: argv,
+    options: { run: { type: 'string' }, show: { type: 'boolean' }, 'no-hooks': { type: 'boolean' } },
+    strict: true,
+  });
+  const r = openRun(values.run);
+  try {
+    if (values.show) {
+      const a = auditOf(r);
+      if (!a) throw new AppError('LMC-ORG-008');
+      emit({
+        run: r.run.id,
+        ok: a.ok,
+        passed: a.passed,
+        of: a.of,
+        checks: a.checks.map((c) => ({
+          check: c.id,
+          ok: c.ok,
+          level: c.level,
+          result: describeCheck(c),
+          ...(c.at.length ? { layers: c.at } : {}),
+        })),
+      });
+      return;
+    }
+    if (values['no-hooks']) setPiecesMode(r);
+    startPass(r, { audit: true });
     emit({ run: r.run.id, ...advance(r) });
   } finally {
     r.store.close();

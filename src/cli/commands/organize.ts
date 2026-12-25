@@ -152,7 +152,7 @@ export function organizeSteps(bp: Pick<Blueprint, 'areas' | 'flows'>, design: De
     ...(design.components || design.kit || design.icons ? ['foundations'] : []),
     ...perArea('area'),
     'sitemap',
-    ...(bp.flows.length ? ['flows'] : []),
+    'flows', // without flows it says why, so the page is never blank
     'cover',
   ];
 }
@@ -168,9 +168,9 @@ export function organizeBatches(
   lead?: (step: string) => boolean,
 ): string[][] {
   const kind = (s: string) => s.split(':')[0]!;
-  // `profile` only reads, and `area` writes its own page when there is a page per area. `bind` shares one
+  // `profile` and `audit` only read, and `area` writes its own page when there is a page per area. `bind` shares one
   // variables file and `swap` changes shared components, so those, and everything else, run one at a time.
-  const parallel = new Set(['profile', ...(layout === 'per-area' ? ['area'] : [])]);
+  const parallel = new Set(['profile', 'audit', ...(layout === 'per-area' ? ['area'] : [])]);
   const out: string[][] = [];
   const alone = new Set<string[]>();
   const led = new Set<string>();
