@@ -46,3 +46,4 @@
 - Pages that share a layout are sampled (`discovery.samplesPerTemplate`, 2 by default); the Read me says how many were left out per layout.
 - A screen sent over 20 MB arrives but Figma opens it slowly. Empty blocks in a Figma screen are retried once; their cause on real sites (mostly at tablet width) is still unknown.
 - The Figma call estimate is a rough target. Batches of 12 and the polling delay have not been tried against real Figma; use `--batch 6` if calls are refused.
+- The hooks that carry scripts were tried with Claude Code and a stand-in Figma server, not yet with Figma's own server or in the desktop app. A client without plugin hooks uses the slower way (small checked pieces).

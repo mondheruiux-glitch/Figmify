@@ -3,7 +3,7 @@ import { organizeSteps, recordStep, stepData } from '../../src/cli/commands/orga
 import { loadBlueprint } from '../../src/structure/blueprint.js';
 import { populateFrame } from './design-fixture.js';
 import { mockFigma, runScript } from './figma-mock.js';
-import { scene } from './organize-scene.js';
+import { kitScene, scene } from './organize-scene.js';
 
 async function organize(x: ReturnType<typeof scene>) {
   const bp = loadBlueprint(x.store, x.run.id, x.config);
@@ -109,61 +109,8 @@ describe('organize end to end (mock Figma)', () => {
   });
 
   it('with the kit and icons on: kit, icons and patterns build in order, Read me and spec cards mention them, a rerun adds nothing', async () => {
-    const x = scene();
-    const config = {
-      ...x.config,
-      design: { ...x.config.design, tokens: true, components: true, kit: true, icons: true, minRepeats: 2 },
-    };
-    for (const j of x.store.listJobs(x.run.id).filter((n) => n.nodeId)) {
-      const frame = x.figma.all().find((n) => n.id === j.nodeId)!;
-      const { button } = populateFrame(x.figma, frame);
-      button.x = 24;
-      button.y = 24;
-      button.resize(120, 40);
-      const vec = x.figma.createVector();
-      vec.resize(16, 16);
-      vec.vectorPaths = [{ data: 'M0 0L8 8' }];
-      const wrap = x.figma.createFrame();
-      wrap.x = 300;
-      wrap.y = 24;
-      wrap.resize(24, 24);
-      wrap.appendChild(vec);
-      frame.appendChild(wrap);
-    }
-    const home = x.store.listJobs(x.run.id).find((j) => j.routeId === x.home)!;
-    const style = {
-      bg: '#00c685',
-      fg: '#ffffff',
-      border: null,
-      borderW: 0,
-      radius: 8,
-      family: 'Inter',
-      weight: 600,
-      size: 14,
-      h: 40,
-      padX: 20,
-      outline: null,
-      underline: false,
-      opacity: 1,
-    };
-    x.store.setScreenFacts(x.run.id, home.id, {
-      ...x.store.getScreenFacts(home.id)!,
-      ui: {
-        els: [
-          {
-            kind: 'button',
-            box: { x: 24, y: 24, w: 120, h: 40 },
-            label: 'Buy',
-            group: 'button:p',
-            region: 'main',
-            flags: {},
-            style,
-          },
-        ],
-        icons: [{ box: { x: 300, y: 24, w: 24, h: 24 }, name: 'Shield' }],
-        states: { 'button:p': { hover: { bg: '#00a870' } } },
-      },
-    });
+    const x = kitScene();
+    const { config } = x;
     const bp = loadBlueprint(x.store, x.run.id, config);
     const steps = organizeSteps(bp, config.design);
     expect(steps.slice(steps.indexOf('kit') - 1, steps.indexOf('kit') + 3)).toEqual([

@@ -38,6 +38,9 @@ page (a plan's page limit), pages merge in this order instead of failing: 3 into
 
 ## Phase 1: scripts reach Figma intact
 
+**Built in 0.2.0**, and run with a real Claude Code session against the stand-in Figma server (`test/e2e/run.mjs`). Still to
+check with Figma's real server and the desktop app.
+
 Fixes most of the table, so it comes first. **Tested before planning:** with a stand-in Figma server, a `PreToolUse` hook
 turned a 14-character placeholder into a 45,000-character script, and `PostToolUse` received the full answer.
 Not yet tested: Figma's real server, the desktop app, and what a permission prompt shows.

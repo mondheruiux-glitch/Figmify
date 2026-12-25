@@ -13,19 +13,21 @@ Figma's MCP server is not connected. Connect it, then run /lmcap again:
 (Figma's own steps: https://developers.figma.com/docs/figma-mcp-server/)
 ```
 
-## Organize scripts
+## A Figma step failed
 
-If `figma-script` fails with `LMC-ORG-002`, the script is over `use_figma`'s 50,000-character limit: run it in parts,
-`figma-script organize --step S --part 1`, then `--part 2` … up to the number the error names, each passed unchanged to
-`use_figma` one after another (the early parts only carry the data; the last one runs the step). Record the result of the last part.
-Each step's code is sent once: after a step of that kind is recorded, its next scripts carry only data and a short
-loader that reads the code from the file. A step whose batch holds it alone runs first so the others can load its code.
-A result `{"lmcapMissingCode": …}` means the file lost that code and nothing ran: `figma-organized` answers
-`LMC-ORG-005`; get the script again with `--with-code` and run it.
+lmcap tries a failed step three times, then goes on with the steps that do not need it. `finished` lists what is missing:
+
+- `LMC-ORG-006` → the script failed inside Figma. `LMC-ORG-007` → left out because a step it needs failed.
+- `LMC-TPL-*` → the "for claude" page lost a piece: ask the user to delete that page, then `organize-next --run R --again`.
+- `LMC-ORG-004` → the kit is used on screens; see `reference/design.md`.
+- `LMC-ORG-001` → a result was malformed or a step ran out of order.
+
+`lmcap organize-next --run R --again` tries the missing steps once more. If they fail again, tell the user which step and code.
+
+The hook refuses a call with a reason: "already recorded" → run `organize-next`; "its own Figma file" → use the run's fileKey.
 
 ## Stops and error codes
 
 - `LMC-CAP-004` (ID already used) needs nothing: lmcap requeues the job and `next` asks for a new ticket.
 - `LMC-CAP-006` (capture over the upload budget) needs nothing: lmcap retries the job lighter. If a job still fails at
   the top level, tell the user its label and suggest `routeOverrides` or `lmcap size --url <PAGE> --authorized --compare`.
-- `LMC-ORG-001` → a step result was malformed or ran out of order: run `organize-plan` and redo from `structure`.

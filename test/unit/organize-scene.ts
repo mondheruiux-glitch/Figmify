@@ -1,13 +1,14 @@
 import { componentPieces } from '../../src/figma/design-data.js';
 import { coverTemplate } from '../../src/figma/templates.js';
+import { populateFrame } from './design-fixture.js';
 import { installCoverTemplates, installPieces, mockFigma } from './figma-mock.js';
 import { seedRun } from './seed-run.js';
 
 const L = { maxAttempts: 3, maxPolls: 60 };
 
 /** A seeded run whose screens are frames in a mock Figma file, ready for every organize step. */
-export function scene(extend?: (s: ReturnType<typeof seedRun>) => void) {
-  const s = seedRun();
+export function scene(extend?: (s: ReturnType<typeof seedRun>) => void, db?: string) {
+  const s = seedRun(db);
   extend?.(s);
   const { store, run } = s;
   const figma = mockFigma();
@@ -49,4 +50,65 @@ export function scene(extend?: (s: ReturnType<typeof seedRun>) => void) {
     cssVars: [],
   });
   return { ...s, figma, page };
+}
+
+/** The same with content in the frames, UI facts on Home, and every design step switched on. */
+export function kitScene(db?: string) {
+  const x = scene(undefined, db);
+  const config = {
+    ...x.config,
+    design: { ...x.config.design, tokens: true, components: true, kit: true, icons: true, minRepeats: 2 },
+  };
+  for (const j of x.store.listJobs(x.run.id).filter((n) => n.nodeId)) {
+    const frame = x.figma.all().find((n) => n.id === j.nodeId)!;
+    const { button } = populateFrame(x.figma, frame);
+    button.x = 24;
+    button.y = 24;
+    button.resize(120, 40);
+    const vec = x.figma.createVector();
+    vec.resize(16, 16);
+    vec.vectorPaths = [{ data: 'M0 0L8 8' }];
+    const wrap = x.figma.createFrame();
+    wrap.x = 300;
+    wrap.y = 24;
+    wrap.resize(24, 24);
+    wrap.appendChild(vec);
+    frame.appendChild(wrap);
+  }
+  const home = x.store.listJobs(x.run.id).find((j) => j.routeId === x.home)!;
+  const style = {
+    bg: '#00c685',
+    fg: '#ffffff',
+    border: null,
+    borderW: 0,
+    radius: 8,
+    family: 'Inter',
+    weight: 600,
+    size: 14,
+    h: 40,
+    padX: 20,
+    outline: null,
+    underline: false,
+    opacity: 1,
+  };
+  x.store.setScreenFacts(x.run.id, home.id, {
+    ...x.store.getScreenFacts(home.id)!,
+    ui: {
+      els: [
+        {
+          kind: 'button',
+          box: { x: 24, y: 24, w: 120, h: 40 },
+          label: 'Buy',
+          group: 'button:p',
+          region: 'main',
+          flags: {},
+          style,
+        },
+      ],
+      icons: [{ box: { x: 300, y: 24, w: 24, h: 24 }, name: 'Shield' }],
+      states: { 'button:p': { hover: { bg: '#00a870' } } },
+    },
+  });
+  x.store.setRunConfig(x.run.id, config);
+  return { ...x, config, run: x.store.getRun(x.run.id) };
 }

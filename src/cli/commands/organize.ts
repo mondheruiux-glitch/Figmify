@@ -1,5 +1,4 @@
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { z } from 'zod';
 import type { RunConfig } from '../../config/schema.js';
@@ -128,6 +127,11 @@ const RESULTS = {
   }),
 };
 
+/** The script behind each kind of step. */
+const ENGINES: Record<string, string> = Object.fromEntries(
+  Object.keys(RESULTS).map((kind) => [kind, `figma/${kind}.js`]),
+);
+
 export interface DesignSteps {
   tokens?: boolean;
   components?: boolean;
@@ -220,6 +224,12 @@ function fileHasCode(store: Store, runId: string, hash: string): boolean {
   return (last?.data as { present?: boolean } | undefined)?.present === true;
 }
 
+/** True when the file holds this step's code already, so its script only carries data. */
+export function holdsCode(store: Store, runId: string, step: string): boolean {
+  const file = ENGINES[step.split(':')[0]!];
+  return Boolean(file && fileHasCode(store, runId, engineOf(file)!.hash));
+}
+
 /**
  * Steps whose data changed since they last ran (or never ran). Run it after `structure` is recorded:
  * the other steps' data holds the page IDs that structure sets.
@@ -291,10 +301,7 @@ export function recordStep(store: Store, runId: string, step: string, raw: unkno
   if (typeof missing === 'string') {
     // The file does not hold this step's code (reverted, or another file). Nothing ran; forget it and resend it.
     store.event(runId, 'organize.code', { hash: missing.slice(0, 20), present: false });
-    throw new AppError(
-      'LMC-ORG-005',
-      `nothing ran: get the script again with figma-script organize --step ${step.slice(0, 20)} --with-code`,
-    );
+    throw new AppError('LMC-ORG-005', `nothing ran for ${step.slice(0, 20)}`);
   }
   const parsed = schema.safeParse(raw);
   if (!parsed.success)
@@ -335,6 +342,7 @@ export function recordStep(store: Store, runId: string, step: string, raw: unkno
         variables: Object.keys(t.variables).length,
         textStyles: Object.keys(t.textStyles).length,
         effectStyles: Object.keys(t.effectStyles).length,
+        ...(t.skippedFonts.length ? { skippedFonts: t.skippedFonts.length } : {}),
       };
     }
     if (kind === 'bind') {
@@ -370,10 +378,12 @@ export function recordStep(store: Store, runId: string, step: string, raw: unkno
       });
     }
     store.event(runId, `organize.${kind}`, { step, ...r });
-    return Object.fromEntries(Object.entries(r).filter(([, v]) => typeof v === 'number')) as Record<
-      string,
-      number
-    >;
+    // Counts only: a list (missing variants, low contrast) becomes its length.
+    return Object.fromEntries(
+      Object.entries(r).flatMap(([k, v]) =>
+        typeof v === 'number' ? [[k, v]] : Array.isArray(v) && v.length ? [[k, v.length]] : [],
+      ),
+    ) as Record<string, number>;
   });
 }
 
@@ -386,7 +396,7 @@ export async function organizePlan(argv: string[]): Promise<void> {
   const { store, run, config } = openRun(values.run);
   try {
     if (!store.getFigmaNode(run.id, 'page'))
-      throw new AppError('LMC-ORG-001', 'run figma-script setup and figma-bind first');
+      throw new AppError('LMC-ORG-001', 'run lmcap figma-call setup first');
     const bp = loadBlueprint(store, run.id, config);
     const all = organizeSteps(bp, config.design);
     // --changed: only steps whose data differs from what last ran in the file.
@@ -399,54 +409,12 @@ export async function organizePlan(argv: string[]): Promise<void> {
       flows: bp.flows.length,
       steps,
       ...(values.changed ? { unchanged: all.length - steps.length } : {}),
-      batches: organizeBatches(steps, bp.layout === 'single' ? 'single' : 'per-area', (step) => {
-        try {
-          const { file } = stepData(store, run.id, config, step);
-          return !fileHasCode(store, run.id, engineOf(file)!.hash);
-        } catch {
-          return true;
-        }
-      }),
+      batches: organizeBatches(
+        steps,
+        bp.layout === 'single' ? 'single' : 'per-area',
+        (step) => !holdsCode(store, run.id, step),
+      ),
     });
-  } finally {
-    store.close();
-  }
-}
-
-export async function figmaOrganized(argv: string[]): Promise<void> {
-  const { values } = parseArgs({
-    args: argv,
-    options: {
-      run: { type: 'string' },
-      step: { type: 'string' },
-      json: { type: 'string' },
-      results: { type: 'string' },
-    },
-    strict: true,
-  });
-  const { store, run } = openRun(values.run);
-  try {
-    if (values.results) {
-      // Several results at once: a JSON file `{ "<step>": <result of that step's use_figma call>, … }`.
-      let map: Record<string, unknown>;
-      try {
-        map = JSON.parse(readFileSync(values.results, 'utf8')) as Record<string, unknown>;
-      } catch {
-        throw new AppError('LMC-ORG-001', 'the results file is not JSON');
-      }
-      const recorded: Record<string, unknown> = {};
-      for (const [step, raw] of Object.entries(map)) recorded[step] = recordStep(store, run.id, step, raw);
-      emit({ recorded });
-      return;
-    }
-    if (!values.step) throw new AppError('LMC-RUN-002', 'figma-organized needs --step');
-    let raw: unknown;
-    try {
-      raw = JSON.parse(values.json ?? '');
-    } catch {
-      throw new AppError('LMC-ORG-001', 'the result is not JSON');
-    }
-    emit({ step: values.step, ...recordStep(store, run.id, values.step, raw) });
   } finally {
     store.close();
   }

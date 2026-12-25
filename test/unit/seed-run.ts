@@ -17,8 +17,8 @@ export const sig = (p: Partial<PageSignals> = {}): PageSignals => ({
   ...p,
 });
 
-export function seedRun() {
-  const store = new Store(':memory:');
+export function seedRun(db = ':memory:') {
+  const store = new Store(db);
   const config = buildRunConfig({
     url: 'https://s.test/',
     figma: 'https://www.figma.com/design/AbCdEfGhIjKlMnOpQrStUv/Site',

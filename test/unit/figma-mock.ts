@@ -126,7 +126,12 @@ export class N {
     return this.data.get(`${ns}:${k}`) ?? '';
   }
   setSharedPluginData(ns: string, k: string, v: string) {
-    this.data.set(`${ns}:${k}`, v);
+    // Figma forgets a key that is set to an empty string.
+    if (v === '') this.data.delete(`${ns}:${k}`);
+    else this.data.set(`${ns}:${k}`, v);
+  }
+  getSharedPluginDataKeys(ns: string) {
+    return [...this.data.keys()].filter((k) => k.startsWith(`${ns}:`)).map((k) => k.slice(ns.length + 1));
   }
   resizeWithoutConstraints(w: number, h: number) {
     this.width = w;

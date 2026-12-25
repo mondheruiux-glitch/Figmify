@@ -1,6 +1,6 @@
 import vm from 'node:vm';
 import { describe, expect, it } from 'vitest';
-import { MAX_CODE, scriptPart, splitCount } from '../../src/figma/split.js';
+import { cutText, MAX_CODE, scriptPart, splitCount } from '../../src/figma/split.js';
 import { mockFigma } from './figma-mock.js';
 
 const run = async (figma: unknown, code: string) =>
@@ -32,7 +32,19 @@ describe('scripts over the use_figma limit', () => {
     expect(last.length).toBeLessThan(MAX_CODE);
     expect(await run(figma, last)).toEqual({ n: 4000, last: items.at(-1), q: 'x"y' });
     // the stash is cleared once the script has read it
-    expect(figma.root.getSharedPluginData('lmcap', 'stash1')).toBe('');
+    const key = /'(stash:[0-9a-f]+:)1'/.exec(scriptPart(code, 1))![1]!;
+    expect(figma.root.getSharedPluginData('lmcap', `${key}1`)).toBe('');
+    // another script keeps its parts under another name, so both can run at the same time
+    expect(scriptPart(script({ items, q: 'other' }), 1)).not.toContain(key);
+  });
+
+  it('never cuts an emoji in two', () => {
+    const text = 'a🎬'.repeat(500);
+    for (const size of [2, 3, 7, 100]) {
+      const parts = cutText(text, size);
+      expect(parts.join('')).toBe(text);
+      expect(parts.every((x) => x.length <= size && !/[\ud800-\udbff]$/.test(x))).toBe(true);
+    }
   });
 
   it('rejects a part outside the range and a script with nothing to split', () => {
