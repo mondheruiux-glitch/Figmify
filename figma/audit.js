@@ -220,14 +220,18 @@ async function checkComponents() {
 
 async function checkVariables() {
   const out = { variables: 0, textStyles: 0, fractions: 0, openScopes: 0 };
-  const col = DATA.collection && (await figma.variables.getVariableCollectionByIdAsync(DATA.collection));
-  for (const id of col ? col.variableIds : []) {
+  const ids = [];
+  for (const c of DATA.collections) {
+    const col = await figma.variables.getVariableCollectionByIdAsync(c);
+    if (col) ids.push(...col.variableIds);
+  }
+  for (const id of ids) {
     const v = await figma.variables.getVariableByIdAsync(id);
     if (!v) continue;
     out.variables++;
     if (v.scopes.includes('ALL_SCOPES')) out.openScopes++;
-    if (Object.values(v.valuesByMode).some((x) => typeof x === 'number' && !Number.isInteger(x)))
-      out.fractions++;
+    const fraction = Object.values(v.valuesByMode).some((x) => typeof x === 'number' && !Number.isInteger(x));
+    if (fraction && !DATA.declared.includes(id)) out.fractions++;
   }
   for (const id of DATA.textStyles) if (await figma.getStyleByIdAsync(id)) out.textStyles++;
   return out;

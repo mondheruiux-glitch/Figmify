@@ -49,3 +49,11 @@ const STEPS = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950];
 export function lightStep(l: number): number {
   return STEPS[Math.min(STEPS.length - 1, Math.max(0, Math.round((1 - l) * (STEPS.length - 1))))]!;
 }
+
+/** How colourful a colour looks, 0 to 1. HSL saturation is misleading for very light and very dark colours. */
+export function chroma(hex: string): number {
+  const c = rgbOf(hex);
+  return (Math.max(...c) - Math.min(...c)) / 255;
+}
+/** Greys, and greys with a slight tint. */
+export const isNeutral = (hex: string): boolean => chroma(hex) < (hslOf(hex).l > 0.9 ? 0.058 : 0.16);

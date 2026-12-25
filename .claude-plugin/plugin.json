@@ -1,7 +1,7 @@
 {
   "name": "lmcap",
   "displayName": "lmcap: website to Figma",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Capture an authorized website, every screen, state and flow, into a Figma Design file as editable layers, with design tokens and components.",
   "author": { "name": "lmcap contributors" },
   "homepage": "https://github.com/mondheruiux-glitch/Figmify",

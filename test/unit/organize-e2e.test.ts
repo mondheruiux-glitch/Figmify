@@ -75,7 +75,8 @@ describe('organize end to end (mock Figma)', () => {
     // give every captured frame some real content: a container holding a button
     for (const j of x.store.listJobs(x.run.id).filter((n) => n.nodeId)) {
       const frame = x.figma.all().find((n) => n.id === j.nodeId)!;
-      populateFrame(x.figma, frame);
+      // the way a web-font loader names Inter
+      populateFrame(x.figma, frame).text.fontName = { family: '__Inter_a1b2c3', style: 'Normal' };
     }
     const bp = loadBlueprint(x.store, x.run.id, config);
     const steps = organizeSteps(bp, config.design);
@@ -91,15 +92,19 @@ describe('organize end to end (mock Figma)', () => {
     const first = await run();
     expect(first.tokens).toMatchObject({ variables: expect.any(Number), textStyles: 1 });
     expect(first['bind:a1']!.bound).toBeGreaterThan(0);
+    const buy = x.figma.all().filter((n) => n.type === 'TEXT' && n.characters === 'Buy');
+    expect(buy.length).toBeGreaterThan(0);
+    for (const t of buy)
+      expect([t.fontName, !!t.textStyleId]).toEqual([{ family: 'Inter', style: 'Regular' }, true]);
     expect(x.figma.root.children.map((p) => p.name)).toEqual(
       expect.arrayContaining(['Design tokens', 'Components']),
     );
     const collections = (await x.figma.variables.getLocalVariableCollectionsAsync()).length;
     const components = x.figma.all().filter((n) => n.type === 'COMPONENT').length;
-    expect(collections).toBe(1);
+    expect(collections).toBe(2); // primitives and roles
     expect(components).toBeGreaterThan(0);
     await run();
-    expect((await x.figma.variables.getLocalVariableCollectionsAsync()).length).toBe(1);
+    expect((await x.figma.variables.getLocalVariableCollectionsAsync()).length).toBe(2);
     expect(x.figma.all().filter((n) => n.type === 'COMPONENT').length).toBe(components);
     // spec cards now say how much is linked
     const spec = x.figma.all().find((n) => n.name.startsWith('Spec ·'))!;

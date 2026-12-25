@@ -398,6 +398,7 @@ export function mockFigma(
         c.variableIds.push(v.id as string);
         return v;
       },
+      createVariableAlias: (v: { id: string }) => ({ type: 'VARIABLE_ALIAS', id: v.id }),
       setBoundVariableForPaint: (
         paint: Record<string, unknown>,
         field: string,

@@ -5,11 +5,32 @@ const N = z.number().finite();
 const Count = z.number().int().min(0);
 const List = <T extends z.ZodType>(t: T) => z.array(t).max(200);
 
+const Font = z.object({ family: z.string().max(80), style: z.string().max(40) });
+/** One drop shadow; an elevation can have several. */
+const Layer = z.object({ x: N, y: N, blur: N, spread: N, hex: Hex, alpha: N });
+
 /** What Figma measured on the captured layers (figma/profile.js). */
 export const ProfileSchema = z.object({
   frames: Count,
   nodes: Count,
-  colors: List(z.object({ hex: Hex, n: Count, text: Count, fill: Count, stroke: Count, control: Count })),
+  /**
+   * How often a colour is used, per property. `fill` and `stroke` do not count icons. `action` is a fill of a button or
+   * link itself, `onAction` a text on one, `area` the surface it covers. The optional ones are absent in older runs.
+   */
+  colors: List(
+    z.object({
+      hex: Hex,
+      n: Count,
+      text: Count,
+      fill: Count,
+      stroke: Count,
+      control: Count,
+      icon: Count.optional(),
+      action: Count.optional(),
+      onAction: Count.optional(),
+      area: Count.optional(),
+    }),
+  ),
   type: List(
     z.object({
       family: z.string().max(80),
@@ -19,14 +40,15 @@ export const ProfileSchema = z.object({
       ls: N,
       n: Count,
       role: z.string().max(12),
+      /** Figma has this font, under this name or another spelling of it. */
       installed: z.boolean(),
+      /** The font in Figma: the same one when installed, otherwise the nearest substitute. */
+      font: Font.optional(),
     }),
   ),
   space: List(z.object({ v: N, n: Count })),
   radius: List(z.object({ v: N, n: Count })),
-  shadows: List(
-    z.object({ key: z.string().max(80), x: N, y: N, blur: N, spread: N, hex: Hex, alpha: N, n: Count }),
-  ),
+  shadows: List(Layer.extend({ key: z.string().max(400), n: Count, more: z.array(Layer).max(7).optional() })),
 });
 export type Profile = z.infer<typeof ProfileSchema>;
 
@@ -37,11 +59,31 @@ const Css = z
   .regex(/^--[a-z0-9_-]{1,60}$/i)
   .optional();
 
+/** What a colour is used for. Each use has its own semantic token, so a variable is offered only where it fits. */
+export const COLOR_USES = ['text', 'fill', 'stroke', 'icon'] as const;
+export type ColorUse = (typeof COLOR_USES)[number];
+
 const unique = (names: string[]) => new Set(names).size === names.length;
 export const TokenSetSchema = z
   .object({
     version: z.literal(1),
-    colors: z.array(z.object({ name: TokenName, hex: Hex, n: Count, css: Css })).max(64),
+    /** Primitives: every colour once, named by hue and lightness. */
+    colors: z
+      .array(
+        z.object({
+          name: TokenName,
+          hex: Hex,
+          n: Count,
+          css: Css,
+          uses: z.partialRecord(z.enum(COLOR_USES), Count).optional(),
+        }),
+      )
+      .max(80),
+    /** Semantic tokens: a role that points at a primitive. Empty in sets made before 0.4.0. */
+    semantic: z
+      .array(z.object({ name: TokenName, ref: TokenName, use: z.enum(COLOR_USES), n: Count }))
+      .max(60)
+      .default([]),
     text: z
       .array(
         z.object({
@@ -53,19 +95,42 @@ export const TokenSetSchema = z
           ls: N,
           n: Count,
           installed: z.boolean(),
+          /** Other spellings of the same font on the captured layers. */
+          from: z.array(Font).max(12).optional(),
+          /** Figma does not have the font: the style is drawn with this one, and no captured layer is linked. */
+          substitute: Font.optional(),
+          /** The HTML it was found on: `h1`, `button`, `body`. */
+          use: z.string().max(12).optional(),
         }),
       )
       .max(40),
     space: z.array(z.object({ name: TokenName, v: N, n: Count, css: Css })).max(24),
     radius: z.array(z.object({ name: TokenName, v: N, n: Count, css: Css })).max(12),
     shadows: z
-      .array(z.object({ name: TokenName, x: N, y: N, blur: N, spread: N, hex: Hex, alpha: N, n: Count }))
+      .array(Layer.extend({ name: TokenName, n: Count, more: z.array(Layer).max(7).optional() }))
       .max(8),
+    /** Uses of a value that fits no token. Those layers keep their own value. */
+    raw: z.object({ space: Count, radius: Count }).optional(),
   })
   .superRefine((t, ctx) => {
     for (const k of ['colors', 'text', 'space', 'radius', 'shadows'] as const)
       if (!unique(t[k].map((x) => x.name)))
         ctx.addIssue({ code: 'custom', message: `${k}: names must be unique`, path: [k] });
+    if (!unique([...t.colors, ...t.semantic].map((x) => x.name)))
+      ctx.addIssue({
+        code: 'custom',
+        message: 'names must be unique, also between colors and semantic',
+        path: ['semantic'],
+      });
+    const colors = new Set(t.colors.map((c) => c.name));
+    t.semantic.forEach((x, i) => {
+      if (!colors.has(x.ref))
+        ctx.addIssue({
+          code: 'custom',
+          message: 'ref must be the name of a color; change both when renaming',
+          path: ['semantic', i],
+        });
+    });
   });
 export type TokenSet = z.infer<typeof TokenSetSchema>;
 
@@ -85,13 +150,14 @@ export function mergeProfiles(list: Profile[]): Profile {
     out.frames += p.frames;
     out.nodes += p.nodes;
     for (const c of p.colors) {
-      const e = colors.get(c.hex) ?? { hex: c.hex, n: 0, text: 0, fill: 0, stroke: 0, control: 0 };
-      e.n += c.n;
-      e.text += c.text;
-      e.fill += c.fill;
-      e.stroke += c.stroke;
-      e.control += c.control;
-      colors.set(c.hex, e);
+      const e = colors.get(c.hex);
+      if (!e) {
+        colors.set(c.hex, { ...c });
+        continue;
+      }
+      for (const k of ['n', 'text', 'fill', 'stroke', 'control'] as const) e[k] += c[k];
+      for (const k of ['icon', 'action', 'onAction', 'area'] as const)
+        if (c[k] !== undefined) e[k] = (e[k] ?? 0) + c[k];
     }
     for (const t of p.type) {
       const k = [t.family, t.style, t.size, t.lh, t.ls].join('|');

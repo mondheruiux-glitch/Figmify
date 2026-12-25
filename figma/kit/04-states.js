@@ -5,9 +5,9 @@ async function applyDelta(comp, d) {
     const i = firstSolid(fills);
     if (d.bg === null) comp.fills = fills.filter((p, k) => k !== i && p.type !== 'SOLID');
     else if (i >= 0) {
-      fills[i] = await paintFor(d.bg);
+      fills[i] = await paintFor(d.bg, 'fill');
       comp.fills = fills;
-    } else comp.fills = [await paintFor(d.bg), ...fills];
+    } else comp.fills = [await paintFor(d.bg, 'fill'), ...fills];
   }
   if ('fg' in d) {
     const texts = comp.findAll((x) => x.type === 'TEXT');
@@ -23,7 +23,7 @@ async function applyDelta(comp, d) {
             ps[i].visible !== false &&
             (was === null || hex(ps[i].color) === was)
           ) {
-            ps[i] = await paintFor(d.fg);
+            ps[i] = await paintFor(d.fg, n.type === 'TEXT' ? 'text' : 'icon');
             changed = true;
           }
         if (changed) n[key] = ps;
@@ -32,7 +32,7 @@ async function applyDelta(comp, d) {
   }
   if ('border' in d || 'borderW' in d) {
     if (d.border) {
-      comp.strokes = [await paintFor(d.border)];
+      comp.strokes = [await paintFor(d.border, 'stroke')];
       comp.strokeWeight = d.borderW || comp.strokeWeight || 1;
     } else if ('border' in d) comp.strokes = [];
   }

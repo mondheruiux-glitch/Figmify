@@ -14,6 +14,7 @@ export function cssNameOf(kind: Kind, t: { name: string; css?: string }): string
 export function codeNames(t: TokenSet): Record<string, string> {
   const out: Record<string, string> = {};
   for (const c of t.colors) out[c.name] = cssNameOf('color', c);
+  for (const c of t.semantic) out[c.name] = cssNameOf('color', c);
   for (const s of t.space) out[s.name] = cssNameOf('space', s);
   for (const r of t.radius) out[r.name] = cssNameOf('radius', r);
   return out;
@@ -58,11 +59,26 @@ function put(root: Node, path: string[], token: Record<string, unknown>) {
 const strip = (kind: string, name: string) =>
   name.startsWith(kind + '/') ? name.slice(kind.length + 1) : name;
 
+type Layer = Omit<TokenSet['shadows'][number], 'name' | 'n' | 'more'>;
+const shadowValue = (s: Layer) => ({
+  color: rgba(s.hex, s.alpha),
+  offsetX: px(s.x),
+  offsetY: px(s.y),
+  blur: px(s.blur),
+  spread: px(s.spread),
+});
+const shadowCss = (s: Layer) => `${px(s.x)} ${px(s.y)} ${px(s.blur)} ${px(s.spread)} ${rgba(s.hex, s.alpha)}`;
+
 /** W3C Design Tokens (DTCG) format. */
 export function toDtcg(t: TokenSet): Record<string, unknown> {
   const root: Node = {};
   for (const c of t.colors)
     put(root, ['color', ...strip('color', c.name).split('/')], { $type: 'color', $value: c.hex });
+  for (const c of t.semantic)
+    put(root, ['semantic', ...c.name.split('/')], {
+      $type: 'color',
+      $value: `{${['color', ...strip('color', c.ref).split('/')].join('.')}}`,
+    });
   for (const s of t.space)
     put(root, ['space', ...strip('space', s.name).split('/')], { $type: 'dimension', $value: px(s.v) });
   for (const r of t.radius)
@@ -84,13 +100,7 @@ export function toDtcg(t: TokenSet): Record<string, unknown> {
   for (const s of t.shadows)
     put(root, ['shadow', ...strip('shadow', s.name).split('/')], {
       $type: 'shadow',
-      $value: {
-        color: rgba(s.hex, s.alpha),
-        offsetX: px(s.x),
-        offsetY: px(s.y),
-        blur: px(s.blur),
-        spread: px(s.spread),
-      },
+      $value: s.more?.length ? [s, ...s.more].map(shadowValue) : shadowValue(s),
     });
   return root;
 }
@@ -98,12 +108,16 @@ export function toDtcg(t: TokenSet): Record<string, unknown> {
 export function toCss(t: TokenSet): string {
   const lines: string[] = [];
   for (const c of t.colors) lines.push(`  ${cssNameOf('color', c)}: ${c.hex};`);
+  const primitive = new Map(t.colors.map((c) => [c.name, cssNameOf('color', c)]));
+  for (const c of t.semantic) {
+    const own = cssNameOf('color', c);
+    const ref = primitive.get(c.ref)!;
+    if (own !== ref) lines.push(`  ${own}: var(${ref});`);
+  }
   for (const s of t.space) lines.push(`  ${cssNameOf('space', s)}: ${px(s.v)};`);
   for (const r of t.radius) lines.push(`  ${cssNameOf('radius', r)}: ${r.v >= 999 ? '9999px' : px(r.v)};`);
   for (const s of t.shadows)
-    lines.push(
-      `  ${cssNameOf('shadow', s)}: ${px(s.x)} ${px(s.y)} ${px(s.blur)} ${px(s.spread)} ${rgba(s.hex, s.alpha)};`,
-    );
+    lines.push(`  ${cssNameOf('shadow', s)}: ${[s, ...(s.more ?? [])].map(shadowCss).join(', ')};`);
   for (const x of t.text) {
     const base = cssNameOf('text', x);
     lines.push(`  ${base}-family: "${x.family.replace(/"/g, '')}";`);

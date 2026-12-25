@@ -79,11 +79,13 @@ listed with a reason, and the ledger has no empty row.
 
 ## Phase 3: design tokens
 
+**Built in 0.4.0**, tested only with the stand-in Figma. Components reach 100% linked (3.7) with Phase 4.
+
 - **3.1 Font matching.** Compare without case, spaces, hyphens, generated prefixes or suffixes (`__Name_a1b2c3`, `Variable`,
   `Fallback`), and map weights (600 → `SemiBold` or `Semi Bold`). Font truly missing: nearest style in Inter, marked as substitute.
 - **3.2 Two layers.** _Primitives_ (`color/blue/500`, `space/4`) and _Semantic_ tokens that point at them
   (`text/primary`, `surface/raised`, `border/default`, `action/primary/hover`). The site's own CSS names go in descriptions.
-- **3.3 Real scales.** Fractions within 0.5 px merge. Spacing follows the site's own step (usually 4), rare values stay raw and
+- **3.3 Real scales.** Fractions within 0.05 px merge; others are no token (linking them would move layers). Spacing follows the site's own step (usually 4), rare values stay raw and
   are counted. Radius: `none, sm, md, lg, xl, full`.
 - **3.4 Exact scopes** for every variable: text colours only offer on text, spacing only on gaps, and so on.
 - **3.5 Type styles** `Display, Heading, Title, Body, Label, Caption`, with size, line height and use. Elevation as effect styles.

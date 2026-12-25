@@ -7,7 +7,10 @@ import { CATALOG, SECTIONS } from '../design/catalog.js';
 import { gridData, gridOf } from '../design/kit-grid.js';
 import { LEVELS, levelOf } from '../design/kit-levels.js';
 import { CATEGORIES } from '../design/kit-types.js';
-import { currentTokens, lastTokensResult } from '../design/state.js';
+import { contrastRatio } from '../design/contrast.js';
+import { cssVarsOf, currentTokens, lastTokensResult, latestProfiles } from '../design/state.js';
+import { NEAR } from '../design/tokens.js';
+import { COLOR_USES, type ColorUse, type Profile, type TokenSet } from '../design/types.js';
 import type { Store } from '../store/db.js';
 import { pageKeyOf } from './organize-data.js';
 import type { Blueprint } from '../structure/blueprint.js';
@@ -37,25 +40,163 @@ export function profileData(store: Store, runId: string, bp: Blueprint, areaId: 
   };
 }
 
-export function tokensData(store: Store, runId: string, config: RunConfig) {
+/** Where Figma offers a colour, per use: a text colour only on text, a border only on strokes. */
+const SCOPES: Record<ColorUse, string[]> = {
+  text: ['TEXT_FILL'],
+  fill: ['FRAME_FILL', 'SHAPE_FILL'],
+  stroke: ['STROKE_COLOR'],
+  icon: ['SHAPE_FILL', 'STROKE_COLOR'],
+};
+const USE_WORDS: Record<ColorUse, string> = { text: 'text', fill: 'fill', stroke: 'border', icon: 'icon' };
+/** On white and on black, with the WCAG level for normal text. */
+const contrastOn = (hex: string) =>
+  (
+    [
+      ['white', '#ffffff'],
+      ['black', '#000000'],
+    ] as const
+  )
+    .map(([name, bg]) => {
+      const r = Math.floor(contrastRatio(hex, bg) * 10) / 10;
+      return `${r >= 7 ? 'AAA' : r >= 4.5 ? 'AA' : r >= 3 ? 'large text' : 'no text'} on ${name} (${r}:1)`;
+    })
+    .join(' · ');
+
+export function tokensData(store: Store, runId: string, config: RunConfig, bp: Blueprint) {
   const { set } = currentTokens(store, runId, config);
   const prev = lastTokensResult(store, runId);
+  const code = codeNames(set);
+  const vars = cssVarsOf(store, runId);
+  const byName = new Map(set.colors.map((c) => [c.name, c]));
+  const areaName = new Map(bp.areas.map((a) => [`area:${a.id}`, a.name]));
+  const profiles = [...latestProfiles(store, runId)];
+  /** The three areas that use it most. */
+  const where = (count: (p: Profile) => number) =>
+    profiles
+      .map(([key, p]) => ({ name: areaName.get(key) ?? '', n: count(p) }))
+      .filter((x) => x.n > 0 && x.name)
+      .sort((a, b) => b.n - a.n)
+      .slice(0, 3)
+      .map((x) => x.name.slice(0, 40))
+      .join(', ');
+  const used = (n: number, places: string) =>
+    n ? `Used ${n}×${places ? ` · ${places}` : ''}` : 'Not on a captured screen';
+  const css = (test: (v: string) => boolean) => {
+    const names = vars.filter((v) => test(v.value)).map((v) => v.name);
+    return names.length ? `On the site: ${names.slice(0, 4).join(', ')}` : '';
+  };
+  const about = (...parts: string[]) => parts.filter(Boolean).join('\n');
+  const lengths = (list: TokenSet['space'], key: 'space' | 'radius') =>
+    list.map((t) => ({
+      name: t.name,
+      v: t.v,
+      code: code[t.name]!,
+      about: css((x) => !!t.css && x === `${t.v}px`),
+      used: used(t.n, t.v ? where((p) => sum(p[key].filter((x) => Math.abs(x.v - t.v) <= NEAR))) : ''),
+    }));
   return {
     mode: 'tokens' as const,
     runId,
     host: new URL(store.getRun(runId).startUrl).host,
     pageId: need(store, runId, 'page:tokens'),
     collectionId: prev?.collectionId ?? null,
+    semanticId: prev?.semanticId ?? null,
     previous: prev
       ? { variables: prev.variables, textStyles: prev.textStyles, effectStyles: prev.effectStyles }
       : null,
-    tokens: set,
-    code: codeNames(set),
+    raw: set.raw ?? { space: 0, radius: 0 },
+    colors: set.colors.map((c) => {
+      // Offered only for the uses that have no role of their own; a colour with a role is hidden in the pickers.
+      const roles = new Set(set.semantic.filter((s) => s.ref === c.name).map((s) => s.use));
+      const uses = c.uses ? COLOR_USES.filter((u) => c.uses![u]) : set.semantic.length ? [] : [...COLOR_USES];
+      return {
+        name: c.name,
+        hex: c.hex,
+        code: code[c.name]!,
+        scopes: [...new Set(uses.filter((u) => !roles.has(u)).flatMap((u) => SCOPES[u]))],
+        about: css((v) => v === c.hex),
+        used: used(
+          c.n,
+          where((p) => sum(p.colors.filter((x) => x.hex === c.hex))),
+        ),
+      };
+    }),
+    semantic: set.semantic.map((s) => {
+      const c = byName.get(s.ref)!;
+      const use = s.use;
+      return {
+        name: s.name,
+        ref: s.ref,
+        hex: c.hex,
+        // Developers see the site's own variable when there is one.
+        code: c.css ?? code[s.name]!,
+        scopes: SCOPES[use],
+        about: about(
+          `For ${USE_WORDS[use]} colours.`,
+          css((v) => v === c.hex),
+        ),
+        contrast: contrastOn(c.hex),
+        used: used(
+          s.n,
+          where((p) => p.colors.filter((x) => x.hex === c.hex).reduce((n, x) => n + (x[use] ?? 0), 0)),
+        ),
+      };
+    }),
+    space: lengths(set.space, 'space'),
+    radius: lengths(set.radius, 'radius'),
+    text: set.text.map((t) => {
+      const names = [{ family: t.family, style: t.style }, ...(t.from ?? [])];
+      const is = (x: Profile['type'][number]) =>
+        x.size === t.size &&
+        x.lh === t.lh &&
+        x.ls === t.ls &&
+        names.some((f) => f.family === x.family && f.style === x.style);
+      return {
+        name: t.name,
+        font: t.substitute ?? { family: t.family, style: t.style },
+        /** The font of the site when Figma does not have it. */
+        missing: t.substitute || !t.installed ? `${t.family} ${t.style}`.slice(0, 80) : null,
+        size: t.size,
+        lh: t.lh,
+        ls: t.ls,
+        about: t.use && t.use !== 'text' ? `On the site: ${TEXT_USE[t.use] ?? t.use}` : '',
+        used: used(
+          t.n,
+          where((p) => sum(p.type.filter(is))),
+        ),
+      };
+    }),
+    shadows: set.shadows.map((s) => ({
+      name: s.name,
+      layers: shadowLayers(s),
+      used: used(
+        s.n,
+        where((p) => sum(p.shadows.filter((x) => x.key === shadowKey(s)))),
+      ),
+    })),
   };
 }
+const TEXT_USE: Record<string, string> = {
+  h1: 'heading 1',
+  h2: 'heading 2',
+  h3: 'heading 3',
+  h4: 'heading 4',
+  h5: 'heading 5',
+  h6: 'heading 6',
+  body: 'paragraphs',
+  button: 'buttons',
+  link: 'links',
+  label: 'form labels',
+};
+const sum = (list: Array<{ n: number }>) => list.reduce((s, x) => s + x.n, 0);
 
-const shadowKey = (s: { x: number; y: number; blur: number; spread: number; hex: string; alpha: number }) =>
-  [s.x, s.y, s.blur, s.spread, s.hex, s.alpha].join(',');
+type Shadow = TokenSet['shadows'][number];
+const shadowLayers = (s: Shadow) =>
+  [s, ...(s.more ?? [])].map(({ x, y, blur, spread, hex, alpha }) => ({ x, y, blur, spread, hex, alpha }));
+const shadowKey = (s: Shadow) =>
+  shadowLayers(s)
+    .map((l) => [l.x, l.y, l.blur, l.spread, l.hex, l.alpha].join(','))
+    .join(';');
 
 /** Section 01 of the Components page: samples of the variables and styles the tokens step made, and the icons. */
 export function foundationsData(store: Store, runId: string, config: RunConfig) {
@@ -70,15 +211,16 @@ export function foundationsData(store: Store, runId: string, config: RunConfig) 
     tokens:
       res && set
         ? {
-            colors: set.colors.slice(0, 24).map((c) => ({
-              name: c.name,
-              hex: c.hex,
-              id: idOf(res.variables, c.name),
-            })),
+            // The roles, because components use those; the primitives are on the Design tokens page.
+            colors: (set.semantic.length
+              ? set.semantic.map((c) => ({ name: c.name, hex: hexOf(set, c.ref) }))
+              : set.colors
+            )
+              .slice(0, 32)
+              .map((c) => ({ name: c.name, hex: c.hex, id: idOf(res.variables, c.name) })),
             text: set.text.slice(0, 12).map((t) => ({
               name: t.name,
-              family: t.family,
-              style: t.style,
+              ...(t.substitute ?? { family: t.family, style: t.style }),
               id: idOf(res.textStyles, t.name),
             })),
             space: set.space
@@ -111,17 +253,27 @@ export function bindData(store: Store, runId: string, config: RunConfig, bp: Blu
     runId,
     areaKey: `area:${areaId}`,
     frameIds: frameIds(store, runId, bp, areaId),
-    colors: pick(set.colors, res.variables, (t, id) => ({ hex: t.hex, id })),
+    near: NEAR,
+    colors: [
+      ...pick(set.semantic, res.variables, (t, id) => ({ hex: hexOf(set, t.ref), use: t.use, id })),
+      ...pick(set.colors, res.variables, (t, id) => ({ hex: t.hex, id })),
+    ],
     space: pick(set.space, res.variables, (t, id) => ({ v: t.v, id })),
     radius: pick(set.radius, res.variables, (t, id) => ({ v: t.v, id })),
-    text: pick(set.text, res.textStyles, (t, id) => ({
-      family: t.family,
-      style: t.style,
-      size: t.size,
-      lh: t.lh,
-      ls: t.ls,
-      id,
-    })),
+    // A substitute font would change the screen, so texts in a font Figma does not have stay as they are.
+    text: pick(
+      set.text.filter((t) => t.installed),
+      res.textStyles,
+      (t, id) =>
+        [{ family: t.family, style: t.style }, ...(t.from ?? [])].map((f) => ({
+          ...f,
+          size: t.size,
+          lh: t.lh,
+          ls: t.ls,
+          font: { family: t.family, style: t.style },
+          id,
+        })),
+    ).flat(),
     shadows: pick(set.shadows, res.effectStyles, (t, id) => ({ key: shadowKey(t), id })),
   };
 }
@@ -164,15 +316,19 @@ export function swapData(store: Store, runId: string, config: RunConfig, bp: Blu
   };
 }
 
-/** Token variables by hex, so state colours in the kit link to the same variables as the screens. */
+const hexOf = (set: TokenSet, name: string) => set.colors.find((c) => c.name === name)!.hex;
+
+/** Token variables by hex, and by `use|hex` for the roles, so state colours in the kit link to the same variables as the screens. */
 function colorVars(store: Store, runId: string, config: RunConfig): Record<string, string> {
   const res = lastTokensResult(store, runId);
   if (!res || !config.design.tokens) return {};
   try {
     const { set } = currentTokens(store, runId, config);
-    return Object.fromEntries(
-      set.colors.flatMap((c) => (res.variables[c.name] ? [[c.hex, res.variables[c.name]!]] : [])),
-    );
+    const id = (name: string) => res.variables[name];
+    return Object.fromEntries([
+      ...set.colors.flatMap((c) => (id(c.name) ? [[c.hex, id(c.name)!]] : [])),
+      ...set.semantic.flatMap((s) => (id(s.name) ? [[`${s.use}|${hexOf(set, s.ref)}`, id(s.name)!]] : [])),
+    ]);
   } catch {
     return {};
   }

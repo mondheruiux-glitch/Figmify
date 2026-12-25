@@ -34,7 +34,7 @@ describe('lmcap tokens', () => {
       colors: 2,
       text: 1,
       space: 1,
-      radius: 1,
+      radius: 2, // none and the measured one
     });
   });
   it('keeps an edited set, rejects bad ones, and re-derives only when it is automatic', () => {
@@ -44,12 +44,12 @@ describe('lmcap tokens', () => {
     const dir = mkdtempSync(join(tmpdir(), 'tok-'));
     const file = join(dir, 'tokens.json');
     const renamed = structuredClone(set);
-    renamed.colors[0]!.name = 'brand/ink';
+    renamed.semantic[0]!.name = 'text/ink';
     writeFileSync(file, JSON.stringify(renamed));
     expect(tokensCommand(store, run.id, config, { set: file }).source).toBe('edited');
-    expect(currentTokens(store, run.id, config).set.colors[0]!.name).toBe('brand/ink');
+    expect(currentTokens(store, run.id, config).set.semantic[0]!.name).toBe('text/ink');
     recordStep(store, run.id, 'profile:a1', profile); // a newer profile does not overwrite an edit
-    expect(currentTokens(store, run.id, config).set.colors[0]!.name).toBe('brand/ink');
+    expect(currentTokens(store, run.id, config).set.semantic[0]!.name).toBe('text/ink');
     expect(currentTokens(store, run.id, config, true).source).toBe('auto'); // --reset
 
     const dup = structuredClone(set);
