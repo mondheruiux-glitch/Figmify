@@ -21,7 +21,7 @@ lmcap fills that file with the screens, flows, design tokens and components.
 In Claude Code (details, requirements and updating: [docs/INSTALL.md](docs/INSTALL.md)):
 
 ```text
-/plugin marketplace add mondheruiux-glitch/Figmifyv2
+/plugin marketplace add mondheruiux-glitch/Figmify
 /plugin install lmcap@figmify
 ```
 

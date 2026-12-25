@@ -4,8 +4,8 @@
   "version": "0.1.0",
   "description": "Capture an authorized website, every screen, state and flow, into a Figma Design file as editable layers, with design tokens and components.",
   "author": { "name": "lmcap contributors" },
-  "homepage": "https://github.com/mondheruiux-glitch/Figmifyv2",
-  "repository": "https://github.com/mondheruiux-glitch/Figmifyv2",
+  "homepage": "https://github.com/mondheruiux-glitch/Figmify",
+  "repository": "https://github.com/mondheruiux-glitch/Figmify",
   "license": "MIT",
   "keywords": ["figma", "playwright", "design-tokens", "website-capture"]
 }

@@ -21,11 +21,11 @@ lmcap is a Claude Code plugin. You do not clone this repository to use it.
 In Claude Code:
 
 ```text
-/plugin marketplace add mondheruiux-glitch/Figmifyv2
+/plugin marketplace add mondheruiux-glitch/Figmify
 /plugin install lmcap@figmify
 ```
 
-The same from a shell: `claude plugin marketplace add mondheruiux-glitch/Figmifyv2`, then `claude plugin install lmcap@figmify`.
+The same from a shell: `claude plugin marketplace add mondheruiux-glitch/Figmify`, then `claude plugin install lmcap@figmify`.
 
 ## Run it
 
