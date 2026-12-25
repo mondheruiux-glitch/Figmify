@@ -65,3 +65,30 @@ Record changes to how lmcap works here: date, what was decided, and why.
 - A shadow of several layers is one elevation. Before, its layers became separate tokens and nothing was linked.
 - `md` is the most used size of a text group, so adding a page rarely renames the body style.
 - The saved token set stays version 1: a set without roles still works, so an edited one is not lost.
+
+## 2026-12-25 · Components are built from measurements (`src/design/kit.ts`, `layout.ts`, `looks.ts`, `figma/kit/`)
+
+- The page script reads the layers of each control and block (boxes, texts, icons, pictures). `layout.ts` turns the positions
+  into Auto Layout: direction, gap, padding, alignment. Before, components were clones of captured layers, so they kept `div`
+  names, fixed positions and raw values.
+- `catalog.ts` holds the known components with level, purpose, do and do not. A component gets its name from what it is and
+  holds, never from text on the page.
+- Sizes and looks nobody can tell apart are one: before the tokens (2 px, near colours) and again after them, because two
+  sizes can land on the same tokens.
+- A set always has every combination. One the site never shows is drawn from the size and the look, and its board says so. A
+  state the site does not have is only listed, because drawing it would invent a design.
+- The kit's values take part in making the tokens (`needsOf`), then the kit moves to the nearest token (`snapKit`). That way
+  no raw value is left, at the price of a pixel or two. The screens are not moved.
+- Text styles keep the name they had in the file. After a swap the counts change, and names that follow counts would make
+  every run rename styles.
+- Icons are built before the components that use them. With the kit on, _Patterns_ is not built: those were copies.
+- Components are updated in place by key, so instances and links stay. One that is no longer needed is removed only when no
+  screen uses it.
+- Each swap is checked: size, and place of every text, icon and picture, within 1 px. If not, the captured layer comes back.
+- A text's line starts a whole number of pixels below the top of its element. The letters sit half a pixel off the middle of
+  the line in many fonts, which made a gap of 6 read as 7 and move to the token 8. Found on a machine without the test pages'
+  font; the tests now run one page with another font.
+- Findings about the website itself (contrast, target size) are shown on the board and in the audit as `site`. They do not
+  fail the audit: the file is right, the website is not, and the design is not changed silently.
+- Tested on three unlike pages (`test/fixtures/sites`) in a mock Figma that computes Auto Layout (`figma-layout.ts`).
+- `kit-audit` is gone; the audit of the file has its rules.

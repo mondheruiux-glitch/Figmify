@@ -2,6 +2,7 @@
 // pictures ignored) and build main components, with variant sets for look-alikes that differ only in colour.
 // Never deletes a component: a rerun reuses the ones it made, found by the signature stored on each.
 const DATA = __DATA__;
+// @include stack
 const TAG = 'lmcap';
 const INK = { r: 0.07, g: 0.07, b: 0.08 };
 const MUTED = { r: 0.42, g: 0.43, b: 0.47 };
@@ -67,9 +68,6 @@ const groups = new Map();
 let screens = 0;
 const hot = (n) => !!n.getSharedPluginData(TAG, 'hotspot');
 function walk(n, depth) {
-  // A layer the UI kit already turned into a component counts as a fixed piece, never as a pattern of its own.
-  const kitKey = n.getSharedPluginData(TAG, 'kit');
-  if (kitKey) return { size: 1, leaf: true, sig: 'KIT:' + kitKey, shape: 'KIT' };
   const kids = [];
   const shapes = [];
   let size = 1;
@@ -262,7 +260,7 @@ const PAD = 120;
 const GAP = 72;
 const heading = figma.createText();
 heading.fontName = BOLD;
-heading.characters = `Patterns · repeated layouts that are not one of the kit's controls`;
+heading.characters = `Patterns · layouts that repeat on the screens`;
 heading.fontSize = 24;
 heading.fills = solid(INK);
 heading.setSharedPluginData(TAG, 'caption', DATA.runId);
@@ -320,29 +318,5 @@ if (!items.length) {
 const right = Math.max(WIDTH, ...section.children.map((c) => c.x + c.width + PAD));
 const bottom = Math.max(400, ...section.children.map((c) => c.y + c.height + PAD));
 section.resizeWithoutConstraints(right, bottom);
-// Stack every lmcap section of the page: kit categories, then icons, then these patterns.
-const CATEGORIES = ['Navigation', 'Buttons', 'Links', 'Forms', 'Tabs', 'Badges', 'Cards', 'Footer'];
-const tagged = page.children
-  .filter((c) => c.type === 'SECTION')
-  .map((c) => {
-    const k = c.getSharedPluginData(TAG, 'kitSection');
-    const rank = k
-      ? CATEGORIES.indexOf(k)
-      : c.getSharedPluginData(TAG, 'icons')
-        ? 20
-        : c.getSharedPluginData(TAG, 'components')
-          ? 30
-          : c.getSharedPluginData(TAG, 'foundations')
-            ? -1
-            : -99;
-    return { c, rank };
-  })
-  .filter((e) => e.rank > -99)
-  .sort((a, b) => a.rank - b.rank);
-let yy = 0;
-for (const e of tagged) {
-  e.c.x = 0;
-  e.c.y = yy;
-  yy += e.c.height + 200;
-}
+stackSections(page);
 return { sectionId: section.id, components, sets, occurrences, names: names.slice(0, 40) };

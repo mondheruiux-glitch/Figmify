@@ -175,7 +175,13 @@ export function coverData(store: Store, runId: string, config: RunConfig, bp: Bl
                 ...(config.design.kit
                   ? [
                       {
-                        text: "UI kit (Components page): navigation, buttons, links, form fields, tabs, badges, cards and the footer, built from the captured layers. Variants cover size, type and state (hover, focus, pressed, disabled, current). Hover, focus and pressed come from the site's own CSS and were read without clicking. Every set has an editable Label property.",
+                        text: 'Components page: atoms, molecules and organisms, each built from the size, spacing and colours measured on the site. Larger components are made of instances of smaller ones, and everything is linked to the design tokens.',
+                      },
+                      {
+                        text: 'The variant properties are always Size, Variant and State. Hover, focus and pressed come from the CSS of the site and were read without clicking. Each board says which states the site does not have.',
+                      },
+                      {
+                        text: 'Buttons, tags and links are as wide as their label. Fields, cards and bars fill the room they get, between a smallest and a largest width.',
                       },
                     ]
                   : []),
@@ -186,7 +192,7 @@ export function coverData(store: Store, runId: string, config: RunConfig, bp: Bl
                       },
                     ]
                   : []),
-                ...(config.design.components
+                ...(config.design.components && !config.design.kit
                   ? [
                       {
                         text: 'Patterns (Components page): other UI that repeats across screens (same structure, any text), built once, with variants for colour differences.',
@@ -277,7 +283,7 @@ const PAGE_HELP: Record<string, string> = {
   sitemap: 'every page by area, linked to its screens',
   flows: 'key user journeys step by step',
   tokens: 'colours, type, spacing, radii and shadows as Figma variables and styles, linked to the screens',
-  components: 'UI kit, icons and repeated patterns found across the screens',
+  components: 'foundations and icons, then atoms, molecules and organisms, each on its own board',
   screens: 'all screens, one Section per area',
   area: 'screens of this area: sizes in columns, states in rows, spec card on the left',
   archive: 'frames replaced by newer captures',

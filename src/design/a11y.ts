@@ -1,4 +1,4 @@
-import { hslOf } from './colors.js';
+import { hslOf, nearestColor } from './colors.js';
 import { contrastRatio, luminance } from './contrast.js';
 import type { Box, UiKind, UiStyle } from './kit-types.js';
 
@@ -75,7 +75,13 @@ const show = (r: number) => `${(Math.floor(r * 10) / 10).toFixed(1)}:1`;
 const groundOf = (st: UiStyle) => st.bg ?? (st.backdrop && st.backdrop !== 'image' ? st.backdrop : null);
 const isLarge = (st: UiStyle) => st.size >= 24 || (st.size >= 18.66 && st.weight >= 700);
 
-export function auditSet(set: string, entries: A11yEntry[]): A11yIssue[] {
+/** The site's own colour nearest to `fg` that reaches `need`, or a new one when none does. */
+function passing(fg: string, bg: string, need: number, tokens: string[]): string {
+  const good = tokens.filter((t) => contrastRatio(t, bg) >= need);
+  return good.length ? nearestColor(fg, good) : suggestColor(fg, bg, need);
+}
+
+export function auditSet(set: string, entries: A11yEntry[], tokens: string[] = []): A11yIssue[] {
   const out = new Map<string, A11yIssue>();
   const add = (e: A11yEntry, i: Omit<A11yIssue, 'set' | 'variant'>) => {
     const k = `${e.variant}|${i.rule}`;
@@ -96,7 +102,7 @@ export function auditSet(set: string, entries: A11yEntry[]): A11yIssue[] {
           rule: 'text-contrast',
           found: show(worst.r),
           need: `${need}:1`,
-          suggest: suggestColor(worst.t, ground, need),
+          suggest: passing(worst.t, ground, need, tokens),
         });
     }
 
@@ -115,7 +121,7 @@ export function auditSet(set: string, entries: A11yEntry[]): A11yIssue[] {
             rule: 'non-text-contrast',
             found: show(best),
             need: '3:1',
-            suggest: suggestColor(edges[0]!, around, 3),
+            suggest: passing(edges[0]!, around, 3, tokens),
           });
       }
     }
@@ -132,12 +138,12 @@ export function auditSet(set: string, entries: A11yEntry[]): A11yIssue[] {
           found: e.delta && Object.keys(e.delta).length ? 'no outline or border change' : 'no change',
           need: 'a visible outline',
         });
-      else if (colour && contrastRatio(colour, around) < 3)
+      else if (colour && !outline?.endsWith(' auto') && contrastRatio(colour, around) < 3)
         add(e, {
           rule: 'focus-visible',
           found: show(contrastRatio(colour, around)),
           need: '3:1',
-          suggest: suggestColor(colour, around, 3),
+          suggest: passing(colour, around, 3, tokens),
         });
     }
 

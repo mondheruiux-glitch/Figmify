@@ -4,7 +4,6 @@ import { fileHasCode, organizeScript, type StepOptions } from '../cli/commands/o
 import type { RunConfig } from '../config/schema.js';
 import { AppError } from '../errors.js';
 import { auditData } from '../figma/audit.js';
-import { kitAuditData } from '../figma/design-data.js';
 import { arrangeData, engineOf, renderScript, renderStep, setupData } from '../figma/organizer.js';
 import { MAX_CODE, scriptPart, splitCount } from '../figma/split.js';
 import { templateData, type TreeName } from '../figma/template-data.js';
@@ -52,8 +51,6 @@ export function scriptOf({ store, run, config }: Relay, step: string, opts: Step
         templateData(arg, piece ? [piece as TreeName] : undefined),
         !opts.withCode && fileHasCode(store, run.id, engineOf(TEMPLATE_FILE)!.hash),
       ).code;
-    case 'kit-audit':
-      return renderScript('figma/kit-audit.js', kitAuditData(store, run.id, config));
     case 'audit':
       return renderScript(
         'figma/audit.js',

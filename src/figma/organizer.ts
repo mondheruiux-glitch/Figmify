@@ -88,12 +88,17 @@ const DATA_DECL = (token: string) => `const DATA = ${token};`;
  */
 function readTemplate(templatePath: string): string {
   const folder = pkgPath(templatePath.replace(/\.js$/, ''));
-  if (!existsSync(folder)) return readFileSync(pkgPath(templatePath), 'utf8');
-  return readdirSync(folder)
-    .filter((f) => f.endsWith('.js'))
-    .sort()
-    .map((f) => readFileSync(`${folder}/${f}`, 'utf8'))
-    .join('');
+  const text = existsSync(folder)
+    ? readdirSync(folder)
+        .filter((f) => f.endsWith('.js'))
+        .sort()
+        .map((f) => readFileSync(`${folder}/${f}`, 'utf8'))
+        .join('')
+    : readFileSync(pkgPath(templatePath), 'utf8');
+  // `// @include stack` puts `figma/lib/stack.js` there: functions that several scripts share.
+  return text.replace(/^\/\/ @include (\w+)$/gm, (_, name: string) =>
+    readFileSync(pkgPath(`figma/lib/${name}.js`), 'utf8'),
+  );
 }
 
 /** The minified engine of a template: `async function __m(){…}`, and a short hash that names it in the file. */

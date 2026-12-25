@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Paperplane docs</title>
+    <style>
+      body {
+        margin: 0;
+        font:
+          16px/1.6 Inter,
+          sans-serif;
+        color: #222;
+        background: #fff;
+      }
+      a {
+        color: #0b62d6;
+      }
+      a:hover {
+        color: #063f8c;
+      }
+      .bar {
+        height: 60px;
+        background: #0b2545;
+        color: #fff;
+        padding: 0 32px;
+        overflow: hidden;
+      }
+      .bar a {
+        color: #fff;
+        float: left;
+        margin-right: 28px;
+        line-height: 60px;
+        text-decoration: none;
+      }
+      .bar a.brand {
+        font-weight: 700;
+        font-size: 18px;
+      }
+      .wrap {
+        width: 760px;
+        margin: 0 auto;
+        padding: 40px 0;
+      }
+      ol.crumbs {
+        list-style: none;
+        margin: 0 0 24px;
+        padding: 0;
+        overflow: hidden;
+      }
+      ol.crumbs li {
+        float: left;
+        margin-right: 12px;
+      }
+      h1 {
+        font-size: 36px;
+        line-height: 44px;
+        margin: 0 0 16px;
+      }
+      h2 {
+        font-size: 24px;
+        line-height: 32px;
+        margin: 32px 0 12px;
+      }
+      p {
+        margin: 0 0 16px;
+      }
+      .note {
+        border-left: 4px solid #0b62d6;
+        background: #eef4fd;
+        padding: 16px 20px;
+        margin: 24px 0;
+      }
+      .note p {
+        margin: 0;
+      }
+      details {
+        border: 1px solid #ccd3dd;
+        border-radius: 6px;
+        padding: 12px 16px;
+        margin-bottom: 8px;
+      }
+      summary {
+        font-weight: 600;
+      }
+      input[type='search'] {
+        width: 320px;
+        height: 40px;
+        border: 2px solid #6b7686;
+        border-radius: 4px;
+        padding: 0 12px;
+        font:
+          16px Inter,
+          sans-serif;
+      }
+      select {
+        height: 40px;
+        width: 200px;
+        border: 2px solid #6b7686;
+        border-radius: 4px;
+        padding: 0 8px;
+        font:
+          16px Inter,
+          sans-serif;
+        background: #fff;
+      }
+      button {
+        height: 40px;
+        border: 0;
+        border-radius: 4px;
+        padding: 0 20px;
+        background: #0b62d6;
+        color: #fff;
+        font:
+          600 16px Inter,
+          sans-serif;
+        margin-left: 8px;
+      }
+      button:hover {
+        background: #063f8c;
+      }
+      button.plain {
+        background: none;
+        color: #0b62d6;
+      }
+      .pages {
+        overflow: hidden;
+        margin-top: 32px;
+      }
+      .pages a {
+        float: left;
+        border: 1px solid #ccd3dd;
+        border-radius: 4px;
+        padding: 4px 12px;
+        margin-right: 8px;
+        text-decoration: none;
+      }
+      .pages a[aria-current] {
+        background: #0b62d6;
+        color: #fff;
+      }
+      .opts label {
+        display: block;
+        margin: 8px 0;
+      }
+      footer {
+        border-top: 1px solid #ccd3dd;
+        padding: 24px 32px;
+        color: #5a6472;
+      }
+      footer a {
+        margin-right: 16px;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="bar">
+      <a class="brand" href="/">Paperplane</a>
+      <nav><a href="/g">Guides</a><a href="/a">API</a><a href="/s">Support</a></nav>
+    </header>
+    <div class="wrap">
+      <nav aria-label="Breadcrumb">
+        <ol class="crumbs">
+          <li><a href="/">Home</a></li>
+          <li><a href="/g">Guides</a></li>
+          <li aria-current="page">Install</li>
+        </ol>
+      </nav>
+      <h1>Install Paperplane</h1>
+      <p>
+        Paperplane runs on every common system. Follow the steps below, or read the
+        <a href="/q">quick start</a> when you have used it before.
+      </p>
+      <form role="search"><input type="search" placeholder="Search the docs" /><button>Search</button></form>
+      <div class="note" role="status"><p>Version 4 needs a new key.</p></div>
+      <h2>Options</h2>
+      <div class="opts">
+        <label><input type="checkbox" checked /> Keep a backup</label
+        ><label><input type="checkbox" /> Send reports</label>
+      </div>
+      <select>
+        <option>Stable</option>
+        <option>Beta</option></select
+      ><button>Save</button><button class="plain">Cancel</button>
+      <h2>Questions</h2>
+      <details>
+        <summary>Is it free?</summary>
+        <p>Yes.</p>
+      </details>
+      <details>
+        <summary>Can I move my data?</summary>
+        <p>Yes.</p>
+      </details>
+      <nav class="pages" aria-label="Pagination">
+        <a href="?1" aria-current="page">1</a><a href="?2">2</a><a href="?3">3</a>
+      </nav>
+    </div>
+    <footer><a href="/t">Terms</a><a href="/p">Privacy</a></footer>
+  </body>
+</html>

@@ -155,6 +155,27 @@ function lowContrast(t, comp) {
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05) < need;
 }
 
+/** Sets whose parts are as wide as their words, and sets that fill the room they get up to a limit. */
+const SNUG = /^(Button|Link|Tag|Badge|Nav item|Tab|Menu item)( \/|$)/;
+const WIDE = /^(Input|Select|Text area|Form field|Card|Header|Footer|Hero|Form)( \/|$)/;
+const PROPS = ['Size', 'Variant', 'State'];
+/** What a component looks like, without the words in it. */
+function lookOf(n) {
+  const paint = (list) =>
+    Array.isArray(list)
+      ? list
+          .filter((p) => p.visible !== false)
+          .map((p) => (p.color ? [p.color.r, p.color.g, p.color.b].map((v) => v.toFixed(3)).join() : p.type))
+          .join()
+      : '';
+  const own = [n.type, paint(n.fills), paint(n.strokes), n.strokeWeight, n.cornerRadius, n.opacity];
+  if (n.type === 'TEXT') own.push(n.fontSize, n.textDecoration);
+  else
+    own.push(n.layoutMode, n.itemSpacing, n.paddingTop, n.paddingLeft, n.type === 'COMPONENT' ? '' : n.name);
+  if (typeof n.height === 'number') own.push(Math.round(n.height));
+  return `${own.map(String).join('|')}[${(n.children || []).map(lookOf).join()}]`;
+}
+
 async function checkComponents() {
   const out = {
     components: 0,
@@ -163,6 +184,10 @@ async function checkComponents() {
     names: 0,
     contrast: 0,
     variants: 0,
+    alike: 0,
+    properties: 0,
+    copies: 0,
+    sizing: 0,
     duplicates: 0,
     tokens: tokens(),
   };
@@ -182,6 +207,14 @@ async function checkComponents() {
       }
       if (n.type !== 'COMPONENT_SET') continue;
       out.sets++;
+      if (n.getSharedPluginData(TAG, 'kitSet')) {
+        const names = n.children[0].name.split(', ').map((x) => x.split('=')[0]);
+        if (names.join() !== PROPS.filter((p) => names.includes(p)).join())
+          out.properties += bad('properties', n);
+        // A state may look like Default; two sizes or variants may not look the same.
+        const looks = n.children.filter((v) => !/State=(?!Default)/.test(v.name)).map(lookOf);
+        if (new Set(looks).size < looks.length) out.alike += bad('alike', n);
+      }
       // `Size=Small, State=Hover`: every combination exists once, and at most 30 of them.
       const seen = new Set();
       const values = {};
@@ -200,10 +233,18 @@ async function checkComponents() {
   }
   for (const c of comps) {
     out.components++;
+    const set = c.parent.type === 'COMPONENT_SET' ? c.parent : c;
+    if (
+      (SNUG.test(set.name) && c.layoutSizingHorizontal !== 'HUG') ||
+      (WIDE.test(set.name) && !(c.minWidth && c.maxWidth))
+    )
+      out.sizing += bad('sizing', c);
     for (const n of [c, ...c.findAll(() => true)]) {
       let inside = false; // layers of an instance belong to its own component
       for (let p = n.parent; p && n !== c && p !== c; p = p.parent) if (p.type === 'INSTANCE') inside = true;
       if (inside) continue;
+      if (n !== c && n.type === 'FRAME' && n.name !== set.name && names.has(n.name))
+        out.copies += bad('copies', n);
       if (n !== c && (DEFAULT_NAME.test(n.name) || HTML_TAG.test(n.name))) out.names += bad('names', n);
       checkTokens(n, out.tokens, 'components');
       if (/^(FRAME|COMPONENT|GROUP)$/.test(n.type) && n.children.some((x) => !DRAWN.has(x.type))) {
@@ -271,15 +312,19 @@ async function checkScreens() {
     let text = false;
     let picture = isFilled(frame, 'IMAGE');
     let instances = 0;
-    const walk = async (n, inInstance) => {
+    const walk = async (n) => {
       if (n.getSharedPluginData(TAG, 'hotspot')) return checkLinks(n);
       if (hasText(n)) text = true;
       if (isFilled(n, 'IMAGE') || isFilled(n, 'VIDEO')) picture = true;
-      if (n.type === 'INSTANCE' && !inInstance) instances++;
+      if (n.type === 'INSTANCE') {
+        const main = await n.getMainComponentAsync();
+        if (main && !main.getSharedPluginData(TAG, 'iconSig') && !main.getSharedPluginData(TAG, 'spare'))
+          instances++;
+      }
       checkTokens(n, out.tokens, 'screens');
-      for (const c of n.children || []) await walk(c, inInstance || n.type === 'INSTANCE');
+      for (const c of n.children || []) await walk(c);
     };
-    for (const c of frame.children) await walk(c, false);
+    for (const c of frame.children) await walk(c);
     if (!text && !picture) out.blank += bad('blank', frame);
     out.instances[1] += f.controls;
     out.instances[0] += Math.min(instances, f.controls);

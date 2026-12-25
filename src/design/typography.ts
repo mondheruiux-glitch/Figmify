@@ -1,5 +1,6 @@
 import { mostUsed } from './palette.js';
 import { weightOf } from './export.js';
+import type { Font } from './kit-types.js';
 import type { Profile, TokenSet } from './types.js';
 
 type Measured = Profile['type'][number];
@@ -16,6 +17,9 @@ function groupOf(t: { role: string; size: number }): Group {
   if (t.size >= 20) return 'title';
   return t.size <= 12 ? 'caption' : 'body';
 }
+
+/** Text styles only components need, on top of the limit. */
+const MORE = 6;
 
 const UP = ['md', 'lg', 'xl', '2xl', '3xl', '4xl', '5xl', '6xl'];
 const DOWN = ['md', 'sm', 'xs', '2xs', '3xs', '4xs'];
@@ -42,7 +46,7 @@ const weightName = (style: string) =>
  * Text styles in six groups. In a group `md` is the most used size, with the other sizes above and below it. Another
  * weight, family or line height of the same size says so in its name: `body/md-semibold`.
  */
-export function textTokens(p: Profile, max: number): TextToken[] {
+export function textTokens(p: Profile, max: number, needed: Font[] = []): TextToken[] {
   // Two spellings of one font are one style.
   const merged = new Map<string, Omit<TextToken, 'name'> & { role: string; top: number }>();
   for (const t of p.type) {
@@ -74,6 +78,13 @@ export function textTokens(p: Profile, max: number): TextToken[] {
     }
   }
   const kept = mostUsed([...merged.values()], max, (t) => ['button', 'link', 'label'].includes(t.role));
+  // What the components are set in, also when a page shows it once.
+  for (const [size, weight, lh] of needed) {
+    const has = (t: Omit<TextToken, 'name'>) =>
+      Math.abs(t.size - size) < 0.5 && weightOf(t.style) === weight && Math.abs((t.lh ?? lh) - lh) <= 1;
+    const seen = [...merged.values()].find(has);
+    if (seen && kept.length < max + MORE && !kept.some(has)) kept.push(seen);
+  }
   const out: TextToken[] = [];
   const taken = new Set<string>();
   for (const group of GROUPS) {
@@ -104,4 +115,19 @@ export function textTokens(p: Profile, max: number): TextToken[] {
     out.push(...named.sort((a, b) => b.size - a.size || b.n - a.n));
   }
   return out;
+}
+
+/** A text style that was in the file before keeps its name: counts shift from run to run, the style does not. */
+export function keepNames(now: TextToken[], before: TextToken[]): TextToken[] {
+  const key = (t: TextToken) => [t.family, t.style, t.size, t.lh, t.ls].join('|');
+  const old = new Map(before.map((t) => [key(t), t.name]));
+  const taken = new Set(now.flatMap((t) => old.get(key(t)) ?? []));
+  return now.map((t) => {
+    const was = old.get(key(t));
+    if (was) return { ...t, name: was };
+    let name = t.name;
+    for (let i = 2; taken.has(name); i++) name = `${t.name.slice(0, 37)}-${i}`;
+    taken.add(name);
+    return { ...t, name };
+  });
 }

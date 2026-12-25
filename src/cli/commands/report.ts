@@ -116,7 +116,7 @@ export function buildReport(store: Store, run: RunRow, config: RunConfig) {
         variables: Object.keys((tokens.variables as object) ?? {}).length,
         textStyles: Object.keys((tokens.textStyles as object) ?? {}).length,
         effectStyles: Object.keys((tokens.effectStyles as object) ?? {}).length,
-        components: num(comps.components),
+        components: num(comps.components) + num(kit.variants),
         componentSets: num(comps.sets) + num(kit.sets),
         icons: num(icons.icons),
       },

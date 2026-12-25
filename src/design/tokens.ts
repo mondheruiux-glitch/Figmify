@@ -1,4 +1,5 @@
 import type { DesignConfig } from '../config/schema.js';
+import type { KitNeeds } from './kit-tokens.js';
 import { colorTokens, type StateColor } from './palette.js';
 import { textTokens } from './typography.js';
 import type { CssVar, Profile, TokenSet } from './types.js';
@@ -9,6 +10,9 @@ const fmt = (v: number) => String(Math.round(v * 100) / 100).replace('.', '_');
 export const NEAR = 0.05;
 /** Pills are measured as one value. */
 const FULL = 999;
+
+/** Values only components need, on top of the limit. */
+const MORE = 10;
 
 type Measured = Array<{ v: number; n: number }>;
 type Length = { v: number; n: number; css?: string };
@@ -23,6 +27,7 @@ function scale(
   css: RegExp,
   fits: (v: number, share: number) => boolean,
   max: number,
+  needed: Measured = [],
 ): { kept: Length[]; raw: number } {
   const total = list.reduce((s, x) => s + x.n, 0);
   const declared = new Map<number, string[]>();
@@ -43,8 +48,12 @@ function scale(
     .filter((x) => declared.has(x.v) || (x.n >= 2 && fits(x.v, x.n / total)))
     .sort((a, b) => b.n - a.n || a.v - b.v);
   const kept = good.slice(0, max);
+  const raw = total - kept.reduce((s, x) => s + x.n, 0);
+  // A component is as exact as its tokens: a value more than a pixel from every token becomes one.
+  const far = (v: number) => !kept.some((k) => Math.abs(k.v - v) <= 1 || (k.v >= FULL && v >= FULL));
+  for (const x of needed) if (kept.length < max + MORE && far(x.v)) kept.push(x);
   return {
-    raw: total - kept.reduce((s, x) => s + x.n, 0),
+    raw,
     kept: kept
       .sort((a, b) => a.v - b.v)
       .map((x) => {
@@ -68,7 +77,7 @@ export function stepOf(list: Measured): number {
 /** Off the scale, but used so often that it is a decision of the site and not an accident. */
 const OFTEN = 0.05;
 
-function spaceTokens(p: Profile, vars: CssVar[], max: number) {
+function spaceTokens(p: Profile, vars: CssVar[], max: number, needed: Measured) {
   const step = stepOf(p.space);
   const { kept, raw } = scale(
     p.space,
@@ -76,18 +85,20 @@ function spaceTokens(p: Profile, vars: CssVar[], max: number) {
     /spac|gap|gutter|padding|inset/i,
     (v, share) => v % step === 0 || share >= OFTEN,
     max,
+    needed,
   );
   return { space: kept.map((s) => ({ name: `space/${fmt(s.v)}`, ...s })), raw };
 }
 
 const SIZES = ['sm', 'md', 'lg', 'xl', '2xl', '3xl', '4xl', '5xl', '6xl', '7xl', '8xl', '9xl'];
-function radiusTokens(p: Profile, vars: CssVar[], max: number) {
+function radiusTokens(p: Profile, vars: CssVar[], max: number, needed: Measured) {
   const { kept, raw } = scale(
     p.radius,
     vars,
     /radius|rounded/i,
     (v, share) => v >= FULL || v % 2 === 0 || share >= OFTEN,
     max,
+    needed,
   );
   let step = 0;
   const radius = kept.map((r) => ({
@@ -104,13 +115,14 @@ export function deriveTokens(
   cssVars: CssVar[],
   limits: DesignConfig,
   states: StateColor[] = [],
+  needs: KitNeeds = { space: [], radius: [], colors: [], fonts: [] },
 ): TokenSet {
   // The names come from the website: a name that is not plain ASCII is not used.
   const vars = [
     ...new Map(cssVars.filter((v) => /^--[a-z0-9_-]{1,60}$/i.test(v.name)).map((v) => [v.name, v])).values(),
   ].sort((a, b) => (a.name < b.name ? -1 : 1));
-  const { space, raw: rawSpace } = spaceTokens(p, vars, limits.maxSpacing);
-  const { radius, raw: rawRadius } = radiusTokens(p, vars, limits.maxRadii);
+  const { space, raw: rawSpace } = spaceTokens(p, vars, limits.maxSpacing, needs.space);
+  const { radius, raw: rawRadius } = radiusTokens(p, vars, limits.maxRadii, needs.radius);
   const shadows = p.shadows
     .filter((s) => s.n >= 2)
     .sort((a, b) => b.n - a.n)
@@ -119,8 +131,8 @@ export function deriveTokens(
     .map(({ key: _key, ...s }, i) => ({ name: `shadow/${ELEVATIONS[i] ?? i + 1}`, ...s }));
   return {
     version: 1,
-    ...colorTokens(p, vars, limits.maxColors, states),
-    text: textTokens(p, limits.maxTextStyles),
+    ...colorTokens(p, vars, limits.maxColors, states, needs.colors),
+    text: textTokens(p, limits.maxTextStyles, needs.fonts),
     space,
     radius,
     shadows,

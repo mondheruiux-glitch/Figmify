@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Fleet dashboard</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        display: flex;
+        min-height: 900px;
+        font:
+          400 14px/20px Inter,
+          sans-serif;
+        color: #e8ecf4;
+        background: #0f131a;
+      }
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+      aside {
+        width: 240px;
+        padding: 24px 16px;
+        background: #161c26;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      aside b {
+        font-size: 18px;
+        line-height: 24px;
+        padding: 0 12px 20px;
+      }
+      aside a {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 12px;
+        border-radius: 8px;
+        color: #aab4c5;
+      }
+      aside a:hover {
+        background: #1f2733;
+      }
+      aside a[aria-current] {
+        background: #243047;
+        color: #fff;
+      }
+      svg {
+        display: block;
+        flex: none;
+      }
+      main {
+        flex: 1;
+        padding: 32px;
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+      }
+      .top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      h1 {
+        margin: 0;
+        font-size: 24px;
+        line-height: 32px;
+      }
+      button {
+        font:
+          500 14px/20px Inter,
+          sans-serif;
+        border: 0;
+        border-radius: 8px;
+        padding: 10px 16px;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: #4c8dff;
+        color: #06101f;
+        cursor: pointer;
+      }
+      button:hover {
+        background: #79a9ff;
+      }
+      button:focus-visible {
+        outline: 2px solid #ffffff;
+      }
+      button.ghost {
+        background: transparent;
+        color: #e8ecf4;
+        border: 1px solid #3a4557;
+        padding: 9px 15px;
+      }
+      button.ghost:hover {
+        background: #1f2733;
+      }
+      button.icon {
+        width: 40px;
+        height: 40px;
+        padding: 0;
+        justify-content: center;
+        background: #1f2733;
+        color: #e8ecf4;
+      }
+      button.danger {
+        background: #ff6b6b;
+        color: #240404;
+      }
+      .acts {
+        display: flex;
+        gap: 12px;
+      }
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 16px;
+      }
+      .stat {
+        background: #161c26;
+        border: 1px solid #263041;
+        border-radius: 12px;
+        padding: 20px;
+      }
+      .stat strong {
+        display: block;
+        font-size: 32px;
+        line-height: 40px;
+      }
+      .stat span {
+        color: #aab4c5;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        background: #161c26;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 12px 16px;
+        border-bottom: 1px solid #263041;
+      }
+      th {
+        color: #aab4c5;
+        font-weight: 500;
+      }
+      .badge {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 6px;
+        font-size: 12px;
+        line-height: 16px;
+        background: #12351f;
+        color: #7ee2a0;
+      }
+      .badge.off {
+        background: #3b1d1d;
+        color: #ffb3b3;
+      }
+      [role='tablist'] {
+        display: flex;
+        gap: 8px;
+        border-bottom: 1px solid #263041;
+      }
+      [role='tab'] {
+        background: none;
+        color: #aab4c5;
+        border-radius: 0;
+        padding: 10px 12px;
+      }
+      [role='tab'][aria-selected='true'] {
+        color: #fff;
+        border-bottom: 2px solid #4c8dff;
+      }
+    </style>
+  </head>
+  <body>
+    <aside>
+      <b>Fleetly</b>
+      <nav style="display: flex; flex-direction: column; gap: 4px">
+        <a href="/" aria-current="page"
+          ><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor">
+            <path d="M3 9l7-6 7 6v8H3z" /></svg
+          >Overview</a
+        ><a href="/v"
+          ><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor">
+            <path d="M2 12h16M5 12V6h10v6" /></svg
+          >Vehicles</a
+        ><a href="/d"
+          ><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor">
+            <path d="M10 3a4 4 0 100 8 4 4 0 000-8zM3 18c1-4 13-4 14 0" /></svg
+          >Drivers</a
+        >
+      </nav>
+    </aside>
+    <main>
+      <div class="top">
+        <h1>Overview</h1>
+        <div class="acts">
+          <button class="icon" aria-label="Refresh">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor">
+              <path d="M4 10a6 6 0 1011-3" />
+            </svg></button
+          ><button class="ghost">Export</button
+          ><button>
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor">
+              <path d="M8 2v12M2 8h12" /></svg
+            >Add vehicle
+          </button>
+        </div>
+      </div>
+      <section class="stats">
+        <div class="stat"><strong>128</strong><span>Vehicles</span></div>
+        <div class="stat"><strong>97%</strong><span>On time</span></div>
+        <div class="stat"><strong>12</strong><span>In repair</span></div>
+      </section>
+      <div role="tablist">
+        <button role="tab" aria-selected="true">All</button><button role="tab">Active</button
+        ><button role="tab">Repair</button>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Vehicle</th>
+            <th>Driver</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Van 12</td>
+            <td>Ada Park</td>
+            <td><span class="badge">Active</span></td>
+          </tr>
+          <tr>
+            <td>Van 14</td>
+            <td>Lee Moss</td>
+            <td><span class="badge">Active</span></td>
+          </tr>
+          <tr>
+            <td>Truck 3</td>
+            <td>Kim Ray</td>
+            <td><span class="badge off">Repair</span></td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="acts"><button class="danger">Remove vehicle</button></div>
+    </main>
+  </body>
+</html>

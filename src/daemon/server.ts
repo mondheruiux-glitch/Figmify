@@ -156,7 +156,7 @@ export async function startDaemon(o: {
                 .catch(() => null);
               if (facts && st.config.design.kit) {
                 // UI kit facts: elements, icons and hover/focus/pressed styles (forced, no events). Before lighten.
-                const ui = await callUi(page, { op: 'collect', max: 300, probes: 24 }).catch(() => null);
+                const ui = await callUi(page, { op: 'collect', max: 400, probes: 24 }).catch(() => null);
                 if (ui) facts.ui = await probeUiStates(page, ui, st.config.design.kitStates);
               }
               if (facts) store.setScreenFacts(runId, jobId, facts);

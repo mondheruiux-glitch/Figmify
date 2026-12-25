@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { mockFigma, runScript, type MockFigma, type N } from './figma-mock.js';
 
 const solid = (r: number, g: number, b: number) => ({ type: 'SOLID', color: { r, g, b }, opacity: 1 });
-let FONT = { family: 'Inter', style: 'Regular' };
+const FONT = { family: 'Inter', style: 'Regular' };
 
 function text(figma: MockFigma, chars: string) {
   const t = figma.createText();
@@ -120,63 +120,11 @@ describe('figma/components.js', () => {
   });
 });
 
-describe('figma/swap.js', () => {
-  async function swapSetup(figma: MockFigma) {
-    const s = site(figma, (f, i) => {
-      f.appendChild(button(figma, `Go ${i}`));
-      f.appendChild(button(figma, `Stop ${i}`));
-    });
-    const made = await runScript(figma, 'figma/components.js', s.data());
-    const swapData = {
-      mode: 'swap',
-      runId: 'r',
-      areaKey: 'area:a1',
-      pageId: s.page.id,
-      componentsSection: made.sectionId,
-      frameIds: s.frames.map((f) => f.id),
-    };
-    return { ...s, swapData };
-  }
-  it('replaces repeats with instances that keep their own text', async () => {
+describe('the Patterns section', () => {
+  it('leaves out tiny icon pieces', async () => {
     const figma = mockFigma();
-    const { frames, swapData } = await swapSetup(figma);
-    const out = await runScript(figma, 'figma/swap.js', swapData);
-    expect(out).toEqual({ swapped: 6, skipped: 0, reverted: 0, kit: 0 });
-    const first = frames[0]!.children;
-    expect(first.map((c) => c.type)).toEqual(['INSTANCE', 'INSTANCE']);
-    const label = (n: N) => (n.findAll((x) => x.type === 'TEXT')[0] as N).characters;
-    expect(first.map(label)).toEqual(['Go 0', 'Stop 0']);
-  });
-  it('keeps the original when a font cannot be loaded', async () => {
-    FONT = { family: 'Instrument Serif', style: 'Regular' };
-    try {
-      const figma = mockFigma();
-      const { frames, swapData } = await swapSetup(figma);
-      const out = await runScript(figma, 'figma/swap.js', swapData);
-      expect(out).toEqual({ swapped: 0, skipped: 0, reverted: 6, kit: 0 });
-      expect(frames[0]!.children.map((c) => c.type)).toEqual(['FRAME', 'FRAME']);
-      expect(frames[0]!.children.every((c) => c.children.length === 2)).toBe(true);
-    } finally {
-      FONT = { family: 'Inter', style: 'Regular' };
-    }
-  });
-  it('removes an instance whose size differs from the original', async () => {
-    const figma = mockFigma();
-    const { frames, comps, swapData } = await swapSetup(figma);
-    comps.findAll((n) => n.type === 'COMPONENT')[0]!.width = 150;
-    const out = await runScript(figma, 'figma/swap.js', swapData);
-    expect(out.swapped).toBe(0);
-    expect(out.reverted).toBe(6);
-    expect(frames[0]!.children.map((c) => c.type)).toEqual(['FRAME', 'FRAME']);
-  });
-});
-
-describe('figma/components.js with the UI kit', () => {
-  it('names its section Patterns and leaves out layers the kit took and tiny icon pieces', async () => {
-    const figma = mockFigma();
-    const { comps, frames, data } = site(figma, (f, i) => {
-      const c = card(figma, `T${i}`, true);
-      f.appendChild(c);
+    const { comps, data } = site(figma, (f, i) => {
+      f.appendChild(card(figma, `T${i}`, false));
       const icon = figma.createFrame();
       icon.name = 'Container';
       icon.resize(24, 24);
@@ -184,11 +132,8 @@ describe('figma/components.js with the UI kit', () => {
       icon.appendChild(figma.createVector());
       f.appendChild(icon);
     });
-    // the kit already took each card's button
-    for (const f of frames)
-      for (const b of f.findAll((n) => n.name === 'Button')) b.setSharedPluginData('lmcap', 'kit', 'button');
     const out = await runScript(figma, 'figma/components.js', data());
-    expect(out.names).toEqual(['Card']); // no Button pattern, no 24×24 graphic
+    expect(out.names).toEqual(['Card']); // no 24×24 graphic
     expect(comps.children.find((c) => c.type === 'SECTION')!.name).toBe('Patterns');
   });
 });

@@ -134,9 +134,7 @@ The captured layers are measured and turned into real Figma assets, then linked 
 
 ```
 Design tokens    colours, type, spacing, radii, elevation: variables, text and effect styles, one Section per group
-UI kit           navigation, buttons, links, form fields, tabs, badges, cards, footer: sets with Type, Size and State variants
-Icons            every distinct vector icon as a component, named from the page when it gave a name
-Patterns         other UI that repeats across screens, built once (`design.components`)
+Components       foundations and icons, then atoms, molecules and organisms: one board per component
 ```
 
 - Colours have two layers. _Primitives_ are every colour once (`color/blue/500`). _Semantic_ variables say what a colour is
@@ -149,21 +147,27 @@ Patterns         other UI that repeats across screens, built once (`design.compo
   the layer, so screens look the same.
 - Fonts are found under other spellings too (`__Inter_a1b2c3`, `Geist Variable`, `SemiBold`). For a font Figma does not have,
   the style uses the nearest one, says so, and the captured texts stay as they are.
-- `design.swap: true` replaces repeats with instances (undone for any that change size). Off by default.
-- The kit reads the page while it is captured (`design.kit`): element kind and style from the DOM, plus hover, focus and
-  pressed styles. Those are read with Chrome's forced pseudo-states, so nothing is clicked, typed or submitted and no page
-  script runs. Components are copies of the captured layers; hover, focus, pressed and disabled variants copy the Default
-  layer and apply the colours the site's CSS gives that state (linked to your token variables). No state is invented.
-- The Components page reads like the iOS 15 UI kit: a header per category (Atoms, Molecules, Organisms), a title per
-  component, then a board with the states across the top, one row per Type/Size, and a light and a dark surface band
-  per row. Each variant sits on the surface its text can be read on (WCAG contrast 3:1). The headers, labels and bands
-  are copied from the pieces in `templates/figma/for-claude/components-pieces.json` (the "for claude" page).
-  Look-alikes (banners taller than 64 px, pills, repeated cards) and variants that would be invisible are left out and
-  counted in `dropped`; a state that only changes opacity is written in the description instead of a variant.
-- `lmcap organize-next --rebuild-kit` removes the kit Sections lmcap made and builds them again. It
-  refuses (`LMC-ORG-004`) when screens use the components; add `--force` to rebuild anyway.
-- Every kit set has a `Label` text property. Review, rename or drop sets with `lmcap kit --raw` / `--set` / `--reset`.
-- Screens captured before the kit existed have no UI facts: recapture them (`lmcap recapture`) to build the kit.
+- Components are **built from what the page measures** (size, padding, gap, corners, colours, text), not copied from the
+  captured layers. Everything is in Auto Layout with layers named by role (`Label`, `Leading icon`), and linked to the
+  tokens above.
+- Three levels: _atoms_ (button, link, input, checkbox, tag…), _molecules_ (form field, search, nav item, tab…) and
+  _organisms_ (header, footer, sidebar, card, form…). A larger component holds instances of smaller ones. Only what the site
+  has is built.
+- The properties are always `Size`, `Variant`, `State`, in this order, plus text and icon properties. A set has every
+  combination, no two that look the same, and at most 30 variants.
+- Buttons, tags and links are as wide as their label. Fields, cards and bars fill the room they get, between a smallest and a
+  largest width.
+- Hover, focus and pressed come from the site's own CSS, read with Chrome's forced pseudo-states: nothing is clicked, typed
+  or submitted. A state the site does not have is listed as _Not on site_, never invented.
+- Each board has the purpose, all variants with labels, a size table, anatomy, do and do not, the accessibility result with the
+  nearest token that passes, and links to the screens that use it.
+- On the screens, controls become instances of these components and keep their own text and pictures (`design.swap`). A swap
+  that moves anything by more than 1 px is undone and counted.
+- Review, rename or drop components with `lmcap kit --raw` / `--set` / `--reset`. Running again updates components in place,
+  so instances stay. `lmcap organize-next --rebuild-kit` starts them over; it refuses (`LMC-ORG-004`) when screens use them,
+  unless you add `--force`.
+- Screens captured before version 0.5.0 have no measured components: recapture them (`lmcap recapture`).
+- With `design.components` on and `design.kit` off you get only _Patterns_: layouts that repeat across screens, built once.
 - `lmcap export` writes `tokens.json` (W3C Design Tokens) and `tokens.css`. Publishing the library is done in Figma.
   Commands: `lmcap blueprint` (review or `--set` an edited structure), `lmcap tokens`, `lmcap kit`,
   `lmcap audit` (check the file as it is now; `--show` prints every check), `lmcap organize-plan` (the steps), `lmcap organize-next` (what Figma runs next), `lmcap figma-script <step>` (print a script).

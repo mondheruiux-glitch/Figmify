@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
-import { allowedSources, boxKey, currentKit, resetKit, saveKit } from '../../design/kit-state.js';
-import { KitSchema, type Kit } from '../../design/kit-types.js';
+import { allowedFrames, currentKit, resetKit, saveKit } from '../../design/kit-state.js';
+import { KitSchema, type Kit, type Part } from '../../design/kit-types.js';
 import { AppError } from '../../errors.js';
 import type { RunConfig } from '../../config/schema.js';
 import type { Store } from '../../store/db.js';
@@ -18,7 +18,9 @@ export function validateKit(store: Store, runId: string, input: unknown): Kit {
         .map((i) => `${i.path.join('.')}: ${i.message}`.slice(0, 80))
         .join('; '),
     );
-  const allowed = allowedSources(store, runId);
+  const frames = allowedFrames(store, runId);
+  const strange = (p: Part): boolean =>
+    p.p === 'frame' ? p.kids.some(strange) : 'src' in p && !frames.has(p.src[0]);
   const keys = new Set<string>();
   for (const s of parsed.data.sets) {
     if (keys.has(s.key)) throw new AppError('LMC-KIT-001', `duplicate set key ${s.key.slice(0, 30)}`);
@@ -27,10 +29,10 @@ export function validateKit(store: Store, runId: string, input: unknown): Kit {
     for (const v of s.variants) {
       if (vk.has(v.key)) throw new AppError('LMC-KIT-001', `duplicate variant in ${s.key.slice(0, 30)}`);
       vk.add(v.key);
-      if (!allowed.has(boxKey(v.src.frameId, v.src.box)))
+      if (strange(v.part))
         throw new AppError(
           'LMC-KIT-001',
-          `a variant of ${s.key.slice(0, 30)} points at a layer the page did not report`,
+          `a variant of ${s.key.slice(0, 30)} takes a picture from a screen that is not in this run`,
         );
     }
   }
@@ -44,7 +46,7 @@ export function kitSummary(kit: Kit, extra: { edited: boolean; missing: number; 
     edited: extra.edited,
     missingFacts: extra.missing,
     screens: extra.total,
-    names: kit.sets.slice(0, 12).map((s) => `${s.category}: ${s.name} (${s.variants.length})`),
+    names: kit.sets.slice(0, 12).map((s) => `${s.level}: ${s.name} (${s.variants.length})`),
   };
 }
 

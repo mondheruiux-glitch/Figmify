@@ -70,9 +70,7 @@ function kitSetsOn(kit: Kit | null, frames: Array<string | null>): string[] {
   if (!kit) return [];
   const here = new Set(frames.filter((f): f is string => !!f));
   return kit.sets
-    .filter((s) =>
-      s.variants.some((v) => here.has(v.src.frameId) || (v.uses ?? []).some((u) => here.has(u.frameId))),
-    )
+    .filter((s) => s.variants.some((v) => (v.uses ?? []).some((u) => here.has(u.frameId))))
     .map((s) => s.name);
 }
 

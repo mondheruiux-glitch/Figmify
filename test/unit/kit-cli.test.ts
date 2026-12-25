@@ -9,6 +9,19 @@ import type { UiFacts } from '../../src/design/kit-types.js';
 import { seedRun } from './seed-run.js';
 
 const L = { maxAttempts: 3, maxPolls: 60 };
+const tree = (y: number) => ({
+  t: 'box' as const,
+  b: [10, y, 120, 40] as [number, number, number, number],
+  bg: '#00c685',
+  k: [
+    {
+      t: 'text' as const,
+      b: [50, y + 10, 30, 20] as [number, number, number, number],
+      s: 'Go',
+      f: [15, 600, 20, 'Inter'] as [number, number, number, string],
+    },
+  ],
+});
 const style = {
   bg: '#00c685',
   fg: '#000000',
@@ -62,6 +75,7 @@ function seeded(withFacts = true) {
             region: 'main',
             flags: {},
             style,
+            tree: tree(10),
           },
           {
             kind: 'button',
@@ -70,7 +84,8 @@ function seeded(withFacts = true) {
             group: 'button:p',
             region: 'main',
             flags: { disabled: true },
-            style,
+            style: { ...style, opacity: 0.5 },
+            tree: tree(80),
           },
         ],
         icons: [{ box: { x: 5, y: 5, w: 24, h: 24 }, name: 'Shield' }],
@@ -110,10 +125,16 @@ describe('lmcap kit', () => {
     expect(kitCommand(store, run.id, config, { reset: true }).kit.sets[0]!.name).toBe('Button');
 
     const bad = structuredClone(kit);
-    bad.sets[0]!.variants[0]!.src.box.x = 999; // a layer the page did not report
+    bad.sets[0]!.variants[0]!.part.kids.push({
+      p: 'image',
+      name: 'Media',
+      src: ['99:9', 0, 0, 10, 10], // a screen that is not in this run
+      w: 10,
+      h: 10,
+    });
     writeFileSync(file, JSON.stringify(bad));
     expect(() => kitCommand(store, run.id, config, { set: file })).toThrow(/LMC-KIT-001/);
-    writeFileSync(file, '{"version":1,"sets":[{"key":"x"}]}');
+    writeFileSync(file, '{"version":2,"sets":[{"key":"x"}]}');
     expect(() => kitCommand(store, run.id, config, { set: file })).toThrow(/LMC-KIT-001/);
     writeFileSync(file, 'nope');
     expect(() => kitCommand(store, run.id, config, { set: file })).toThrow(/LMC-KIT-001/);
@@ -121,7 +142,17 @@ describe('lmcap kit', () => {
 });
 
 describe('kit step results', () => {
-  const result = { sections: { Buttons: '1:2' }, sets: 1, variants: 3, states: 1, labels: 1, missing: [] };
+  const result = {
+    sections: { Atoms: '1:2' },
+    sets: 1,
+    variants: 3,
+    missing: [],
+    created: 3,
+    updated: 0,
+    removed: 0,
+    kept: 0,
+    placeholders: 0,
+  };
   it('records a finished kit step', () => {
     const { store, run } = seeded();
     expect(() => recordStep(store, run.id, 'kit', result)).not.toThrow();

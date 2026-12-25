@@ -26,34 +26,6 @@ const Template = z.object({
   built: Piece,
   skipped: Piece,
 });
-const Audit = z.object({
-  components: Count,
-  sets: Count,
-  instancesEditable: Count,
-  defaultNames: Count,
-  absolute: Count,
-  clipped: Count,
-  duplicates: Count,
-  overlaps: Count,
-  contrastFails: Count,
-  missingDocs: Count,
-  lists: z.record(z.string(), z.array(z.string().max(80)).max(20)).optional(),
-  fidelity: z.object({
-    checked: Count,
-    off: z
-      .array(
-        z.object({
-          set: z.string().max(40),
-          variant: z.string().max(40),
-          field: z.string().max(12),
-          figma: z.string().max(12),
-          site: z.string().max(12),
-        }),
-      )
-      .max(20),
-  }),
-});
-
 function read<T>(schema: z.ZodType<T>, raw: unknown, step: string): T {
   const r = schema.safeParse(raw);
   if (!r.success) throw new AppError('LMC-FIG-004', `the ${step} result is not in the expected shape`);
@@ -98,25 +70,6 @@ const template = ({ store, run }: Relay, step: string, raw: unknown) => {
   store.event(run.id, 'organize.code', { hash: engineOf(TEMPLATE_FILE)!.hash, present: true });
   store.event(run.id, 'template.state', { step, ...r });
   return { state: r.state };
-};
-
-/** ok: no default names, clipping, overlaps, missing docs or duplicates. */
-const kitAudit = ({ store, run }: Relay, raw: unknown) => {
-  const a = read(Audit, raw, 'kit-audit');
-  const problems = (['defaultNames', 'clipped', 'overlaps', 'missingDocs', 'duplicates'] as const)
-    .filter((k) => a[k] > 0)
-    .map((k) => `${k}: ${a[k]}`);
-  store.event(run.id, 'kit.audit', a);
-  return {
-    ok: problems.length === 0,
-    problems,
-    notes: {
-      absolute: a.absolute,
-      contrastFails: a.contrastFails,
-      fidelityOff: a.fidelity.off.length,
-      fidelityChecked: a.fidelity.checked,
-    },
-  };
 };
 
 /** One part of the audit. The verdict needs all of them: `auditOf` in the driver. */
@@ -169,8 +122,6 @@ export function recordAnswer(r: Relay, step: string, raw: unknown): Record<strin
       return inspect(r, raw);
     case 'template':
       return template(r, step, raw);
-    case 'kit-audit':
-      return kitAudit(r, raw);
     case 'audit':
       return audit(r, step, raw);
     default:

@@ -2,6 +2,7 @@
 // effect samples that use the variables and styles the tokens step made, and instances of the icon components.
 // Draws nothing new: every sample is bound to something that already exists, and says which one.
 const DATA = __DATA__;
+// @include stack
 const TAG = 'lmcap';
 const INK = { r: 0.07, g: 0.07, b: 0.08 };
 const MUTED = { r: 0.42, g: 0.43, b: 0.47 };
@@ -237,31 +238,5 @@ if (iconComps.length) {
 }
 section.resizeWithoutConstraints(sheet.width + 240, sheet.height + 240);
 
-// Stack every lmcap section of the page: Foundations first, then kit categories, icons, patterns.
-const CATEGORIES = ['Navigation', 'Buttons', 'Links', 'Forms', 'Tabs', 'Badges', 'Cards', 'Footer'];
-const ranked = page.children
-  .filter((c) => c.type === 'SECTION')
-  .map((c) => {
-    const k = c.getSharedPluginData(TAG, 'kitSection');
-    const rank = c.getSharedPluginData(TAG, 'foundations')
-      ? -1
-      : k
-        ? /^\d\d · /.test(k)
-          ? Number(k.slice(0, 2)) - 2
-          : CATEGORIES.indexOf(k)
-        : c.getSharedPluginData(TAG, 'icons')
-          ? 20
-          : c.getSharedPluginData(TAG, 'components')
-            ? 30
-            : -99;
-    return { c, rank };
-  })
-  .filter((e) => e.rank > -99)
-  .sort((a, b) => a.rank - b.rank);
-let yy = 0;
-for (const e of ranked) {
-  e.c.x = 0;
-  e.c.y = yy;
-  yy += e.c.height + 200;
-}
+stackSections(page);
 return { sectionId: section.id, ...report };

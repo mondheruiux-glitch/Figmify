@@ -24,7 +24,7 @@ describe('template data', () => {
     expect(Object.keys(d.trees)).toEqual(['components']);
     expect(d.bezel).toBeUndefined();
     expect(d.sum).toBe(fnv(JSON.stringify(d.trees)));
-    expect(DEFAULT_INSTALL).toEqual(['components', 'cover']);
+    expect(DEFAULT_INSTALL).toEqual(['cover']);
   });
 
   it('every install script a run needs fits one use_figma call', () => {

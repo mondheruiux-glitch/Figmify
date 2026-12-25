@@ -9,11 +9,10 @@ import {
   componentsData,
   foundationsData,
   iconsData,
-  kitData,
   profileData,
-  swapData,
   tokensData,
 } from '../../figma/design-data.js';
+import { kitData, swapData } from '../../figma/data/kit.js';
 import { ProfileSchema } from '../../design/types.js';
 import {
   areaData,
@@ -87,27 +86,23 @@ const RESULTS = {
   }),
   swap: z.object({
     swapped: z.number(),
-    skipped: z.number(),
-    reverted: z.number(),
-    kit: z.number().optional(),
+    /** Part of a larger layer that became an instance. */
+    inside: z.number(),
+    undone: z.number(),
+    notFound: z.number(),
   }),
   kit: z.object({
     sections: z.record(z.string().max(30), Id),
     sets: z.number(),
     variants: z.number(),
-    states: z.number(),
-    labels: z.number(),
-    renamed: z.number().optional(),
-    autoApplied: z.number().optional(),
-    autoAbsolute: z.number().optional(),
-    booleans: z.number().optional(),
-    clipped: z.number().optional(),
-    notFoundRows: z.number().optional(),
-    bands: z.number().optional(),
-    removed: z.number().optional(),
+    created: z.number(),
+    updated: z.number(),
+    removed: z.number(),
+    /** Old components a screen still uses. */
+    kept: z.number(),
+    /** Icons that are not among the icon components. */
+    placeholders: z.number(),
     refused: z.number().optional(),
-    lowContrast: z.array(z.string().max(80)).max(20).optional(),
-    blank: z.array(z.string().max(80)).max(20).optional(),
     missing: z.array(z.string().max(80)).max(20),
   }),
   foundations: z.object({
@@ -146,9 +141,11 @@ export function organizeSteps(bp: Pick<Blueprint, 'areas' | 'flows'>, design: De
   return [
     'structure',
     ...(design.tokens ? [...perArea('profile'), 'tokens', ...perArea('bind')] : []),
-    ...(design.kit ? ['kit'] : []),
+    // Smaller parts first: components hold instances of the icons, and the screens get instances of the components.
     ...(design.icons ? ['icons'] : []),
-    ...(design.components ? ['components', ...(design.swap ? perArea('swap') : [])] : []),
+    ...(design.kit ? ['kit', ...(design.swap ? perArea('swap') : [])] : []),
+    // Patterns are for files without the kit: they are copies of what repeats, not components with a structure.
+    ...(design.components && !design.kit ? ['components'] : []),
     // Section 01 of the Components page: last, so every sample it shows already exists.
     ...(design.components || design.kit || design.icons ? ['foundations'] : []),
     ...perArea('area'),
@@ -273,7 +270,7 @@ export function stepData(
     return {
       file: 'figma/kit.js',
       data: {
-        ...kitData(store, runId, config),
+        ...kitData(store, runId, config, bp),
         ...(opts.rebuild ? { rebuild: true } : {}),
         ...(opts.force ? { force: true } : {}),
       },

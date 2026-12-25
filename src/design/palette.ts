@@ -190,6 +190,7 @@ export function colorTokens(
   vars: CssVar[],
   max: number,
   states: StateColor[],
+  needed: string[] = [],
 ): Pick<TokenSet, 'colors' | 'semantic'> {
   const kept = mostUsed(
     [...p.colors].sort((a, b) => (a.hex < b.hex ? -1 : 1)),
@@ -198,11 +199,11 @@ export function colorTokens(
   );
   // Hover and focus colours are not on any captured layer, but the components' state variants need them.
   const have = new Set(kept.map((c) => c.hex));
-  for (const s of states)
-    if (!have.has(s.hex) && kept.length < Math.min(max + 12, 80)) {
-      have.add(s.hex);
-      const seen = p.colors.find((c) => c.hex === s.hex);
-      kept.push(seen ?? { hex: s.hex, n: 0, text: 0, fill: 0, stroke: 0, control: 0 });
+  for (const hex of [...states.map((s) => s.hex), ...needed])
+    if (!have.has(hex) && kept.length < Math.min(max + 16, 80)) {
+      have.add(hex);
+      const seen = p.colors.find((c) => c.hex === hex);
+      kept.push(seen ?? { hex, n: 0, text: 0, fill: 0, stroke: 0, control: 0 });
     }
   const colors = primitives(kept, (hex) => {
     const hits = vars.filter((v) => v.value === hex);
