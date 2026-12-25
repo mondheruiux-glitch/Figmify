@@ -1,5 +1,6 @@
 import { pollAfterMs } from '../../figma/call-budget.js';
 import { loadContract } from '../../figma/contract.js';
+import { expectTickets } from '../../relay/captures.js';
 import { sleep } from '../../util.js';
 import { parseArgs } from 'node:util';
 import { daemonRequest, ensureDaemon } from '../../daemon/client.js';
@@ -43,15 +44,16 @@ export async function next(argv: string[]): Promise<void> {
         config.figma.captureParent === 'section'
           ? store.getFigmaNode(run.id, `section:${route.id}`)
           : store.getFigmaNode(run.id, 'page');
-      if (!parent)
-        throw new AppError(
-          'LMC-FIG-004',
-          'run `lmcap figma-script setup` and record its result with `lmcap figma-bind`',
-        );
+      if (!parent) throw new AppError('LMC-FIG-004', 'run `lmcap figma-call setup` first');
       store.setJobParent(j.id, parent);
       const stateName = (j.stateKey && store.getState(run.id, j.routeId, j.stateKey)?.name) || j.stateKey;
       return { job: j.id, nodeId: parent, label: jobLabel(route, vps.get(j.viewportId)!, stateName) };
     });
+    expectTickets(
+      store,
+      run.id,
+      capture.map((c) => c.nodeId),
+    );
     if (capture.length) {
       await ensureDaemon(p);
       await daemonRequest(p.socket, '/prepare', { runId: run.id, jobIds: capture.map((c) => c.job) });

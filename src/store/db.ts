@@ -238,6 +238,15 @@ export class Store {
       .get(startUrl, fileKey) as Row | undefined;
     return row ? this.runFrom(row) : undefined;
   }
+  /** The newest run on this Figma file that is not finished. */
+  activeRunForFile(fileKey: string): RunRow | undefined {
+    const row = this.db
+      .prepare(
+        "SELECT * FROM runs WHERE file_key = ? AND status != 'done' ORDER BY created_at DESC, rowid DESC LIMIT 1",
+      )
+      .get(fileKey) as Row | undefined;
+    return row ? this.runFrom(row) : undefined;
+  }
   latestRun(): RunRow | undefined {
     const row = this.db.prepare('SELECT * FROM runs ORDER BY created_at DESC LIMIT 1').get() as
       Row | undefined;
@@ -381,6 +390,13 @@ export class Store {
     const row = this.db.prepare('SELECT * FROM jobs WHERE id = ?').get(id) as Row | undefined;
     if (!row) throw new AppError('LMC-RUN-001', id);
     return this.jobFrom(row);
+  }
+  /** The job waiting for this capture. */
+  findJobByCapture(captureId: string): JobRow | undefined {
+    const row = this.db
+      .prepare("SELECT * FROM jobs WHERE capture_id = ? AND status = 'submitted'")
+      .get(captureId) as Row | undefined;
+    return row ? this.jobFrom(row) : undefined;
   }
   listJobs(runId: string): JobRow[] {
     return (this.db.prepare('SELECT * FROM jobs WHERE run_id = ? ORDER BY ord').all(runId) as Row[]).map(

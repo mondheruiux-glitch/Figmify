@@ -55,31 +55,34 @@ estimate:{pages, screens, minutes, figmaCalls}, warnings}`. On an error (`LMC-NA
   offer `--fresh`.
 - Pass on any `loginHint`, and a "need a login" warning (`reference/accounts.md`).
 
-## 3. Session and Figma setup
+## 3. How scripts reach Figma
 
-- The sessionId comes from §1 step 4 (do not create another).
-- promptId: `lmcap uuid` (one per user request; reuse for every capture call of this request).
-- `lmcap figma-script setup --run R` → pass the printed code unchanged as `use_figma` code (with sessionId).
-- `lmcap figma-bind --run R --json '<the JSON use_figma returned>'`
+lmcap keeps every script on disk. It gives you one-line `calls`, like `return { lmcapHookMissing: true }; // lmcap:…`.
+Send each as the `code` of one `use_figma({ fileKey, sessionId, description, code })`, character for character, several in
+one message in parallel. The plugin's hook swaps in the real script and records the answer. You read one small object:
 
-## 4. Loop
+- `"lmcap":"recorded"` → saved. If it holds `calls`, send them next. `waitingFor` → the other answers are still coming.
+- `"lmcap":"failed"` → read its `code`; if it holds `calls`, send them (lmcap retries twice), else go on.
+- `"lmcap":"stop"` → a Figma limit: stop and report its `message` and `lmcap status`.
+- `{"lmcapHookMissing":true}` → the hook is off: follow `reference/no-hooks.md` for the rest of the run.
+
+Never write, open or repair a script yourself. The sessionId comes from §1 step 4 (do not create another).
+promptId: `lmcap uuid` (one per user request; reuse for every capture call of this request).
+First: `lmcap figma-call setup --run R` → send its `calls`.
+
+## 4. Capture loop
 
 First `lmcap next --run R` → `{poll:[...], capture:[...], finished, progress}`. Repeat until `finished:true`:
 
 1. In ONE message, in parallel: for each `poll` item `generate_figma_design({ fileKey, captureId, sessionId })`; for each
-   `capture` item `generate_figma_design({ fileKey, nodeId, sessionId, promptId })`.
-2. Poll answer: `JOB=completed[:NODE_ID]` (only a given `123:456` id), `JOB=pending`, or `JOB=failed:<few words>`.
-   Ticket answer: take only the captureId → `JOB=CAPTURE_ID`.
-3. ONE Bash call (timeout 600000): `lmcap record --run R <poll items> && lmcap capture --run R <ticket items> && lmcap next --run R` (drop
-   `record`/`capture` without items).
-4. Every 3 loops and at the end: say `Captured X/Y…` and arrange: `lmcap figma-script arrange --run R` → `use_figma` →
-   `lmcap figma-arranged --run R --json '<result>'`.
+   `capture` item `generate_figma_design({ fileKey, nodeId, sessionId, promptId })`. The hook records every answer.
+2. ONE Bash call (timeout 600000): `lmcap capture --run R && lmcap next --run R`.
+3. Every 3 loops and at the end: say `Captured X/Y…` and `lmcap figma-call arrange --run R` → send its `calls`.
 
-## 5. Finish
+## 5. Finish the capture
 
-1. `lmcap figma-script inspect --run R` → `use_figma` → `lmcap figma-verified --run R --json '<result>'`. One script checks
-   50 frames: repeat with `--offset 50`, `100`, … for more.
-2. Failures → `lmcap recapture --run R --failed-verify`; if it requeues, loop (§4), arrange, verify once more. Report what
+1. `lmcap figma-call inspect --run R` → send its `calls` → each answer has `checked`, `ok` and `failed`.
+2. Failures → `lmcap recapture --run R --failed-verify`; if it requeues, loop (§4), arrange, inspect once more. Report what
    still fails and suggest `routeOverrides` / `readySelectors`.
 3. `lmcap status --run R` → counts and failed items with codes. For `incomplete` screens say how many and which; only if the
    user wants them redone: `lmcap recapture --run R --incomplete`, loop, arrange (old frames are renamed `[replaced] …`).
@@ -89,38 +92,32 @@ First `lmcap next --run R` → `{poll:[...], capture:[...], finished, progress}`
 
 After §5, with the run arranged. Do it yourself, never in a subagent.
 
-1. `lmcap blueprint --run R` → `kind`, `areas`, `flows`. Change only what does not fit the project or the user's words
-   (rename, merge or split areas; fix flows of route IDs and state keys; dev notes ≤ 200 chars from the user):
-   `blueprint --run R --raw > <scratchpad>/bp.json`, edit, `blueprint --run R --set <scratchpad>/bp.json`
-   (`LMC-BLU-001` names the error; `--reset` starts over).
-2. `lmcap organize-plan --run R` → `steps` and `batches` (one batch = parallel `use_figma` calls in one message; other steps
-   run alone). Print a batch with `lmcap figma-script organize --run R --steps a,b,c` (pass the code after each
-   `//==== step X ====` line unchanged; never read script files), and record with
-   `lmcap figma-organized --run R --results <scratchpad>/results.json` (`{ "<step>": <result>, … }`).
-   On `LMC-ORG-002`, `LMC-ORG-005` or `lmcapMissingCode` follow `reference/problems.md`.
-3. `structure` first: `lmcap figma-script organize --run R --step structure` → `use_figma` →
-   `lmcap figma-organized --run R --step structure --json '<result>'`. On a rerun, then `organize-plan --run R --changed` and
-   run only those steps (full plan if the user edited lmcap pages by hand).
-4. Design steps (`profile:*`, `tokens`, `bind:*`, `kit`, `icons`, `components`, `swap:*`, Figma template): when the plan
-   lists any, follow `reference/design.md`, in plan order, before the areas.
-5. All `area:*`: layout `per-area` → in parallel in one message; `single` → one at a time (they share a page).
-6. `sitemap`, `flows` (if listed), `cover`, one at a time.
+1. `lmcap blueprint --run R` → `kind`, `areas`, `flows`. Change it only for the user's words or a clear mistake:
+   `reference/design.md`.
+2. `lmcap organize-next --run R` → `{steps, calls, left, stillEmpty}`. Send the `calls`. The last answer of each batch holds the next
+   `calls`: keep sending until an answer says `finished:true`. No answer gave `calls`? Run `organize-next` again; it is always
+   safe and never repeats a recorded step. Every step is part of what the user asked for: until `finished:true` the pages in
+   `stillEmpty` are blank. Stop earlier only for a Figma limit or when the user says so.
+3. `finished` lists `failed` and `skipped` steps with codes: tell the user each one (`reference/problems.md`). Never build a
+   missing part by hand.
+4. Report the `kit-audit` result (`problems`, `notes`) and the kit's counts. Token, kit or name changes the user asks for:
+   `reference/design.md`.
 
-Organize is safe to rerun; after a recapture arrange first.
+After a recapture: arrange, then `organize-next --run R` runs only what changed. The user edited lmcap's pages by hand →
+`organize-next --run R --again --all`.
 
 ## 7. Final report
 
-`lmcap report --run R` → `{file, pages:[{name, link}], counts, gaps, moreGaps, followUps}`. Short answer: the file link; one
+`lmcap report --run R` → `{file, pages:[{name, link}], counts, unavailable, gaps, moreGaps, followUps}`. Short answer: the file link; one
 line per page with its link; counts that are not 0; every `gaps` line (and "N more in the Read me" for `moreGaps`); every
-`followUps` line. Say whether prototype links and Dev Mode annotations were available (`caps` from `structure`).
+`followUps` line. `unavailable` lists what this file did not allow: Dev Mode `annotations`, prototype links (`reactions`), `devStatus`.
 
 ## Rules and stops
 
 - `paused: "auth"` or `LMC-AUTH-001` → stop; ask the user to run `node "${CLAUDE_PLUGIN_ROOT}/bin/lmcap.mjs" login --url <SITE>`.
   Never log in yourself.
-- A Figma rate limit or quota → `lmcap record --run R <answers you did get> rate-limit`, then stop and report its
-  `progress` and `message`.
-- Over 40 jobs: hand §4 to one `general-purpose` subagent with that section, run ID, fileKey, sessionId and promptId; it
+- A Figma rate limit or quota → stop, and report `lmcap status --run R`: the next /lmcap goes on from there.
+- Over 40 jobs: hand §4 to one `general-purpose` subagent with §3 and §4, run ID, fileKey, sessionId and promptId; it
   returns only the final `lmcap status` JSON.
 - Never check organize results with `get_screenshot`/`get_metadata`. Never edit `.lmcap/` by hand or print cookies or sessions.
 - Other `LMC-CAP-*` / `LMC-ORG-*` codes: `reference/problems.md`.

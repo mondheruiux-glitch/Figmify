@@ -36,8 +36,11 @@ export const ERROR_CODES = {
   'LMC-TPL-002': 'A template piece is missing a layer that a run fills.',
   'LMC-TPL-003': 'The saved template has a layer type the installer does not know.',
   'LMC-ORG-005':
-    'The file does not hold the code this step loads; nothing ran. Get the script again with --with-code.',
+    'The file does not hold the code this step loads; nothing ran. It is sent again with its code.',
   'LMC-ORG-004': 'The kit is in use on screen pages; rebuilding it would detach those instances.',
+  'LMC-ORG-003': 'No script is waiting for this step. Run lmcap organize-next for the next one.',
+  'LMC-ORG-006': 'A step failed inside Figma.',
+  'LMC-ORG-007': 'A step was left out because a step it needs did not finish.',
   'LMC-KIT-001': 'The UI kit edit is not valid for this run.',
   'LMC-ORG-001': 'An organize step result is not in the expected shape, or a step ran out of order.',
 } as const;

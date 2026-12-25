@@ -36,6 +36,9 @@ pnpm exec playwright install chromium
 pnpm build
 ```
 
+The whole skill with a real Claude Code session and a stand-in Figma server (uses some of your Claude quota):
+`node test/e2e/run.mjs`, or with `--no-hooks`.
+
 To try your checkout as the plugin: `claude --plugin-dir .` (or `/plugin marketplace add ./`).
 
 ## Quick start
@@ -151,17 +154,24 @@ Patterns         other UI that repeats across screens, built once (`design.compo
   are copied from the pieces in `templates/figma/for-claude/components-pieces.json` (the "for claude" page).
   Look-alikes (banners taller than 64 px, pills, repeated cards) and variants that would be invisible are left out and
   counted in `dropped`; a state that only changes opacity is written in the description instead of a variant.
-- `lmcap figma-script organize --step kit --rebuild` removes the kit Sections lmcap made and builds them again. It
+- `lmcap organize-next --rebuild-kit` removes the kit Sections lmcap made and builds them again. It
   refuses (`LMC-ORG-004`) when screens use the components; add `--force` to rebuild anyway.
 - Every kit set has a `Label` text property. Review, rename or drop sets with `lmcap kit --raw` / `--set` / `--reset`.
 - Screens captured before the kit existed have no UI facts: recapture them (`lmcap recapture`) to build the kit.
 - `lmcap export` writes `tokens.json` (W3C Design Tokens) and `tokens.css`. Publishing the library is done in Figma.
-  Commands: `lmcap blueprint` (review or `--set` an edited structure), `lmcap tokens`, `lmcap kit`, `lmcap organize-plan`,
-  `lmcap figma-script organize --step S`, `lmcap figma-organized --step S --json '<result>'`.
+  Commands: `lmcap blueprint` (review or `--set` an edited structure), `lmcap tokens`, `lmcap kit`,
+  `lmcap organize-plan` (the steps), `lmcap organize-next` (what Figma runs next), `lmcap figma-script <step>` (print a script).
+
+### How scripts reach Figma
+
+The plugin comes with Claude Code hooks (`hooks/hooks.json`). Claude sends a one-line placeholder to Figma's `use_figma`; the
+hook puts lmcap's script in its place and records the answer. It leaves every other call alone and never approves one for
+you. If hooks are turned off, lmcap still works, more slowly: scripts go in small checked pieces.
 
 ## Docs
 
 - [Troubleshooting](docs/TROUBLESHOOTING.md)
 - [Known limitations](docs/LIMITATIONS.md)
 - [Benchmarks](docs/BENCHMARKS.md)
+- [Plan](docs/PLAN.md)
 - [Decisions](docs/DECISIONS.md)

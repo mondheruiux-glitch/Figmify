@@ -59,12 +59,29 @@ export const endpointPrefix = (c: FigmaContract) =>
 export function parseGenerateResponse(text: string) {
   const endpointParam = text.match(/figmaendpoint=([^&\s"'`<>)]+)/)?.[1];
   return {
-    captureId: text.match(/captureId["'`\s:=]+([A-Za-z0-9_-]{8,128})/)?.[1],
+    captureId: (text.match(/capture id generated["'`\s:=]+([A-Za-z0-9_-]{8,128})/i) ??
+      text.match(/captureId["'`\s:=]+([A-Za-z0-9_-]{8,128})/))?.[1],
     scriptUrl: text.match(/https:\/\/[^\s"'`<>)]+\.js\b/)?.[0],
     endpoint: endpointParam
       ? decodeURIComponent(endpointParam)
       : text.match(/https:\/\/[^\s"'`<>)]+\/submit\b/)?.[0],
   };
+}
+
+/** What Figma says about a capture that was uploaded. An answer nobody expected counts as "ask again later". */
+export function parsePollResponse(text: string): {
+  status: 'completed' | 'pending' | 'failed';
+  nodeId?: string;
+} {
+  const head = text.slice(0, 600);
+  if (/has been added|\bcompleted\b|captured? complete/i.test(head) && !/not (yet )?completed?/i.test(head)) {
+    const id =
+      /node-id=(\d+)(?:-|%3A|:)(\d+)/i.exec(text) ?? /node ?id["'`\s:=]+(\d+):(\d+)/i.exec(text) ?? null;
+    return { status: 'completed', ...(id ? { nodeId: `${id[1]}:${id[2]}` } : {}) };
+  }
+  if (/pending|processing|in progress|not (yet )?(ready|completed?)|still/i.test(head))
+    return { status: 'pending' };
+  return { status: /fail|error|expired|not found/i.test(head) ? 'failed' : 'pending' };
 }
 
 /** Field names whose value in a fresh tool answer no longer matches the recorded contract. */

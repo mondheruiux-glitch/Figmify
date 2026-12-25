@@ -1,0 +1,29 @@
+{
+  "description": "Sends lmcap's scripts to Figma from disk and records the answers.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "mcp__.*__use_figma",
+        "hooks": [
+          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/bin/hook.mjs\"", "timeout": 30 }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "mcp__.*__(use_figma|generate_figma_design)",
+        "hooks": [
+          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/bin/hook.mjs\"", "timeout": 30 }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "mcp__.*__(use_figma|generate_figma_design)",
+        "hooks": [
+          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/bin/hook.mjs\"", "timeout": 30 }
+        ]
+      }
+    ]
+  }
+}

@@ -44,18 +44,14 @@ describe('plugin manifests', () => {
 
 describe('skill lint', () => {
   const skill = read('skills/lmcap/SKILL.md');
-  const references = ['accounts', 'design', 'problems'].map((n) => read(`skills/lmcap/reference/${n}.md`));
+  const references = ['accounts', 'design', 'no-hooks', 'problems'].map((n) =>
+    read(`skills/lmcap/reference/${n}.md`),
+  );
   const everything = [skill, ...references].join('\n');
   const commands = [...read('src/cli/bin.ts').matchAll(/^\s+'?([a-z][a-z-]*)'?: async/gm)].map((m) => m[1]!);
-  const figmaModes = [
-    ...read('src/cli/commands/figma.ts').matchAll(/(?:mode|positionals\[0\]) === '([a-z-]+)'/g),
-  ].map((m) => m[1]!);
-
   it('finds the registered commands', () => {
     expect(commands).toContain('scan');
     expect(commands).toContain('figma-script');
-    expect(figmaModes).toContain('setup');
-    expect(figmaModes).toContain('probe-file');
   });
 
   it('never tells Claude to use pnpm', () => {
@@ -79,10 +75,11 @@ describe('skill lint', () => {
     for (const c of used) expect(commands, `unknown command: lmcap ${c}`).toContain(c);
   });
 
-  it('every `figma-script <kind>` is one the command accepts', () => {
-    const used = [...everything.matchAll(/lmcap figma-script ([a-z-]+)/g)].map((m) => m[1]!);
-    expect(used.length).toBeGreaterThan(3);
-    for (const k of used) expect(figmaModes, `unknown figma-script kind: ${k}`).toContain(k);
+  it('asks for scripts only through placeholders: `figma-script` prints the file check and nothing else', () => {
+    const used = [...everything.matchAll(/figma-script ([a-z-]+)/g)].map((m) => m[1]!);
+    expect(new Set(used)).toEqual(new Set(['probe-file']));
+    const calls = [...everything.matchAll(/figma-call ([a-z-]+)/g)].map((m) => m[1]!);
+    expect(new Set(calls)).toEqual(new Set(['setup', 'arrange', 'inspect']));
   });
 
   it('asks one question and runs the commands in the order of the plan: doctor, preflight, scan, loop, finish, organize, report', () => {
@@ -90,10 +87,10 @@ describe('skill lint', () => {
       'doctor',
       'preflight',
       'scan',
-      'figma-bind',
+      'figma-call setup',
       'next',
-      'figma-verified',
-      'organize-plan',
+      'figma-call inspect',
+      'organize-next',
       'report',
     ];
     const at = order.map((c) => skill.search(new RegExp(`lmcap ${c}\\b`)));

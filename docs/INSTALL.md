@@ -50,6 +50,9 @@ On Linux, Chromium needs some system libraries. If `doctor` reports them missing
 | Runs, captures, logs, saved logins | `~/.lmcap/` (or `.lmcap/` in a project that already has one with runs in it) |
 | Settings per project (optional)    | `lmcap.config.json` in the folder you run Claude from                        |
 
+The plugin adds hooks for Figma's `use_figma` and `generate_figma_design` tools: they send lmcap's scripts from disk and
+record the answers. `/hooks` in Claude Code lists them. If your organization turns hooks off, runs are slower but work.
+
 Set `LMCAP_HOME` to keep the state folder somewhere else (keep the path short: Unix sockets allow about 100 characters).
 
 ## Update, check, remove

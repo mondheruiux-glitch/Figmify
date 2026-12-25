@@ -4,6 +4,7 @@ import { loadBlueprint } from '../../structure/blueprint.js';
 import { buildCoverage } from '../../structure/coverage.js';
 import type { RunConfig } from '../../config/schema.js';
 import type { RunRow, Store } from '../../store/db.js';
+import { openSteps, unfinishedSteps } from '../../relay/driver.js';
 import { emit } from '../output.js';
 import { jobLabel, openRun } from '../run-context.js';
 
@@ -71,7 +72,24 @@ export function buildReport(store: Store, run: RunRow, config: RunConfig) {
         ((jobsOf(x)?.placeholders ?? 0) > 0 || (jobsOf(x)?.hiddenContent ?? 0) > 0),
     ))
       gaps.push({ label: label(j).slice(0, 60), reason: 'some content captured as placeholder or hidden' });
+    const open = openSteps({ store, run, config });
+    if (open)
+      gaps.unshift({
+        label: `organizing stopped with ${open.left} steps left`,
+        reason: open.stillEmpty.length ? `still empty: ${open.stillEmpty.join(', ')}` : 'not finished',
+        fix: 'run lmcap organize-next and go on until finished:true',
+      });
+    for (const f of unfinishedSteps({ store, run, config }))
+      gaps.push({
+        label: `organize step ${f.step}`.slice(0, 60),
+        reason: `did not finish (${f.code})`,
+        fix: 'run lmcap organize-next --again',
+      });
     const shownGaps = gaps.slice(0, 20);
+
+    // What this Figma file or plan did not allow (seen by the structure step).
+    const caps = (lastData(store, run.id, 'organize.structure').caps ?? {}) as Record<string, boolean>;
+    const unavailable = ['annotations', 'reactions', 'devStatus'].filter((c) => caps[c] === false);
 
     const done = store.listEvents(run.id, 'organize.done').length > 0;
     const followUps: string[] = [];
@@ -99,6 +117,7 @@ export function buildReport(store: Store, run: RunRow, config: RunConfig) {
         componentSets: num(comps.sets) + num(kit.sets),
         icons: num(icons.icons),
       },
+      ...(unavailable.length ? { unavailable } : {}),
       gaps: shownGaps,
       ...(gaps.length > shownGaps.length ? { moreGaps: gaps.length - shownGaps.length } : {}),
       followUps,
