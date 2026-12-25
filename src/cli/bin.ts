@@ -19,6 +19,7 @@ const COMMANDS: Record<string, () => Promise<(argv: string[]) => unknown>> = {
   'figma-piece': async () => (await import('./commands/figma.js')).figmaPiece,
   'figma-answer': async () => (await import('./commands/figma.js')).figmaAnswer,
   'organize-next': async () => (await import('./commands/figma.js')).organizeNext,
+  audit: async () => (await import('./commands/figma.js')).audit,
   recapture: async () => (await import('./commands/recapture.js')).recapture,
   blueprint: async () => (await import('./commands/blueprint.js')).blueprint,
   design: async () => (await import('./commands/design.js')).design,

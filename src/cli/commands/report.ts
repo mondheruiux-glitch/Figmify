@@ -4,7 +4,8 @@ import { loadBlueprint } from '../../structure/blueprint.js';
 import { buildCoverage } from '../../structure/coverage.js';
 import type { RunConfig } from '../../config/schema.js';
 import type { RunRow, Store } from '../../store/db.js';
-import { openSteps, unfinishedSteps } from '../../relay/driver.js';
+import { describeCheck } from '../../figma/audit.js';
+import { auditOf, openSteps, unfinishedSteps } from '../../relay/driver.js';
 import { emit } from '../output.js';
 import { jobLabel, openRun } from '../run-context.js';
 
@@ -99,6 +100,8 @@ export function buildReport(store: Store, run: RunRow, config: RunConfig) {
     if (gaps.some((g) => g.reason.includes('login')))
       followUps.push('Some pages need a login: run lmcap login, then capture those pages again.');
 
+    const audit = auditOf({ store, run, config });
+
     return {
       run: run.id,
       status: run.status,
@@ -118,6 +121,17 @@ export function buildReport(store: Store, run: RunRow, config: RunConfig) {
         icons: num(icons.icons),
       },
       ...(unavailable.length ? { unavailable } : {}),
+      // The finished file against its limits: what is broken first, each with links to a few layers.
+      audit: audit
+        ? {
+            ok: audit.ok,
+            passed: audit.passed,
+            of: audit.of,
+            problems: audit.checks
+              .filter((c) => !c.ok)
+              .map((c) => ({ level: c.level, problem: describeCheck(c), look: c.at.map((id) => link(id)) })),
+          }
+        : null,
       gaps: shownGaps,
       ...(gaps.length > shownGaps.length ? { moreGaps: gaps.length - shownGaps.length } : {}),
       followUps,

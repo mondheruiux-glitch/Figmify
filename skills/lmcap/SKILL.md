@@ -57,14 +57,15 @@ estimate:{pages, screens, minutes, figmaCalls}, warnings}`. On an error (`LMC-NA
 
 ## 3. How scripts reach Figma
 
-lmcap keeps every script on disk. It gives you one-line `calls`, like `return { lmcapHookMissing: true }; // lmcap:…`.
+lmcap keeps every script on disk. It gives you one-line `calls`, like `return { placeholder: true }; // lmcap:…`.
 Send each as the `code` of one `use_figma({ fileKey, sessionId, description, code })`, character for character, several in
 one message in parallel. The plugin's hook swaps in the real script and records the answer. You read one small object:
 
 - `"lmcap":"recorded"` → saved. If it holds `calls`, send them next. `waitingFor` → the other answers are still coming.
 - `"lmcap":"failed"` → read its `code`; if it holds `calls`, send them (lmcap retries twice), else go on.
 - `"lmcap":"stop"` → a Figma limit: stop and report its `message` and `lmcap status`.
-- `{"lmcapHookMissing":true}` → the hook is off: follow `reference/no-hooks.md` for the rest of the run.
+- `use_figma` itself answered `{"placeholder":true}` → the hook is off: follow `reference/no-hooks.md`. Seeing those words in
+  `calls` means nothing: always send the call first.
 
 Never write, open or repair a script yourself. The sessionId comes from §1 step 4 (do not create another).
 promptId: `lmcap uuid` (one per user request; reuse for every capture call of this request).
@@ -98,7 +99,8 @@ After §5, with the run arranged. Do it yourself, never in a subagent.
    `calls`: keep sending until an answer says `finished:true`. No answer gave `calls`? Run `organize-next` again; it is always
    safe and never repeats a recorded step. Every step is part of what the user asked for: until `finished:true` the pages in
    `stillEmpty` are blank. Stop earlier only for a Figma limit or when the user says so.
-3. `finished` lists `failed` and `skipped` steps with codes: tell the user each one (`reference/problems.md`). Never build a
+3. The last steps, `audit:…`, check the real file (read only).
+   `finished` lists `failed` and `skipped` steps with codes: tell the user each one (`reference/problems.md`). Never build a
    missing part by hand.
 4. Report the `kit-audit` result (`problems`, `notes`) and the kit's counts. Token, kit or name changes the user asks for:
    `reference/design.md`.
@@ -108,9 +110,10 @@ After a recapture: arrange, then `organize-next --run R` runs only what changed.
 
 ## 7. Final report
 
-`lmcap report --run R` → `{file, pages:[{name, link}], counts, unavailable, gaps, moreGaps, followUps}`. Short answer: the file link; one
+`lmcap report --run R` → `{file, pages:[{name, link}], counts, unavailable, audit, gaps, moreGaps, followUps}`. Short answer: the file link; one
 line per page with its link; counts that are not 0; every `gaps` line (and "N more in the Read me" for `moreGaps`); every
-`followUps` line. `unavailable` lists what this file did not allow: Dev Mode `annotations`, prototype links (`reactions`), `devStatus`.
+`followUps` line. `audit`: say "P of N checks passed", then every `problems` line with its first `look` link, `broken` ones
+first. Call the file complete only when `audit.ok` is true; `audit:null` → `lmcap audit --run R`, send its `calls`, report again. `unavailable` lists what this file did not allow: Dev Mode `annotations`, prototype links (`reactions`), `devStatus`.
 
 ## Rules and stops
 

@@ -41,6 +41,7 @@ export const ERROR_CODES = {
   'LMC-ORG-003': 'No script is waiting for this step. Run lmcap organize-next for the next one.',
   'LMC-ORG-006': 'A step failed inside Figma.',
   'LMC-ORG-007': 'A step was left out because a step it needs did not finish.',
+  'LMC-ORG-008': 'The file has not been checked since it last changed. Run lmcap audit.',
   'LMC-KIT-001': 'The UI kit edit is not valid for this run.',
   'LMC-ORG-001': 'An organize step result is not in the expected shape, or a step ran out of order.',
 } as const;

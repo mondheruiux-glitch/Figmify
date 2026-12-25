@@ -6,7 +6,7 @@ import { log } from '../log.js';
 import { paths } from '../paths.js';
 import { Store, type RunRow } from '../store/db.js';
 import { settleCapture } from './captures.js';
-import { settle, type Answer } from './driver.js';
+import { hooksWork, settle, type Answer } from './driver.js';
 import { parseMarker } from './marker.js';
 import { stagedPart } from './scripts.js';
 
@@ -81,7 +81,10 @@ function handle(input: HookInput): Record<string, unknown> | null {
   if (input.tool_name.endsWith('__generate_figma_design')) {
     const store = new Store(paths().db);
     try {
-      return settleCapture(store, input.tool_input, { text: texts.join('\n'), failed }, configOf);
+      const out = settleCapture(store, input.tool_input, { text: texts.join('\n'), failed }, configOf);
+      const run = out && store.activeRunForFile(String(input.tool_input.fileKey));
+      if (run) hooksWork({ store, run, config: configOf(run) });
+      return out;
     } finally {
       store.close();
     }

@@ -160,7 +160,7 @@ Patterns         other UI that repeats across screens, built once (`design.compo
 - Screens captured before the kit existed have no UI facts: recapture them (`lmcap recapture`) to build the kit.
 - `lmcap export` writes `tokens.json` (W3C Design Tokens) and `tokens.css`. Publishing the library is done in Figma.
   Commands: `lmcap blueprint` (review or `--set` an edited structure), `lmcap tokens`, `lmcap kit`,
-  `lmcap organize-plan` (the steps), `lmcap organize-next` (what Figma runs next), `lmcap figma-script <step>` (print a script).
+  `lmcap audit` (check the file as it is now; `--show` prints every check), `lmcap organize-plan` (the steps), `lmcap organize-next` (what Figma runs next), `lmcap figma-script <step>` (print a script).
 
 ### How scripts reach Figma
 

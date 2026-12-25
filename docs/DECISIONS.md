@@ -29,3 +29,23 @@ Record changes to how lmcap works here: date, what was decided, and why.
   because it needs a signed-in `claude` and uses quota.
 - Every `organize-next` answer names the pages that are `stillEmpty`, and `lmcap report` lists an unfinished pass first. In a
   test without hooks Claude stopped 12 steps early because it took the cover for decoration.
+
+## 2026-12-25 · A run that thinks the hooks are off repairs itself
+
+- The placeholder said `lmcapHookMissing`. In a test Claude read that in lmcap's own output, took it for Figma's answer and
+  went on without hooks. It now says `placeholder: true`, and only Figma's answer counts.
+- A hook that records an answer proves that hooks work, so lmcap leaves the slow mode by itself. A later `--no-hooks` wins.
+
+## 2026-12-25 · The finished file is checked (`figma/audit.js`, `src/figma/audit.ts`)
+
+- Organizing ends with `audit:file` and `audit:screens:<n>` (40 screens a call, sent together). They only read the file, so
+  they carry their code every time instead of storing it there.
+- The limits are the ones of the plan, not what lmcap reaches today. Later phases have to turn the failing checks green;
+  a limit is not lowered to make a run look good.
+- Two levels: `broken` (missing, empty, blank, dead link) and `quality` (there, but not clean enough). Broken comes first.
+- `lmcap audit` checks again without building; `organize-next` after it goes back to building. A check older than the last
+  arranged screens does not count (`LMC-ORG-008`).
+- The skill calls a file complete only when every check passes, otherwise it lists the problems with links.
+- "Controls connected to a component" compares the number of instances with the number of controls found on the page. It does
+  not match them one by one.
+- The Flows page is always written. Without flows it was left empty; now it says why.

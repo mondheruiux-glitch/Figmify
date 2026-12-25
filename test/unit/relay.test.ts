@@ -17,7 +17,7 @@ import { afterTool, answerOf } from '../../src/relay/hook.js';
 import { parseMarker, placeholder, markerLine } from '../../src/relay/marker.js';
 import { PIECE_MAX, piecesOf } from '../../src/relay/pieces.js';
 import { stage } from '../../src/relay/scripts.js';
-import { before, follow, hook, useFigma } from './fake-claude.js';
+import { before, endOf, follow, hook, useFigma } from './fake-claude.js';
 import { mockFigma } from './figma-mock.js';
 import { kitScene, scene } from './organize-scene.js';
 
@@ -113,7 +113,7 @@ describe('organizing through the hook', () => {
     expect(first).toMatchObject({ steps: ['structure'], calls: [expect.stringContaining(':structure#1/1')] });
     const seen = await follow(x.figma, x.run.fileKey, callsOf(first));
 
-    expect(seen.at(-1)!.out).toMatchObject({ finished: true, failed: [], skipped: [], unchanged: 0 });
+    expect(endOf(seen)).toMatchObject({ finished: true, failed: [], skipped: [], unchanged: 0 });
     const steps = seen.map((s) => s.out.step as string);
     expect(steps.slice(0, 2)).toEqual(['structure', 'profile:a1']);
     expect(steps).toEqual(
@@ -131,8 +131,27 @@ describe('organizing through the hook', () => {
     expect(advance(r)).toMatchObject({ finished: true });
     startPass(r);
     const again = await follow(x.figma, x.run.fileKey, callsOf(advance(r)));
-    expect(again.at(-1)!.out).toMatchObject({ finished: true, failed: [], skipped: [] });
-    expect(again.at(-1)!.out.unchanged).toBeGreaterThan(5);
+    expect(endOf(again)).toMatchObject({ finished: true, failed: [], skipped: [] });
+    expect(endOf(again).unchanged).toBeGreaterThan(5);
+  });
+
+  it('leaves the slow mode by itself when a hook answers, and obeys a later --no-hooks', () => {
+    const x = scene(undefined, db());
+    const r = relay(x);
+    setPiecesMode(r);
+    expect(advance(r)).toHaveProperty('print');
+    const nodeId = x.store.getFigmaNode(x.run.id, `section:${x.home}`)!;
+    expectTickets(x.store, x.run.id, [nodeId]);
+    const out = afterTool({
+      hook_event_name: 'PostToolUse',
+      tool_name: 'mcp__figma__generate_figma_design',
+      tool_input: { fileKey: x.run.fileKey, nodeId },
+      tool_response: [{ type: 'text', text: 'Capture ID generated: `AAAAbbbbCCCC`' }],
+    });
+    expect(JSON.stringify(out)).toContain('recorded');
+    expect(advance(r)).toHaveProperty('calls');
+    setPiecesMode(r);
+    expect(advance(r)).toHaveProperty('print');
   });
 
   it('a step that keeps failing is tried three times; what does not need it still runs', async () => {
@@ -146,7 +165,7 @@ describe('organizing through the hook', () => {
       lmcap: 'failed',
       code: 'LMC-ORG-006',
     });
-    const end = seen.at(-1)!.out;
+    const end = endOf(seen);
     expect(end.finished).toBe(true);
     expect(end.failed).toEqual([{ step: 'tokens', code: 'LMC-ORG-006' }]);
     expect(end.skipped.map((s: { step: string }) => s.step)).toEqual([
@@ -177,7 +196,7 @@ describe('organizing through the hook', () => {
       ['structure', 'recorded'],
     ]);
     expect(seen[0]!.out.code).toBe('LMC-ORG-005');
-    expect(seen.at(-1)!.out).toMatchObject({ finished: true, failed: [] });
+    expect(endOf(seen)).toMatchObject({ finished: true, failed: [] });
   });
 
   it('an interrupted run goes on with the unanswered steps', async () => {

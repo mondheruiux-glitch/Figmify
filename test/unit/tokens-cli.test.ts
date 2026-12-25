@@ -78,6 +78,7 @@ describe('organize steps with design on', () => {
       'area:a1',
       'area:a2',
       'sitemap',
+      'flows',
       'cover',
     ]);
     expect(organizeSteps(bp, { components: true })).toEqual([
@@ -87,6 +88,7 @@ describe('organize steps with design on', () => {
       'area:a1',
       'area:a2',
       'sitemap',
+      'flows',
       'cover',
     ]);
   });
@@ -106,6 +108,7 @@ describe('organize steps with the kit and icons on', () => {
       'foundations',
       'area:a1',
       'sitemap',
+      'flows',
       'cover',
     ]);
     expect(organizeSteps(bp, { icons: true })).toEqual([
@@ -114,6 +117,7 @@ describe('organize steps with the kit and icons on', () => {
       'foundations',
       'area:a1',
       'sitemap',
+      'flows',
       'cover',
     ]);
   });

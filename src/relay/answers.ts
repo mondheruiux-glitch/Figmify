@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { jobLabel } from '../cli/run-context.js';
 import { recordStep } from '../cli/commands/organize.js';
 import { AppError } from '../errors.js';
+import { AuditPartSchema } from '../figma/audit.js';
 import { engineOf } from '../figma/organizer.js';
 import { DEFAULT_INSTALL } from '../figma/template-data.js';
 import { InspectResultSchema, verdict } from '../figma/verify.js';
@@ -118,6 +119,13 @@ const kitAudit = ({ store, run }: Relay, raw: unknown) => {
   };
 };
 
+/** One part of the audit. The verdict needs all of them: `auditOf` in the driver. */
+const audit = ({ store, run }: Relay, step: string, raw: unknown) => {
+  const part = read(AuditPartSchema, raw, 'audit');
+  store.event(run.id, 'audit.part', { step, part });
+  return part.scope === 'file' ? { pages: 'checked' } : { screens: part.screens };
+};
+
 const inspect = ({ store, run, config }: Relay, raw: unknown) => {
   const rows = read(InspectResultSchema, raw, 'inspect');
   const vps = new Map(config.viewports.map((v) => [v.id, v]));
@@ -163,6 +171,8 @@ export function recordAnswer(r: Relay, step: string, raw: unknown): Record<strin
       return template(r, step, raw);
     case 'kit-audit':
       return kitAudit(r, raw);
+    case 'audit':
+      return audit(r, step, raw);
     default:
       return recordStep(r.store, r.run.id, step, raw);
   }

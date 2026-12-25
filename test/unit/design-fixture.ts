@@ -39,6 +39,7 @@ export function populateFrame(figma: ReturnType<typeof mockFigma>, frame: N) {
   box.appendChild(button);
   const text = figma.createText();
   text.fontName = { family: 'Inter', style: 'Regular' };
+  text.characters = 'Buy';
   text.fontSize = 14;
   text.lineHeight = { unit: 'PIXELS', value: 20 };
   text.letterSpacing = { unit: 'PIXELS', value: 0 };

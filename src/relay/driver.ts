@@ -5,6 +5,7 @@ import {
   organizeSteps,
   type StepOptions,
 } from '../cli/commands/organize.js';
+import { auditSteps, verdictOf, type Audit, type AuditPart } from '../figma/audit.js';
 import { AppError, ERROR_CODES, isAppError, type ErrorCode } from '../errors.js';
 import type { Store } from '../store/db.js';
 import { loadBlueprint } from '../structure/blueprint.js';
@@ -38,9 +39,15 @@ const isSingle = (step: string) => (SINGLE_STEPS as readonly string[]).includes(
 export function setPiecesMode({ store, run }: Relay): void {
   store.event(run.id, 'relay.pieces');
 }
+/** A hook recorded an answer, so hooks work after all: go back to the fast way. */
+export function hooksWork(r: Relay): void {
+  if (piecesMode(r)) r.store.event(r.run.id, 'relay.hooks');
+}
 export function piecesMode({ store, run }: Relay): boolean {
-  const last = store.listEvents(run.id, 'relay.pieces').at(-1);
-  return Boolean(last && Date.now() - Date.parse(last.at) < PIECES_MODE_MS);
+  const last = store
+    .listEvents(run.id)
+    .findLast((e) => e.kind === 'relay.pieces' || e.kind === 'relay.hooks');
+  return Boolean(last?.kind === 'relay.pieces' && Date.now() - Date.parse(last.at) < PIECES_MODE_MS);
 }
 
 /** What Claude is told to send: hook placeholders, or (without hooks) one step in pieces. */
@@ -79,14 +86,26 @@ type Status = 'done' | 'failed' | 'skipped' | 'unchanged';
 interface Pass {
   /** Everything recorded since the pass began. */
   events: Event[];
-  opts: StepOptions & { all?: boolean };
+  opts: StepOptions & {
+    all?: boolean;
+    /** only check the file, build nothing */
+    audit?: boolean;
+  };
 }
 
-function currentPass({ store, run }: Relay): Pass | null {
+function passes({ store, run }: Relay): Pass[] {
   const all = store.listEvents(run.id);
-  const at = all.findLastIndex((e) => e.kind === 'relay.pass');
-  return at < 0 ? null : { events: all.slice(at), opts: (all[at]!.data ?? {}) as Pass['opts'] };
+  const starts = all.flatMap((e, i) => (e.kind === 'relay.pass' ? [i] : []));
+  return starts.map((at, i) => ({
+    events: all.slice(at, starts[i + 1]),
+    opts: (all[at]!.data ?? {}) as Pass['opts'],
+  }));
 }
+const currentPass = (r: Relay): Pass | null => passes(r).at(-1) ?? null;
+/** The last pass that built something: a check of the file does not hide what that one left undone. */
+const buildPass = (r: Relay): Pass | null => passes(r).findLast((p) => !p.opts.audit) ?? null;
+/** True when the last pass only checked the file. */
+export const onlyChecked = (r: Relay): boolean => currentPass(r)?.opts.audit === true;
 
 export function startPass({ store, run }: Relay, opts: Pass['opts'] = {}): void {
   store.event(run.id, 'relay.pass', opts);
@@ -117,6 +136,8 @@ function statuses(p: Pass): Map<string, Status> {
 
 /** Every step of the pass in order. Template and audit steps go in where the file needs them. */
 function planOf({ store, run, config }: Relay, p: Pass): string[] {
+  const audit = auditSteps(store, run.id);
+  if (p.opts.audit) return audit;
   const steps = organizeSteps(loadBlueprint(store, run.id, config), config.design);
   const check = p.events.find((e) => e.kind === 'template.state' && stepOf(e) === 'template:check')?.data;
   const template = [
@@ -127,11 +148,14 @@ function planOf({ store, run, config }: Relay, p: Pass): string[] {
         ? ['template:tag']
         : lackingPieces(check).map((t) => `template:install:${t}`)),
   ];
-  return steps.flatMap((s) => [
-    ...(s === steps.find((x) => ['kit', 'icons', 'cover'].includes(x)) ? template : []),
-    s,
-    ...(s === 'kit' ? ['kit-audit'] : []),
-  ]);
+  return [
+    ...steps.flatMap((s) => [
+      ...(s === steps.find((x) => ['kit', 'icons', 'cover'].includes(x)) ? template : []),
+      s,
+      ...(s === 'kit' ? ['kit-audit'] : []),
+    ]),
+    ...audit,
+  ];
 }
 
 /** The first step this one cannot do without that did not finish. */
@@ -181,6 +205,8 @@ export type Next =
       unchanged: number;
       failed: Array<{ step: string; code: string }>;
       skipped: Array<{ step: string; code: string }>;
+      /** The check of the real file; null when it could not run. */
+      audit: { passed: number; of: number; problems: number } | null;
     };
 
 const codeOf = (e: unknown): ErrorCode => (isAppError(e) ? e.code : 'LMC-ORG-006');
@@ -214,7 +240,11 @@ export function advance(r: Relay): Next {
     if (st.has(step)) continue;
     if (batch.length) {
       // A step joins only when it can run at the same time as the first one.
-      const together = organizeBatches([batch[0]!.step, step], layout, (s) => !holdsCode(r.store, run.id, s));
+      const together = organizeBatches(
+        [batch[0]!.step, step],
+        layout,
+        (s) => !s.startsWith('audit:') && !holdsCode(r.store, run.id, s),
+      );
       if (pieces || batch.length >= BATCH || together.length > 1) break;
     }
     const need = blockedBy(step, plan, st);
@@ -227,7 +257,7 @@ export function advance(r: Relay): Next {
       continue;
     }
     const again = p.opts.all || (step === 'kit' && p.opts.rebuild);
-    const organize = !/^(template|kit-audit)/.test(step);
+    const organize = !/^(template|kit-audit|audit)/.test(step);
     if (organize && !again && !changedSteps(store, run.id, config, [step]).length) {
       note('relay.unchanged', step, 'unchanged');
       continue;
@@ -257,6 +287,7 @@ export function advance(r: Relay): Next {
 
 function finish(r: Relay, p: Pass, plan: string[], st: Map<string, Status>): Next {
   if (!isOver(p)) r.store.event(r.run.id, 'relay.end');
+  const audit = auditOf(r);
   const list = (s: Status) => plan.filter((x) => st.get(x) === s);
   const events = currentPass(r)!.events;
   const withCode = (steps: string[]) =>
@@ -270,12 +301,27 @@ function finish(r: Relay, p: Pass, plan: string[], st: Map<string, Status>): Nex
     unchanged: list('unchanged').length,
     failed: withCode(list('failed')),
     skipped: withCode(list('skipped')),
+    audit: audit && { passed: audit.passed, of: audit.of, problems: audit.of - audit.passed },
   };
+}
+
+/** The check of the file as it is now, or null: never run, not finished, or older than the last change. */
+export function auditOf(r: Relay): Audit | null {
+  const { store, run, config } = r;
+  const p = currentPass(r);
+  if (!p || isStale(p)) return null;
+  const last = new Map(
+    p.events.filter((e) => e.kind === 'audit.part').map((e) => [stepOf(e), e.data!.part as AuditPart]),
+  );
+  const parts = auditSteps(store, run.id).map((s) => last.get(s));
+  if (parts.some((x) => !x)) return null;
+  const bp = loadBlueprint(store, run.id, config);
+  return verdictOf(parts as AuditPart[], { store, runId: run.id, config, bp });
 }
 
 /** Steps still to run in a pass that stopped halfway, and the pages that are empty because of it. */
 export function openSteps(r: Relay): { left: number; stillEmpty: string[] } | null {
-  const p = currentPass(r);
+  const p = buildPass(r);
   if (!p || isOver(p)) return null;
   const st = statuses(p);
   const open = planOf(r, p).filter((s) => !st.has(s));
@@ -284,7 +330,7 @@ export function openSteps(r: Relay): { left: number; stillEmpty: string[] } | nu
 
 /** Steps of the last pass that did not finish, for the report. */
 export function unfinishedSteps(r: Relay): Array<{ step: string; code: string }> {
-  const p = currentPass(r);
+  const p = buildPass(r);
   if (!p) return [];
   const st = statuses(p);
   return p.events.flatMap((e) => {
