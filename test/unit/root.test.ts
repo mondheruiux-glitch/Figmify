@@ -4,7 +4,6 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { loadContract } from '../../src/figma/contract.js';
 import { renderScript } from '../../src/figma/organizer.js';
-import { componentPieces } from '../../src/figma/design-data.js';
 import { templateData } from '../../src/figma/template-data.js';
 import { pkgPath } from '../../src/root.js';
 
@@ -36,6 +35,5 @@ describe('files shipped with lmcap are found from the package, not the working f
 
   it('reads the saved template from an empty folder', () => {
     expect(templateData('check').pageName).toBe('for claude');
-    expect(Object.keys(componentPieces()).length).toBeGreaterThan(0);
   });
 });

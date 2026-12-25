@@ -5,8 +5,8 @@ import { AppError } from '../errors.js';
 const DIR = new URL('../../templates/figma/for-claude/', import.meta.url);
 const TREES = ['cover', 'sitemap', 'flows', 'components'] as const;
 export type TreeName = (typeof TREES)[number];
-/** What a run uses: kit copies the component pieces, cover the covers. Site map and flows draw their own layers. */
-export const DEFAULT_INSTALL: TreeName[] = ['components', 'cover'];
+/** What a run uses: the covers. All other pages draw their own layers. */
+export const DEFAULT_INSTALL: TreeName[] = ['cover'];
 
 /** FNV-1a of a string; template-install.js computes the same over its data to refuse a damaged copy. */
 export function fnv(s: string): number {

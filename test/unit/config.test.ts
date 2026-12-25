@@ -103,12 +103,12 @@ describe('buildRunConfig', () => {
     expect(applyPreset({}, 'handoff')).toEqual({
       discovery: { maxPages: 150, maxDepth: 5, clickProbe: { enabled: true } },
       interactions: { auto: true, maxStatesPerRoute: 8 },
-      design: { tokens: true, components: true, kit: true, icons: true },
+      design: { tokens: true, components: true, kit: true, icons: true, swap: true },
     });
     expect(applyPreset({ interactions: { auto: false }, design: { tokens: false } }, 'handoff')).toEqual({
       discovery: { maxPages: 150, maxDepth: 5, clickProbe: { enabled: true } },
       interactions: { auto: false, maxStatesPerRoute: 8 },
-      design: { tokens: false, components: true, kit: true, icons: true },
+      design: { tokens: false, components: true, kit: true, icons: true, swap: true },
     });
     expect(applyPreset({ a: 1 })).toEqual({ a: 1 });
     expect(() => applyPreset({}, 'x')).toThrow(/LMC-CFG-001/);
@@ -120,7 +120,7 @@ describe('buildRunConfig', () => {
     expect(c.design).toMatchObject({
       kit: false,
       icons: false,
-      maxKitSets: 24,
+      maxKitSets: 40,
       kitStates: ['hover', 'focus', 'pressed'],
     });
   });

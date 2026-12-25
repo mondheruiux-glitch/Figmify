@@ -178,7 +178,7 @@ export const RunConfigSchema = z.object({
       maxComponents: int(1, 80, 40),
       kit: z.boolean().default(false),
       kitStates: z.array(z.enum(['hover', 'focus', 'pressed'])).default(['hover', 'focus', 'pressed']),
-      maxKitSets: int(1, 40, 24),
+      maxKitSets: int(1, 60, 40),
       icons: z.boolean().default(false),
     })
     .prefault({}),

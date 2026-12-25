@@ -63,7 +63,7 @@ describe('lmcap tokens', () => {
 
 describe('organize steps with design on', () => {
   const bp = { areas: [{ id: 'a1' }, { id: 'a2' }], flows: [] } as never;
-  it('orders profile, tokens, bind, components, swap before the area steps', () => {
+  it('orders profile, tokens, bind, components before the area steps; without the kit there is nothing to swap', () => {
     expect(organizeSteps(bp, { tokens: true, components: true, swap: true })).toEqual([
       'structure',
       'profile:a1',
@@ -72,8 +72,6 @@ describe('organize steps with design on', () => {
       'bind:a1',
       'bind:a2',
       'components',
-      'swap:a1',
-      'swap:a2',
       'foundations',
       'area:a1',
       'area:a2',
@@ -96,21 +94,23 @@ describe('organize steps with design on', () => {
 
 describe('organize steps with the kit and icons on', () => {
   const bp = { areas: [{ id: 'a1' }], flows: [] } as never;
-  it('puts kit and icons after bind and before the patterns', () => {
-    expect(organizeSteps(bp, { tokens: true, kit: true, icons: true, components: true })).toEqual([
-      'structure',
-      'profile:a1',
-      'tokens',
-      'bind:a1',
-      'kit',
-      'icons',
-      'components',
-      'foundations',
-      'area:a1',
-      'sitemap',
-      'flows',
-      'cover',
-    ]);
+  it('builds icons before the kit that uses them, then connects the screens; the kit replaces the patterns', () => {
+    expect(organizeSteps(bp, { tokens: true, kit: true, icons: true, components: true, swap: true })).toEqual(
+      [
+        'structure',
+        'profile:a1',
+        'tokens',
+        'bind:a1',
+        'icons',
+        'kit',
+        'swap:a1',
+        'foundations',
+        'area:a1',
+        'sitemap',
+        'flows',
+        'cover',
+      ],
+    );
     expect(organizeSteps(bp, { icons: true })).toEqual([
       'structure',
       'icons',
@@ -125,14 +125,17 @@ describe('organize steps with the kit and icons on', () => {
     const { store, run } = seedRun();
     expect(
       recordStep(store, run.id, 'kit', {
-        sections: { Buttons: '1:2' },
+        sections: { Atoms: '1:2' },
         sets: 2,
         variants: 5,
-        states: 2,
-        labels: 2,
         missing: [],
+        created: 5,
+        updated: 0,
+        removed: 0,
+        kept: 0,
+        placeholders: 0,
       }),
-    ).toMatchObject({ sets: 2, variants: 5, states: 2, labels: 2 });
+    ).toMatchObject({ sets: 2, variants: 5, created: 5 });
     expect(store.listEvents(run.id, 'design.kit')).toHaveLength(1);
     expect(
       recordStep(store, run.id, 'icons', {

@@ -72,6 +72,6 @@ export function applyPreset(fileConfig: Record<string, unknown>, preset?: string
       clickProbe: { enabled: true, ...((discovery.clickProbe as Record<string, unknown> | undefined) ?? {}) },
     },
     interactions: { auto: true, maxStatesPerRoute: 8, ...interactions },
-    design: { tokens: true, components: true, kit: true, icons: true, ...design },
+    design: { tokens: true, components: true, kit: true, icons: true, swap: true, ...design },
   };
 }

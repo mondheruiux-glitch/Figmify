@@ -30,16 +30,16 @@
 - Design tokens: running 0.4.0 on a file made earlier keeps the old collection for the primitives and adds the roles. Layers already linked to an old variable stay linked to it.
 - Design tokens: variables lmcap made earlier that a new token set no longer contains are left in place (listed as `stale`), because layers may still be bound to them.
 - Design tokens: publishing the collection as a library is done in Figma (Assets → Publish); the plugin API cannot do it.
-- Components: found by layer structure (text and pictures ignored, at least `design.minRepeats` copies). Look-alikes that mean different things can end up in one component; rename or split them in Figma.
-- Components: `design.swap` is off by default. A swap that changes the size of a layer, or whose text font is not installed, is undone.
-- UI kit: Chromium only. Hover, focus and pressed come from CSS pseudo-classes (forced, no events). Styles a site applies with JavaScript on `mouseenter` or `focus` are not seen; open menus and dialogs come only from the interaction states captured with `--preset handoff`.
-- UI kit: a variant needs its source layer. Layers are found by their box in the frame (within 3 px or 4%); sticky headers, transforms and offsets can miss, and misses are listed (`missing`) rather than guessed.
-- UI kit: surfaces come from the colour behind the element at capture time. A picture behind it is not copied, so text over a photo is shown on the light or dark band by its colour only. The kit needs the pieces on the "for claude" page; without them the step stops with `LMC-TPL-001`.
-- UI kit: kinds are guessed from tags, ARIA and style, not from names. A link painted like a button is a Button unless it sits in a nav with look-alike siblings. Check `lmcap kit` on unusual sites.
-- UI kit: icon-only buttons get no `Label` property. Pressed state of a control is read with `:hover:active`; sites that style `:active` only via JavaScript get none.
-- UI kit: screens captured before this feature have no UI facts; recapture them with `design.kit` on.
+- Components: Chromium only. Hover, focus and pressed come from CSS pseudo-classes (forced, no events). Styles a site applies with JavaScript on `mouseenter` or `focus` are not seen; open menus and dialogs come only from the interaction states captured with `--preset handoff`.
+- Components: kinds are guessed from tags, ARIA and style, not from names. A link painted like a button is a Button unless it sits in a nav with look-alike siblings. Check `lmcap kit` on unusual sites.
+- Components: a gradient is drawn as its first colour. A picture behind a component is not copied: it is shown on the light or dark surface by its colour only.
+- Components: values are moved to the nearest token, so a component can differ from the site by a few pixels of padding. The captured screens keep the exact values.
+- Components: a combination of size and look the site never shows together is drawn from the two, and named on the board. States are never combined that way.
+- Components: at most `design.maxKitSets` sets (40), 3 sizes and 30 variants a set; the least used are left out. At most 400 elements are read per screen.
+- Components: screens captured before 0.5.0 have no measured layers; recapture them with `design.kit` on. The first run of 0.5.0 on an older file replaces the old kit Sections.
+- Patterns (`design.components` without `design.kit`): found by layer structure (text and pictures ignored, at least `design.minRepeats` copies). Look-alikes that mean different things can end up in one component; rename or split them in Figma.
 - Icons: found by shape (small, no text, no pictures, only vector layers), deduplicated by size and path. The same icon in two colours is one component (the first colour seen); icons drawn as CSS or fonts, or inside flattened blocks, are not found. Names come from `aria-label`, `<title>` or `alt`; otherwise `Icon 24x24`.
-- Kit swap: only layers with the same structure as the component are swapped; a text font that is not installed, or any size change, undoes that swap.
+- Connecting screens: a layer is found by its box in the frame. It stays as captured when its font is not installed, when an instance would lose or move something by more than 1 px, or when it is not found; each case is counted.
 - The step walker only understands standard controls (radios, inputs, selects, file pickers) and buttons named Continue, Next, Get started, Start, Proceed, Preview or Review. Emailed codes and steps that need a server reply stop it; `notCaptured` lists where.
 - Figma limits how many MCP calls an account can make, by plan and seat, and changes the numbers. On a Starter plan with a View seat, two full runs worked in December 2026 and a later session was refused after a few calls. If Figma refuses, lmcap cannot go on until the limit resets or the plan changes; see Figma's rate-limits page.
 - `generate_figma_design` is not offered in every Claude client. Without it lmcap cannot capture.

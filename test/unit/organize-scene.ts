@@ -1,18 +1,20 @@
-import { componentPieces } from '../../src/figma/design-data.js';
 import { coverTemplate } from '../../src/figma/templates.js';
 import { populateFrame } from './design-fixture.js';
-import { installCoverTemplates, installPieces, mockFigma } from './figma-mock.js';
+import { installCoverTemplates, mockFigma } from './figma-mock.js';
 import { seedRun } from './seed-run.js';
 
 const L = { maxAttempts: 3, maxPolls: 60 };
 
 /** A seeded run whose screens are frames in a mock Figma file, ready for every organize step. */
-export function scene(extend?: (s: ReturnType<typeof seedRun>) => void, db?: string) {
+export function scene(
+  extend?: (s: ReturnType<typeof seedRun>) => void,
+  db?: string,
+  opts: Parameters<typeof mockFigma>[0] = {},
+) {
   const s = seedRun(db);
   extend?.(s);
   const { store, run } = s;
-  const figma = mockFigma();
-  installPieces(figma, componentPieces());
+  const figma = mockFigma(opts);
   installCoverTemplates(figma, { web: coverTemplate('web'), mobile: coverTemplate('mobile') });
   const page = figma.createPage();
   page.name = 'LMCAP · s.test';
@@ -54,17 +56,20 @@ export function scene(extend?: (s: ReturnType<typeof seedRun>) => void, db?: str
 
 /** The same with content in the frames, UI facts on Home, and every design step switched on. */
 export function kitScene(db?: string) {
-  const x = scene(undefined, db);
+  const x = scene(undefined, db, { measure: (chars, size) => chars.length * size * 0.55 });
   const config = {
     ...x.config,
-    design: { ...x.config.design, tokens: true, components: true, kit: true, icons: true, minRepeats: 2 },
+    design: { ...x.config.design, tokens: true, components: true, kit: true, icons: true, swap: true },
   };
   for (const j of x.store.listJobs(x.run.id).filter((n) => n.nodeId)) {
     const frame = x.figma.all().find((n) => n.id === j.nodeId)!;
-    const { button } = populateFrame(x.figma, frame);
+    const { button, text } = populateFrame(x.figma, frame);
     button.x = 24;
     button.y = 24;
     button.resize(120, 40);
+    text.resize(23, 20);
+    text.x = 48.5;
+    text.y = 10;
     const vec = x.figma.createVector();
     vec.resize(16, 16);
     vec.vectorPaths = [{ data: 'M0 0L8 8' }];
@@ -103,6 +108,21 @@ export function kitScene(db?: string) {
           region: 'main',
           flags: {},
           style,
+          tree: {
+            t: 'box',
+            b: [24, 24, 120, 40],
+            bg: '#00c685',
+            r: 8,
+            k: [
+              {
+                t: 'text',
+                b: [72.5, 34, 23, 20],
+                s: 'Buy',
+                f: [14, 400, 20, 'Inter'],
+                c: '#ffffff',
+              },
+            ],
+          },
         },
       ],
       icons: [{ box: { x: 300, y: 24, w: 24, h: 24 }, name: 'Shield' }],

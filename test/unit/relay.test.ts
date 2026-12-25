@@ -117,7 +117,7 @@ describe('organizing through the hook', () => {
     const steps = seen.map((s) => s.out.step as string);
     expect(steps.slice(0, 2)).toEqual(['structure', 'profile:a1']);
     expect(steps).toEqual(
-      expect.arrayContaining(['tokens', 'template:check', 'kit', 'kit-audit', 'icons', 'cover']),
+      expect.arrayContaining(['tokens', 'icons', 'kit', 'swap:a1', 'template:check', 'cover']),
     );
     expect(new Set(steps).size).toBe(steps.length); // nothing ran twice
     expect(seen.every((s) => s.out.lmcap === 'recorded')).toBe(true);

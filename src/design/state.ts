@@ -1,7 +1,10 @@
 import type { RunConfig } from '../config/schema.js';
 import { AppError } from '../errors.js';
 import type { Store } from '../store/db.js';
+import { needsOf } from './kit-tokens.js';
+import { measuredKit } from './kit-state.js';
 import type { StateColor } from './palette.js';
+import { keepNames } from './typography.js';
 import { deriveTokens } from './tokens.js';
 import {
   mergeProfiles,
@@ -94,12 +97,14 @@ export function currentTokens(
   }
   const profiles = [...latestProfiles(store, runId).values()];
   if (!profiles.length) throw new AppError('LMC-ORG-001', 'run the profile steps first');
-  const set = deriveTokens(
+  const fresh = deriveTokens(
     mergeProfiles(profiles),
     cssVarsOf(store, runId),
     config.design,
     stateColorsOf(store, runId),
+    config.design.kit ? needsOf(measuredKit(store, runId, config)) : undefined,
   );
+  const set = stored?.success ? { ...fresh, text: keepNames(fresh.text, stored.data.text) } : fresh;
   saveTokens(store, runId, set, 'auto');
   return { set, source: 'auto' };
 }

@@ -1,271 +1,206 @@
 import { describe, expect, it } from 'vitest';
-import { deriveKit } from '../../src/design/kit.js';
-import type { UiEl, UiFacts } from '../../src/design/kit-types.js';
+import { deriveKit, variantKey } from '../../src/design/kit.js';
+import type { FramePart, Part, UiEl } from '../../src/design/kit-types.js';
+import { row, screen, words } from './ui-el.js';
 
-const base = {
-  bg: null,
-  fg: '#000000',
-  border: null,
-  borderW: 0,
-  radius: 8,
-  family: 'Inter',
-  weight: 600,
-  size: 15,
-  h: 40,
-  padX: 20,
-  outline: null,
-  underline: false,
-  opacity: 1,
-};
-let y = 0;
-const el = (
-  kind: UiEl['kind'],
-  over: Partial<Omit<UiEl, 'style'>> & { style?: Partial<UiEl['style']> } = {},
-): UiEl => ({
-  kind,
-  box: { x: 10, y: (y += 50), w: 120, h: 40 },
-  label: kind,
-  group: `${kind}:aaaa0001`,
-  region: 'main',
-  flags: {},
-  ...over,
-  style: { ...base, ...(over.style ?? {}) },
-});
-const ui = (els: UiEl[], states: UiFacts['states'] = {}): UiFacts => ({ els, icons: [], states });
-const screen = (jobId: string, u: UiFacts, viewport = 'Desktop 1440', stateKey: string | null = null) => ({
-  jobId,
-  frameId: `F${jobId}`,
-  viewport,
-  stateKey,
-  ui: u,
-});
-const all = { maxSets: 24, states: ['hover', 'focus', 'pressed'] as Array<'hover' | 'focus' | 'pressed'> };
+const derive = (els: UiEl[], states: Record<string, object> = {}, maxSets = 40) =>
+  deriveKit([screen(els, { states: states as never })], { maxSets, states: ['hover', 'focus', 'pressed'] });
+const set = (kit: ReturnType<typeof deriveKit>, name: string) => kit.sets.find((s) => s.name === name)!;
+const kid = (p: FramePart, name: string) =>
+  p.kids.find((k) => k.name === name) as Part & Record<string, unknown>;
+const quiet = { bg: null, fg: '#0b62d6', border: '#0b62d6', borderW: 1 };
 
-describe('deriveKit', () => {
-  it('builds Button with Type × Size × State from styles, deltas and flags', () => {
-    const primary = el('button', { group: 'button:p', label: 'Get a quote', style: { bg: '#00c685' } });
-    const small = el('button', { group: 'button:ps', label: 'Start', style: { bg: '#00c685', h: 32 } });
-    const off = el('button', {
-      group: 'button:p',
-      label: 'Sold out',
-      flags: { disabled: true },
-      style: { bg: '#00c685', opacity: 0.5 },
-    });
-    const outline = el('button', {
-      group: 'button:o',
-      label: 'Learn more',
-      style: { border: '#0a1a14', borderW: 1 },
-    });
-    const kit = deriveKit(
+describe('deriveKit: small components', () => {
+  it('makes one Button set of Size, Variant and State, with every combination', () => {
+    const kit = derive(
       [
-        screen(
-          'j1',
-          ui([primary, small, off, outline], {
-            'button:p': { hover: { bg: '#00a870' }, focus: { outline: '#0a1a14 2' } },
-          }),
-        ),
+        row('button', 'Save', { traits: { emphasis: 'high' } }),
+        row('button', 'Send', { traits: { emphasis: 'high' } }),
+        row('button', 'Large', { traits: { emphasis: 'high' }, h: 56 }),
+        row('button', 'Cancel', { traits: { emphasis: 'medium' }, style: quiet }),
       ],
-      all,
+      { 'button:#0b62d6null': { hover: { bg: '#063f8c' } } },
     );
-    const btn = kit.sets.find((s) => s.key === 'button')!;
-    expect(btn.category).toBe('Buttons');
-    expect(btn.variants.map((v) => v.key).sort()).toEqual([
-      'Type=Outline, Size=Medium, State=Default',
-      'Type=Primary, Size=Medium, State=Default',
-      'Type=Primary, Size=Medium, State=Disabled',
-      'Type=Primary, Size=Medium, State=Focus',
-      'Type=Primary, Size=Medium, State=Hover',
-      'Type=Primary, Size=Small, State=Default',
-    ]);
-    const hover = btn.variants.find((v) => v.props.State === 'Hover')!;
-    expect(hover.delta).toEqual({ bg: '#00a870' });
-    expect(hover.src).toEqual(
-      btn.variants.find((v) => v.key === 'Type=Primary, Size=Medium, State=Default')!.src,
-    );
-    expect(btn.variants.find((v) => v.props.State === 'Disabled')!.src.box.y).toBe(off.box.y);
-  });
-
-  it('makes nav items with Current and the bar per breakpoint and menu state', () => {
-    const items = [
-      el('nav-item', { group: 'nav-item:n', region: 'nav', flags: { current: true } }),
-      el('nav-item', { group: 'nav-item:n', region: 'nav' }),
-    ];
-    const bar = (h: number) =>
-      el('navbar', { group: 'navbar:b', region: 'header', box: { x: 0, y: 0, w: 390, h } });
-    const kit = deriveKit(
-      [
-        screen('d', ui([el('navbar'), ...items], { 'nav-item:n': { hover: { bg: '#1f3a2f' } } })),
-        screen('m', ui([bar(64)]), 'Mobile 390'),
-        screen('mo', ui([bar(480)]), 'Mobile 390', 'menu-open'),
-      ],
-      { maxSets: 24, states: ['hover'] },
-    );
-    expect(
-      kit.sets
-        .find((s) => s.key === 'nav-item')!
-        .variants.map((v) => v.props.State)
-        .sort(),
-    ).toEqual(['Current', 'Default', 'Hover']);
-    expect(
-      kit.sets
-        .find((s) => s.key === 'navbar')!
-        .variants.map((v) => v.key)
-        .sort(),
-    ).toEqual([
-      'Breakpoint=Desktop, Menu=Closed',
-      'Breakpoint=Mobile, Menu=Closed',
-      'Breakpoint=Mobile, Menu=Open',
-    ]);
-  });
-
-  it('never invents a state that has no delta, and caps sets in category order', () => {
-    const kit = deriveKit(
-      [
-        screen(
-          'j',
-          ui(
-            [
-              el('link', { group: 'link:l' }),
-              el('badge', { group: 'badge:x', style: { bg: '#e6f9f2', h: 20 } }),
-            ],
-            { 'link:l': { hover: {} } },
+    expect(kit.sets.map((s) => s.name)).toEqual(['Button']);
+    const { variants, uses, doc } = kit.sets[0]!;
+    expect(variants.map((v) => v.key).sort()).toEqual(
+      ['Medium', 'Large']
+        .flatMap((s) =>
+          ['Primary', 'Secondary'].flatMap((l) =>
+            ['Default', 'Hover'].map((st) => variantKey({ Size: s, Variant: l, State: st })),
           ),
-        ),
-      ],
-      { maxSets: 1, states: ['hover'] },
+        )
+        .sort(),
     );
-    expect(kit.sets).toHaveLength(1);
-    expect(kit.sets[0]!.key).toBe('link');
-    expect(kit.sets[0]!.variants.map((v) => v.props.State)).toEqual(['Default']);
+    expect(uses).toBe(4);
+    // What the site never shows together is drawn, and said.
+    expect(variants.filter((v) => v.from === 'combined')).toHaveLength(2);
+    expect(doc.notes.join()).toContain('Large Secondary');
+    expect(doc.notOnSite).toEqual(['Focus', 'Pressed', 'Disabled']);
   });
 
-  it('counts uses and screens, and names cards by letter, never from page text', () => {
-    const c = (j: string) =>
-      screen(
-        j,
-        ui([
-          el('card', { group: 'card:c1', label: '', box: { x: 0, y: 0, w: 280, h: 200 } }),
-          el('card', { group: 'card:c1', label: '', box: { x: 300, y: 0, w: 280, h: 200 } }),
+  it('hugs its content, keeps the height and names layers by what they are', () => {
+    const { part } = derive([row('button', 'Save', { icon: true })]).sets[0]!.variants[0]!;
+    expect(part).toMatchObject({ w: 'hug', h: 40, dir: 'H', gap: 8, align: 'CENTER', fill: '#0b62d6', r: 8 });
+    expect(part.kids.map((k) => [k.name, k.prop])).toEqual([
+      ['Leading icon', 'Leading icon'],
+      ['Label', 'Label'],
+    ]);
+    expect(kid(part, 'Label')).toMatchObject({ s: 'Save', w: 'hug', c: '#ffffff' });
+  });
+
+  it('counts padding from inside the border', () => {
+    const { part } = derive([row('button', 'Go', { style: { ...quiet, borderW: 2 } })]).sets[0]!.variants[0]!;
+    expect(part).toMatchObject({ sw: 2, pad: [8, 14, 8, 14] });
+  });
+
+  it('draws only the states the site has', () => {
+    const states = derive([row('button', 'Go')]).sets[0]!.variants.map((v) => v.key);
+    expect(states).toEqual(['State=Default']);
+  });
+
+  it('joins looks nobody can tell apart', () => {
+    const kit = derive([row('button', 'A'), row('button', 'B', { style: { bg: '#0c63d5' }, h: 41 })]);
+    expect(kit.sets[0]!.variants).toHaveLength(1);
+    expect(kit.sets[0]!.uses).toBe(2);
+  });
+
+  it('uses the fade of a disabled button for every look, and links a state it does not draw', () => {
+    const off = row('button', 'Wait', { flags: { disabled: true }, style: { opacity: 0.4 } });
+    const kit = derive([row('button', 'Go'), row('button', 'More', { style: quiet }), off]);
+    const faded = kit.sets[0]!.variants.filter((v) => v.props.State === 'Disabled');
+    expect(faded.map((v) => v.part.opacity)).toEqual([0.4, 0.4]);
+    expect(kit.sets[0]!.uses).toBe(3);
+  });
+
+  it('gives fields a width with limits, and a filling value', () => {
+    const { part } = derive([
+      row('input', 'Your name', {
+        w: 320,
+        style: { bg: '#ffffff', fg: '#555555', border: '#888888', borderW: 1 },
+      }),
+    ]).sets[0]!.variants[0]!;
+    expect(part).toMatchObject({ w: 320, max: 320, justify: 'MIN' });
+    expect(part.min).toBeGreaterThan(0);
+    expect(kid(part, 'Value')).toMatchObject({ w: 'fill' });
+  });
+
+  it('puts the current item of a menu in the same set', () => {
+    const kit = derive([
+      row('nav-item', 'Home', { flags: { current: true }, group: 'n' }),
+      row('nav-item', 'Prices', { style: { bg: null, fg: '#222222' }, group: 'n' }),
+      row('nav-item', '2', { traits: { inPages: true }, style: quiet }),
+    ]);
+    expect(kit.sets.map((s) => s.name)).toEqual(['Page number', 'Nav item']);
+    expect(set(kit, 'Nav item').variants.map((v) => v.key)).toEqual(['Variant=Default', 'Variant=Current']);
+  });
+
+  it('starts the content of a list item at the left', () => {
+    const item = row('nav-item', 'Home', { w: 208 });
+    item.tree!.k![0]!.b[0] = item.box.x + 12;
+    const { part } = derive([item]).sets[0]!.variants[0]!;
+    expect(part).toMatchObject({ justify: 'MIN', pad: [10, 12, 10, 12] });
+  });
+
+  it('never makes more than 30 variants in a set', () => {
+    const colors = ['#aa0000', '#00aa00', '#0000aa', '#aaaa00', '#00aaaa', '#aa00aa', '#555555'];
+    const kit = derive(
+      colors.flatMap((bg) => [
+        row('button', 'Go', { style: { bg } }),
+        row('button', 'Go', { style: { bg }, h: 56 }),
+      ]),
+      Object.fromEntries(
+        colors.map((bg) => [
+          `button:${bg}null`,
+          { hover: { opacity: 0.9 }, focus: { outline: '#000000 2' }, pressed: { opacity: 0.8 } },
         ]),
-      );
-    const kit = deriveKit([c('a'), c('b')], { maxSets: 24, states: [] });
-    const card = kit.sets.find((s) => s.category === 'Cards')!;
-    expect(card.name).toBe('Card / A');
-    expect([card.uses, card.screens]).toEqual([4, 2]);
-  });
-
-  it('gives tabs and badges their own properties and keeps variant keys unique', () => {
-    const kit = deriveKit(
-      [
-        screen(
-          'j',
-          ui(
-            [
-              el('tab', { group: 'tab:t', flags: { selected: true } }),
-              el('tab', { group: 'tab:t' }),
-              el('badge', { group: 'badge:a', style: { bg: '#e6f9f2', h: 20 } }),
-              el('badge', { group: 'badge:b', style: { bg: '#dff5ea', h: 20 } }),
-            ],
-            { 'tab:t': { hover: { bg: '#eeeeee' } } },
-          ),
-        ),
-      ],
-      { maxSets: 24, states: ['hover'] },
+      ),
     );
-    const tab = kit.sets.find((s) => s.key === 'tab')!;
-    expect(tab.variants.map((v) => v.key).sort()).toEqual([
-      'Selected=False, State=Default',
-      'Selected=False, State=Hover',
-      'Selected=True, State=Default',
-    ]);
-    const keys = kit.sets.find((s) => s.key === 'badge')!.variants.map((v) => v.key);
-    expect(new Set(keys).size).toBe(keys.length);
+    for (const s of kit.sets) {
+      expect(s.variants.length).toBeLessThanOrEqual(30);
+      expect(new Set(s.variants.map((v) => v.key)).size).toBe(s.variants.length);
+    }
+    expect(kit.sets.length).toBeGreaterThan(1);
   });
 
-  it('leaves out look-alike things and says so', () => {
-    const real = el('button', { group: 'button:a', label: 'Start', style: { bg: '#00c685' } });
-    const banner = el('button', {
-      group: 'button:b',
-      label: 'What is included',
-      box: { x: 0, y: 0, w: 348, h: 72 },
-    });
-    const row = el('button', { group: 'button:c', label: 'Row', box: { x: 0, y: 0, w: 917, h: 40 } });
-    const sentence = el('button', {
-      group: 'button:d',
-      label: 'A long sentence that is not a label at all',
-    });
-    const pill = el('card', {
-      group: 'card:pill',
-      box: { x: 0, y: 0, w: 200, h: 36 },
-      style: { radius: 9999 },
-    });
-    const kit = deriveKit([screen('j', ui([real, banner, row, sentence, pill]))], all);
-    expect(kit.sets.find((s) => s.key === 'button')!.variants).toHaveLength(1);
-    expect(kit.sets.some((s) => s.category === 'Cards')).toBe(false);
+  it('leaves out what is no control, what cannot be seen and what was not measured, and says so', () => {
+    const kit = derive([
+      row('button', 'Go'),
+      row('button', 'Banner', { w: 700, h: 200 }),
+      row('button', 'Ghost', { style: { bg: null, fg: '#ffffff', textColors: ['#fefefe'] } }),
+      { ...row('tag', 'Old'), tree: undefined },
+    ]);
+    expect(kit.sets.map((s) => s.name)).toEqual(['Button']);
     expect(kit.dropped).toEqual(
       expect.arrayContaining([
-        { kind: 'button', reason: 'not-a-control', count: 3 },
-        { kind: 'card', reason: 'not-a-control', count: 1 },
+        { kind: 'button', reason: 'not-a-control', count: 1 },
+        { kind: 'tag', reason: 'not-measured', count: 1 },
       ]),
     );
   });
 
-  it('keeps one card of two that look the same', () => {
-    const card = (g: string) =>
-      el('card', { group: g, box: { x: 0, y: 0, w: 271, h: 127 }, style: { bg: '#ffffff' } });
-    const kit = deriveKit(
-      [screen('j', ui([card('card:d'), card('card:d'), card('card:e'), card('card:e')]))],
-      all,
+  it('shows a component on the background it has on the site', () => {
+    const dark = { bg: null, fg: '#ffffff', backdrop: '#0b2545' };
+    const kit = derive([
+      row('nav-item', 'Home', { style: dark }),
+      row('button', 'Go', { style: { bg: '#ffffff', fg: '#111111' } }),
+    ]);
+    expect(kit.palette).toEqual({ light: '#ffffff', dark: '#0b2545' });
+    expect(set(kit, 'Nav item').variants[0]!.surface).toBe('Dark');
+    expect(set(kit, 'Button').variants[0]!.surface).toBe('Light'); // white, but on a white page
+  });
+});
+
+/** A card with a picture, a title and a button. */
+const card = (x: number, title: string, button: number): UiEl => ({
+  ...row('card', '', { w: 300, h: 316, at: [x, 0], style: { bg: '#ffffff', fg: '#222222' }, group: 'c' }),
+  tree: {
+    t: 'box',
+    b: [x, 0, 300, 316],
+    bg: '#ffffff',
+    r: 12,
+    k: [
+      { t: 'image', b: [x, 0, 300, 200] },
+      words(title, [x + 16, 216, 100, 20], { h: 'heading', c: '#222222' }),
+      { t: 'ref', b: [x + 16, 252, 64, 40], e: button },
+    ],
+  },
+});
+
+describe('deriveKit: components made of others', () => {
+  const kit = derive([
+    row('button', 'Buy', { at: [16, 252], w: 64 }),
+    row('button', 'Buy', { at: [336, 252], w: 64 }),
+    card(0, 'Lamp', 0),
+    card(320, 'Chair', 1),
+  ]);
+
+  it('holds instances of the smaller ones, not copies', () => {
+    const c = kit.sets.find((s) => s.name.startsWith('Card'))!;
+    expect(c).toMatchObject({ level: 'Organisms', uses: 2 });
+    expect(kit.sets.indexOf(c)).toBeGreaterThan(kit.sets.indexOf(set(kit, 'Button')));
+    const uses: Part[] = [];
+    const walk = (p: Part) => {
+      if (p.p === 'use') uses.push(p);
+      if (p.p === 'frame') p.kids.forEach(walk);
+    };
+    walk(c.variants[0]!.part);
+    expect(uses).toEqual([expect.objectContaining({ set: 'button', name: 'Button', s: ['Buy'] })]);
+  });
+
+  it('keeps the sets others are made of when there are too many', () => {
+    const few = deriveKit(
+      [screen([row('button', 'Buy', { at: [16, 252], w: 64 }), card(0, 'Lamp', 0), card(320, 'Chair', 0)])],
+      {
+        maxSets: 1,
+        states: [],
+      },
     );
-    expect(kit.sets.filter((s) => s.category === 'Cards')).toHaveLength(1);
-    expect(kit.dropped).toContainEqual({ kind: 'card', reason: 'duplicate', count: 1 });
+    expect(few.sets.map((s) => s.key)).toContain('button');
   });
 
-  it('does not make a variant of a state that only changes opacity, and describes it instead', () => {
-    const b = el('button', { group: 'button:p', style: { bg: '#00c685' } });
-    const kit = deriveKit(
-      [screen('j', ui([b], { 'button:p': { hover: { opacity: 0.85 }, focus: { outline: '#0a1a14 2' } } }))],
-      all,
-    );
-    const btn = kit.sets.find((s) => s.key === 'button')!;
-    expect(btn.variants.map((v) => v.props.State).sort()).toEqual(['Default', 'Focus']);
-    expect(btn.description).toContain('Hover: 85% opacity.');
-    expect(kit.dropped).toContainEqual({ kind: 'button', reason: 'opacity-only', count: 1 });
-  });
-
-  it('leaves out a component whose text matches its own fill, with no border', () => {
-    const ghost = el('button', {
-      group: 'button:g',
-      style: { bg: '#ffffff', textColors: ['#ffffff'] },
-    });
-    const ok = el('button', { group: 'button:ok', style: { bg: '#00c685', textColors: ['#061510'] } });
-    const kit = deriveKit([screen('j', ui([ghost, ok]))], {
-      ...all,
-      palette: { light: '#ffffff', dark: '#061510' },
-    });
-    expect(kit.sets.find((s) => s.key === 'button')!.variants.map((v) => v.label)).toHaveLength(1);
-    expect(kit.dropped).toContainEqual({ kind: 'button', reason: 'invisible', count: 1 });
-  });
-
-  it('shows white nav text on the dark surface and adds a Surface property only when both surfaces occur', () => {
-    const pal = { light: '#ffffff', dark: '#061510' };
-    const onDark = el('nav-item', {
-      group: 'nav-item:a',
-      region: 'nav',
-      style: { backdrop: '#061510', textColors: ['#ffffff'] },
-    });
-    const onLight = el('button', {
-      group: 'button:a',
-      style: { bg: '#00c685', backdrop: '#ffffff', textColors: ['#ffffff'] },
-    });
-    const dark = el('button', {
-      group: 'button:b',
-      style: { bg: '#f8f8f8', backdrop: '#061510', textColors: ['#101828'] },
-    });
-    const kit = deriveKit([screen('j', ui([onDark, onLight, dark]))], { ...all, palette: pal });
-    expect(kit.sets.find((s) => s.key === 'nav-item')!.variants[0]!.surface).toBe('Dark');
-    const btn = kit.sets.find((s) => s.key === 'button')!;
-    expect(btn.variants.map((v) => v.props.Surface).sort()).toEqual(['Dark', 'Light']);
-    expect(kit.sets.find((s) => s.key === 'nav-item')!.variants[0]!.props.Surface).toBeUndefined();
+  it('never puts the words of the page in a name or a rule', () => {
+    const said = JSON.stringify(kit.sets.map((s) => [s.name, s.key, s.doc, s.variants.map((v) => v.key)]));
+    expect(said).not.toMatch(/Lamp|Chair|Buy/);
   });
 });

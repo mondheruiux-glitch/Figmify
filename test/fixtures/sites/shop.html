@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Lamp shop</title>
+    <style>
+      :root {
+        --ink: #1d1a16;
+        --paper: #fffdf9;
+        --accent: #b4430f;
+        --line: #e4dccf;
+        --muted: #6d6459;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font:
+          400 16px/24px Inter,
+          sans-serif;
+        color: var(--ink);
+        background: var(--paper);
+      }
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 16px 48px;
+        border-bottom: 1px solid var(--line);
+      }
+      header nav {
+        display: flex;
+        gap: 24px;
+      }
+      header nav a {
+        padding: 8px 0;
+        font-weight: 500;
+      }
+      header nav a[aria-current] {
+        color: var(--accent);
+      }
+      header nav a:hover {
+        color: var(--accent);
+      }
+      .logo {
+        font-size: 20px;
+        font-weight: 700;
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        border: 0;
+        border-radius: 999px;
+        padding: 12px 24px;
+        font:
+          600 16px/24px Inter,
+          sans-serif;
+        background: var(--accent);
+        color: #fff;
+        cursor: pointer;
+      }
+      .btn:hover {
+        background: #8f340a;
+      }
+      .btn:focus-visible {
+        outline: 3px solid #2457d6;
+      }
+      .btn:disabled {
+        opacity: 0.4;
+      }
+      .btn.quiet {
+        background: #fff;
+        color: var(--ink);
+        border: 1px solid var(--ink);
+        padding: 11px 23px;
+      }
+      .btn.quiet:hover {
+        background: #f3ece1;
+      }
+      .btn.small {
+        padding: 6px 16px;
+        font-size: 14px;
+        line-height: 20px;
+      }
+      .hero {
+        padding: 96px 48px;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 24px;
+        background: #f3ece1;
+      }
+      .hero h1 {
+        margin: 0;
+        font-size: 48px;
+        line-height: 56px;
+      }
+      .hero p {
+        margin: 0;
+        max-width: 560px;
+        color: var(--muted);
+        font-size: 18px;
+        line-height: 28px;
+      }
+      .row {
+        display: flex;
+        gap: 16px;
+      }
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 24px;
+        padding: 64px 48px;
+      }
+      .card {
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        overflow: hidden;
+        background: #fff;
+      }
+      .card .pic {
+        display: block;
+        width: 100%;
+        height: 180px;
+        background: linear-gradient(#f0c9a4, #b4430f);
+      }
+      .card .in {
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .card h3 {
+        margin: 0;
+        font-size: 18px;
+        line-height: 24px;
+      }
+      .price {
+        font-weight: 600;
+      }
+      .tag {
+        align-self: flex-start;
+        display: inline-block;
+        padding: 2px 10px;
+        border-radius: 999px;
+        background: #fbe3d6;
+        color: #8f340a;
+        font-size: 12px;
+        line-height: 18px;
+        font-weight: 600;
+      }
+      form {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        width: 420px;
+        margin: 0 48px 64px;
+      }
+      label {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        font-weight: 500;
+      }
+      input {
+        height: 44px;
+        border: 1px solid #8a7f70;
+        border-radius: 10px;
+        padding: 0 14px;
+        font:
+          400 16px/24px Inter,
+          sans-serif;
+        color: var(--ink);
+        background: #fff;
+      }
+      input:focus {
+        outline: 3px solid #2457d6;
+        border-color: #2457d6;
+      }
+      footer {
+        background: var(--ink);
+        color: #fff;
+        padding: 40px 48px;
+        display: flex;
+        justify-content: space-between;
+      }
+      footer a {
+        color: #fff;
+        margin-left: 24px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <a class="logo" href="/">Lumen</a>
+      <nav><a href="/" aria-current="page">Shop</a><a href="/a">Rooms</a><a href="/b">Stories</a></nav>
+      <button class="btn small">Basket</button>
+    </header>
+    <main>
+      <section class="hero">
+        <h1>Light that feels like home</h1>
+        <p>
+          Hand-made lamps from recycled glass, delivered in a week and easy to repair when something breaks.
+        </p>
+        <div class="row">
+          <button class="btn">Shop lamps</button><button class="btn quiet">See the workshop</button>
+        </div>
+      </section>
+      <section class="cards">
+        <article class="card">
+          <img
+            class="pic"
+            alt="Lamp"
+            src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E"
+          />
+          <div class="in">
+            <span class="tag">New</span>
+            <h3>Table lamp</h3>
+            <span class="price">$89.00</span><button class="btn small">Add</button>
+          </div>
+        </article>
+        <article class="card">
+          <img
+            class="pic"
+            alt="Lamp"
+            src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E"
+          />
+          <div class="in">
+            <span class="tag">Sale</span>
+            <h3>Floor lamp</h3>
+            <span class="price">$149.00</span><button class="btn small">Add</button>
+          </div>
+        </article>
+        <article class="card">
+          <img
+            class="pic"
+            alt="Lamp"
+            src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E"
+          />
+          <div class="in">
+            <span class="tag">New</span>
+            <h3>Wall lamp</h3>
+            <span class="price">$59.00</span><button class="btn small">Add</button>
+          </div>
+        </article>
+        <article class="card">
+          <img
+            class="pic"
+            alt="Lamp"
+            src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E"
+          />
+          <div class="in">
+            <span class="tag">New</span>
+            <h3>Pendant</h3>
+            <span class="price">$199.00</span><button class="btn small">Add</button>
+          </div>
+        </article>
+      </section>
+      <form>
+        <label>Name<input placeholder="Ada Park" /></label
+        ><label>Email<input type="email" placeholder="you@example.com" /></label
+        ><button class="btn">Send</button><button class="btn" disabled>Wait</button>
+      </form>
+    </main>
+    <footer>
+      <span>© Lumen</span>
+      <div><a href="/t">Terms</a><a href="/p">Privacy</a></div>
+    </footer>
+  </body>
+</html>

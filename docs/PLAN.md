@@ -133,6 +133,8 @@ Components are **built from a specification** measured on the site, not cloned f
 **Done when:** the rules script finds 0 problems on three different fixture sites, and changing one colour token changes its
 components and screens.
 
+**Built in 0.5.0**, tested only with the stand-in Figma. Card parts are layers of the card, not components of their own.
+
 ## Phase 5: Cover, Experience map, Screens
 
 - **5.1 Cover page.** Cover and Read me side by side. The Read me has five short blocks: what this is, how to use the file, what

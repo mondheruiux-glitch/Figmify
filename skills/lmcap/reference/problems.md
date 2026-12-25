@@ -19,7 +19,7 @@ lmcap tries a failed step three times, then goes on with the steps that do not n
 
 - `LMC-ORG-006` → the script failed inside Figma. `LMC-ORG-007` → left out because a step it needs failed.
 - `LMC-TPL-*` → the "for claude" page lost a piece: ask the user to delete that page, then `organize-next --run R --again`.
-- `LMC-ORG-004` → the kit is used on screens; see `reference/design.md`.
+- `LMC-ORG-004` → the components are used on screens; see `reference/design.md`.
 - `LMC-ORG-008` → the file changed after its last check: `lmcap audit --run R`, send its `calls`.
 - `LMC-ORG-001` → a result was malformed or a step ran out of order.
 

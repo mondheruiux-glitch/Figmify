@@ -66,11 +66,11 @@ describe('organize end to end (mock Figma)', () => {
     expect(screens.flowStartingPoints).toHaveLength(4);
   });
 
-  it('with design on: profile, tokens, bind, components, swap run in order and a rerun changes nothing', async () => {
+  it('with design on: profile, tokens, bind and components run in order and a rerun changes nothing', async () => {
     const x = scene();
     const config = {
       ...x.config,
-      design: { ...x.config.design, tokens: true, components: true, swap: true, minRepeats: 2 },
+      design: { ...x.config.design, tokens: true, components: true, minRepeats: 2 },
     };
     // give every captured frame some real content: a container holding a button
     for (const j of x.store.listJobs(x.run.id).filter((n) => n.nodeId)) {
@@ -113,17 +113,14 @@ describe('organize end to end (mock Figma)', () => {
     ).toBe(true);
   });
 
-  it('with the kit and icons on: kit, icons and patterns build in order, Read me and spec cards mention them, a rerun adds nothing', async () => {
+  it('with the kit on: icons, components and swaps run in order, Read me and spec cards mention them, a rerun adds nothing', async () => {
     const x = kitScene();
     const { config } = x;
     const bp = loadBlueprint(x.store, x.run.id, config);
     const steps = organizeSteps(bp, config.design);
-    expect(steps.slice(steps.indexOf('kit') - 1, steps.indexOf('kit') + 3)).toEqual([
-      'bind:a4',
-      'kit',
-      'icons',
-      'components',
-    ]);
+    const at = steps.indexOf('kit');
+    expect(steps.slice(at - 2, at + 2)).toEqual(['bind:a4', 'icons', 'kit', 'swap:a1']);
+    expect(steps.indexOf('foundations')).toBeGreaterThan(steps.indexOf('swap:a4'));
     const run = async () => {
       const out: Record<string, Record<string, number>> = {};
       for (const step of steps) {
@@ -133,7 +130,8 @@ describe('organize end to end (mock Figma)', () => {
       return out;
     };
     const first = await run();
-    expect(first.kit).toMatchObject({ sets: 1, variants: 2, states: 1, labels: 1 });
+    expect(first.kit).toMatchObject({ sets: 1, variants: 2, created: 2 });
+    expect(first['swap:a1']).toMatchObject({ swapped: 1, undone: 0 });
     expect(first.icons).toMatchObject({ icons: 1, named: 1 });
     // Section 01: samples bound to what the tokens step made, and one instance of the icon.
     expect(first.foundations).toMatchObject({ icons: 1 });
@@ -142,13 +140,19 @@ describe('organize end to end (mock Figma)', () => {
     const comps = () => x.figma.all().filter((n) => n.type === 'COMPONENT').length;
     const before = comps();
     const second = await run();
-    expect(second.kit).toMatchObject({ variants: 0 });
+    expect(second.kit).toMatchObject({ variants: 2, created: 0, updated: 0 });
+    expect(second['swap:a1']).toMatchObject({ swapped: 0, inside: 1 });
     expect(second.icons).toMatchObject({ created: 0 });
     expect(comps()).toBe(before);
     const cp = x.figma.root.children.find((p) => p.name === 'Components')!;
-    expect(cp.children.filter((c) => c.type === 'SECTION').map((c) => c.name)).toEqual(
-      expect.arrayContaining(['01 · Foundations', 'Buttons', 'Icons', 'Patterns']),
-    );
+    const names = cp.children.filter((c) => c.type === 'SECTION').sort((a, b) => a.y - b.y);
+    expect(names.map((c) => c.name)).toEqual([
+      '01 · Foundations',
+      '02 · Icons',
+      '03 · Atoms',
+      '04 · Molecules',
+      '05 · Organisms',
+    ]);
     // Foundations is first on the page; every other section is below it, none overlapping.
     const secs = cp.children.filter((c) => c.type === 'SECTION').sort((a, b) => a.y - b.y);
     expect(secs[0]!.name).toBe('01 · Foundations');
@@ -160,7 +164,7 @@ describe('organize end to end (mock Figma)', () => {
       .all()
       .filter((n) => n.type === 'TEXT')
       .map((t) => t.characters);
-    expect(texts.some((t) => t.startsWith('UI kit (Components page)'))).toBe(true);
+    expect(texts.some((t) => t.startsWith('Components page: atoms, molecules and organisms'))).toBe(true);
     expect(texts).toContain('Uses Button. See the Components page.');
   });
 });

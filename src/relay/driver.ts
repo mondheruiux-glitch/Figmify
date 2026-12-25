@@ -148,14 +148,7 @@ function planOf({ store, run, config }: Relay, p: Pass): string[] {
         ? ['template:tag']
         : lackingPieces(check).map((t) => `template:install:${t}`)),
   ];
-  return [
-    ...steps.flatMap((s) => [
-      ...(s === steps.find((x) => ['kit', 'icons', 'cover'].includes(x)) ? template : []),
-      s,
-      ...(s === 'kit' ? ['kit-audit'] : []),
-    ]),
-    ...audit,
-  ];
+  return [...steps.flatMap((s) => (s === 'cover' ? [...template, s] : [s])), ...audit];
 }
 
 /** The first step this one cannot do without that did not finish. */
@@ -164,23 +157,13 @@ function blockedBy(step: string, plan: string[], st: Map<string, Status>): strin
   const kind = step.split(':')[0]!;
   const needs: string[] = step === 'structure' ? [] : ['structure'];
   if (kind === 'bind') needs.push('tokens');
-  if (kind === 'kit-audit') needs.push('kit');
-  if (kind === 'kit' || kind === 'icons' || kind === 'cover')
-    needs.push(
-      'template:check',
-      'template:tag',
-      `template:install:${kind === 'cover' ? 'cover' : 'components'}`,
-    );
+  if (kind === 'swap') needs.push('kit');
+  if (kind === 'cover') needs.push('template:check', 'template:tag', 'template:install:cover');
   if (step.startsWith('template:') && step !== 'template:check') needs.push('template:check');
   const one = needs.find((n) => plan.includes(n) && bad(n));
   if (one) return one;
   // These need at least one of several steps.
-  const any =
-    kind === 'tokens'
-      ? plan.filter((s) => s.startsWith('profile:'))
-      : kind === 'swap'
-        ? plan.filter((s) => s === 'kit' || s === 'components')
-        : [];
+  const any = kind === 'tokens' ? plan.filter((s) => s.startsWith('profile:')) : [];
   return any.length && any.every(bad) ? any[0]! : null;
 }
 
@@ -252,12 +235,8 @@ export function advance(r: Relay): Next {
       note('relay.skipped', step, 'skipped', { code: 'LMC-ORG-007', why: `needs ${need}` });
       continue;
     }
-    if (step === 'kit-audit' && st.get('kit') === 'unchanged') {
-      note('relay.unchanged', step, 'unchanged');
-      continue;
-    }
     const again = p.opts.all || (step === 'kit' && p.opts.rebuild);
-    const organize = !/^(template|kit-audit|audit)/.test(step);
+    const organize = !/^(template|audit)/.test(step);
     if (organize && !again && !changedSteps(store, run.id, config, [step]).length) {
       note('relay.unchanged', step, 'unchanged');
       continue;

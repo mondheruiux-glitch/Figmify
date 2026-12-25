@@ -28,8 +28,4 @@ An image fill is either `{"slot": name}` (filled by a run) or `{"asset": path}` 
 
 Re-export after you change the page in Figma: run `figma/template-export.js` (read-only) with `mode: "export"` for each section id.
 
-## Optional pieces for the design-system page
-
-`kit.js` draws these plain when the page has none. To style them, add a frame with these names to the components section, tag it, and list its id in `components-pieces.json`:
-
-- `doc card`: text layers `Name`, and a frame for each of Purpose, Anatomy, Properties, States, Behavior, Usage, Accessibility, Developer notes, each holding text layers `Key` and `Value`.
+The components section is kept for reference. Components are drawn from the site's own measurements (`figma/kit/`).

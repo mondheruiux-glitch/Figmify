@@ -47,7 +47,8 @@ export async function probeUiStates(
         if (!after) continue;
         const diff: Partial<UiStyle> = {};
         for (const k of Object.keys(after) as Array<keyof UiStyle>)
-          if (k !== 'h' && after[k] !== e.style[k]) (diff as Record<string, unknown>)[k] = after[k];
+          if (k !== 'h' && k !== 'backdrop' && JSON.stringify(after[k]) !== JSON.stringify(e.style[k]))
+            (diff as Record<string, unknown>)[k] = after[k];
         if (Object.keys(diff).length) (ui.states[e.group] ??= {})[s] = diff;
       }
     }

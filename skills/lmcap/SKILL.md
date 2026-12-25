@@ -102,7 +102,7 @@ After §5, with the run arranged. Do it yourself, never in a subagent.
 3. The last steps, `audit:…`, check the real file (read only).
    `finished` lists `failed` and `skipped` steps with codes: tell the user each one (`reference/problems.md`). Never build a
    missing part by hand.
-4. Report the `kit-audit` result (`problems`, `notes`) and the kit's counts. Token, kit or name changes the user asks for:
+4. Report the counts of `kit` (sets, variants) and of the `swap:…` steps. Token, component or name changes the user asks for:
    `reference/design.md`.
 
 After a recapture: arrange, then `organize-next --run R` runs only what changed. The user edited lmcap's pages by hand →

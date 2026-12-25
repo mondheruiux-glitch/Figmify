@@ -57,3 +57,12 @@ export function chroma(hex: string): number {
 }
 /** Greys, and greys with a slight tint. */
 export const isNeutral = (hex: string): boolean => chroma(hex) < (hslOf(hex).l > 0.9 ? 0.058 : 0.16);
+
+/** The largest difference of two colours in one channel. */
+export const apart = (a: string, b: string) => {
+  const q = rgbOf(b);
+  return Math.max(...rgbOf(a).map((v, i) => Math.abs(v - q[i]!)));
+};
+/** The token colour nearest to a colour, or the colour itself when there are none. */
+export const nearestColor = (hex: string, list: string[]) =>
+  list.reduce((best, h) => (apart(h, hex) < apart(best, hex) ? h : best), list[0] ?? hex);

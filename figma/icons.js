@@ -1,7 +1,9 @@
 // lmcap organize · icons: every distinct vector icon found in the captured screens becomes a component in an
-// "Icons" section. Components are copies of the captured layers (the SVG paths are kept); nothing is redrawn.
+// "02 · Icons" section. Components are copies of the captured layers (the SVG paths are kept); nothing is redrawn.
 // Names come from the page's own aria-label / title when it gave one. Never deletes a component.
+// Each one keeps the places it was seen at, so the kit and the swap know which icon belongs where.
 const DATA = __DATA__;
+// @include stack
 const TAG = 'lmcap';
 const INK = { r: 0.07, g: 0.07, b: 0.08 };
 const MUTED = { r: 0.42, g: 0.43, b: 0.47 };
@@ -18,7 +20,6 @@ const hot = (n) => !!n.getSharedPluginData(TAG, 'hotspot');
 const SHAPES = ['VECTOR', 'BOOLEAN_OPERATION', 'STAR', 'POLYGON', 'LINE', 'ELLIPSE', 'RECTANGLE'];
 const DRAWN = ['VECTOR', 'BOOLEAN_OPERATION', 'STAR', 'POLYGON', 'LINE'];
 const CONTAINERS = ['FRAME', 'GROUP', 'INSTANCE', 'COMPONENT'];
-const CATEGORIES = ['Navigation', 'Buttons', 'Links', 'Forms', 'Tabs', 'Badges', 'Cards', 'Footer'];
 
 const hasImage = (n) => ['fills'].some((k) => Array.isArray(n[k]) && n[k].some((p) => p.type === 'IMAGE'));
 // An icon: small, no text, no pictures, only vector shapes, at least one of them drawn as a path.
@@ -70,26 +71,44 @@ function sigOf(n, info) {
 // ---- find the icons: outermost match wins, nothing inside an icon is looked at again
 const groups = new Map();
 let screens = 0;
-const frames = [];
-function scan(n, frame) {
+const placed = []; // instances of an icon component, from an earlier run
+const painted = (n) =>
+  ['fills', 'strokes'].some((k) => Array.isArray(n[k]) && n[k].some((p) => p.visible !== false));
+/** A button with only an icon in it is drawn by vectors too: its paint and the room around the icon are not the icon. */
+function wraps(n) {
+  if (!n.children || !n.children.length) return false;
+  if (painted(n)) return true;
+  const [c] = n.children;
+  return (
+    n.children.length === 1 &&
+    CONTAINERS.includes(c.type) &&
+    n.width - c.width >= 8 &&
+    n.height - c.height >= 8
+  );
+}
+async function scan(n, frame) {
   for (const c of n.children || []) {
     if (hot(c) || c.getSharedPluginData(TAG, 'spec')) continue;
+    const main = c.type === 'INSTANCE' ? await c.getMainComponentAsync() : null;
+    if (main && (main.getSharedPluginData(TAG, 'iconSig') || main.getSharedPluginData(TAG, 'spare'))) {
+      placed.push({ comp: main, node: c, frame });
+      continue;
+    }
     const info = iconInfo(c);
-    if (info) {
+    if (info && !wraps(c)) {
       const sig = sigOf(c, info);
       const g = groups.get(sig) || { sig, nodes: [], frames: new Set() };
       g.nodes.push({ node: c, frame });
       g.frames.add(frame.id);
       groups.set(sig, g);
-    } else scan(c, frame);
+    } else await scan(c, frame);
   }
 }
 for (const id of DATA.frameIds) {
   const f = await figma.getNodeByIdAsync(id);
   if (!f) continue;
   screens++;
-  frames.push(f);
-  scan(f, f);
+  await scan(f, f);
 }
 const chosen = [...groups.values()].sort((a, b) => b.nodes.length - a.nodes.length).slice(0, DATA.maxIcons);
 
@@ -126,11 +145,11 @@ if (typeof figma.setCurrentPageAsync === 'function') await figma.setCurrentPageA
 let section = page.children.find((c) => c.getSharedPluginData(TAG, 'icons'));
 if (!section) {
   section = figma.createSection();
-  section.name = 'Icons';
   section.setSharedPluginData(TAG, 'icons', DATA.runId);
   section.fills = solid({ r: 0.965, g: 0.966, b: 0.972 });
   page.appendChild(section);
 }
+section.name = '02 · Icons';
 const have = new Map();
 for (const c of section.findAll((x) => x.type === 'COMPONENT')) {
   const s = c.getSharedPluginData(TAG, 'iconSig');
@@ -145,9 +164,18 @@ const uniq = (n) => {
   used.add(out);
   return out;
 };
-const items = [];
 let named = 0;
 let created = 0;
+const MAX_PLACES = 1500;
+const places = new Map();
+const note = (comp, e) => {
+  const r = rel(e);
+  if (!r) return;
+  if (!places.has(comp)) places.set(comp, JSON.parse(comp.getSharedPluginData(TAG, 'iconAt') || '[]'));
+  const list = places.get(comp);
+  const at = [e.frame.id, round(r.x), round(r.y), round(r.w), round(r.h)];
+  if (list.length < MAX_PLACES && !list.some((p) => p.join() === at.join())) list.push(at);
+};
 for (const g of chosen) {
   const first = g.nodes[0].node;
   const nm = pageName(g);
@@ -162,13 +190,22 @@ for (const g of chosen) {
     comp = figma.createComponentFromNode(copy);
     comp.name = uniq(label);
     comp.setSharedPluginData(TAG, 'iconSig', g.sig);
+    // The drawing grows and shrinks with the icon.
+    for (const c of comp.findAll((x) => 'constraints' in x))
+      c.constraints = { horizontal: 'SCALE', vertical: 'SCALE' };
     have.set(g.sig, comp);
     created++;
   }
   if (nm) named++;
-  comp.description = `Used ${g.nodes.length} times on ${g.frames.size} screens`;
-  items.push({ comp, uses: g.nodes.length });
+  for (const e of g.nodes) note(comp, e);
 }
+for (const e of placed) if (e.comp.getSharedPluginData(TAG, 'iconSig')) note(e.comp, e);
+const items = [...have.values()].map((comp) => {
+  const list = places.get(comp) || JSON.parse(comp.getSharedPluginData(TAG, 'iconAt') || '[]');
+  comp.setSharedPluginData(TAG, 'iconAt', JSON.stringify(list));
+  comp.description = `Used ${list.length} times on ${new Set(list.map((p) => p[0])).size} screens`;
+  return { comp, uses: list.length };
+});
 
 // ---- grid: icon on a light tile (a dark one for white icons), name under it
 // True when every visible paint in the icon is near white, so it would vanish on a white tile.
@@ -191,7 +228,7 @@ const CELL = 140;
 const COLS = 10;
 let row = 0;
 // Icons that are light-coloured sit on the dark surface, the rest on the light one; light surface first.
-items.sort((a, b) => Number(isLight(a.comp)) - Number(isLight(b.comp)));
+items.sort((a, b) => Number(isLight(a.comp)) - Number(isLight(b.comp)) || b.uses - a.uses);
 const toRgb = (h) => {
   const n = parseInt(h.slice(1), 16);
   return { r: ((n >> 16) & 255) / 255, g: ((n >> 8) & 255) / 255, b: (n & 255) / 255 };
@@ -231,28 +268,12 @@ items.forEach((it, i) => {
 const heading = items.length
   ? `${items.length} found in ${screens} screens`
   : `No icons found in ${screens} screens`;
-let title = null;
-const headerPiece = DATA.pieces ? await figma.getNodeByIdAsync(DATA.pieces['category header']) : null;
-if (headerPiece) {
-  title = headerPiece.clone();
-  section.appendChild(title);
-  const set = async (layer, chars) => {
-    const t = title.findOne((x) => x.type === 'TEXT' && x.name === layer);
-    if (!t) return;
-    await figma.loadFontAsync(t.fontName === figma.mixed ? t.getRangeFontName(0, 1) : t.fontName);
-    t.characters = chars;
-  };
-  await set('Title', 'Icons');
-  await set('Count', `${items.length} icons`);
-  await set('Description', `Atoms · ${heading}`);
-} else {
-  title = figma.createText();
-  title.fontName = BOLD;
-  title.characters = `Icons · ${heading}`;
-  title.fontSize = 24;
-  title.fills = solid(INK);
-  section.appendChild(title);
-}
+const title = figma.createText();
+title.fontName = BOLD;
+title.characters = `02 · Icons  ·  ${heading}`;
+title.fontSize = 24;
+title.fills = solid(INK);
+section.appendChild(title);
 title.setSharedPluginData(TAG, 'caption', DATA.runId);
 title.x = PAD;
 title.y = PAD;
@@ -262,34 +283,11 @@ section.resizeWithoutConstraints(
   PAD * 2 + 56 + rows * (CELL + 64),
 );
 
-// ---- stack every lmcap section of the page: kit categories, then icons, then the other patterns
-const tagged = page.children
-  .filter((c) => c.type === 'SECTION')
-  .map((c) => {
-    const k = c.getSharedPluginData(TAG, 'kitSection');
-    const rank = k
-      ? CATEGORIES.indexOf(k)
-      : c.getSharedPluginData(TAG, 'icons')
-        ? 20
-        : c.getSharedPluginData(TAG, 'components')
-          ? 30
-          : c.getSharedPluginData(TAG, 'foundations')
-            ? -1
-            : -99;
-    return { c, rank };
-  })
-  .filter((e) => e.rank > -99)
-  .sort((a, b) => a.rank - b.rank);
-let yy = 0;
-for (const e of tagged) {
-  e.c.x = 0;
-  e.c.y = yy;
-  yy += e.c.height + 200;
-}
+stackSections(page);
 return {
   sectionId: section.id,
   icons: items.length,
   created,
   named,
-  occurrences: chosen.reduce((n, g) => n + g.nodes.length, 0),
+  occurrences: items.reduce((n, i) => n + i.uses, 0),
 };

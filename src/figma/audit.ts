@@ -117,6 +117,10 @@ const FilePart = z.object({
     names: Count,
     contrast: Count,
     variants: Count,
+    alike: Count,
+    properties: Count,
+    copies: Count,
+    sizing: Count,
     duplicates: Count,
     tokens: Tokens,
   }),
@@ -143,8 +147,11 @@ export interface Check {
   id: string;
   /** What is counted, in words a designer knows. */
   what: string;
-  /** `broken`: something is missing or does not work. `quality`: it is there but not yet as good as it should be. */
-  level: 'broken' | 'quality';
+  /**
+   * `broken`: something is missing or does not work. `quality`: it is there but not yet as good as it should be.
+   * `site`: the website itself has this problem. The file shows it as it is, so it does not count against the file.
+   */
+  level: 'broken' | 'quality' | 'site';
   found: number;
   /** `max`: found must not be above limit. `min`: found must not be below it. */
   rule: 'max' | 'min';
@@ -310,14 +317,37 @@ export function verdictOf(
       c.variants,
       at('variants'),
     );
-    none('quality', 'components.contrast', 'component texts with low contrast', c.contrast, at('contrast'));
-    if (d.kit)
+    none('site', 'components.contrast', 'component texts with low contrast', c.contrast, at('contrast'));
+    if (d.kit) {
       none(
         'quality',
+        'components.alike',
+        'component sets with two variants that look the same',
+        c.alike,
+        at('alike'),
+      );
+      none(
+        'quality',
+        'components.properties',
+        'component sets with other properties than Size, Variant and State',
+        c.properties,
+        at('properties'),
+      );
+      none(
+        'quality',
+        'components.copies',
+        'copies inside components that should be instances',
+        c.copies,
+        at('copies'),
+      );
+      none('quality', 'components.sizing', 'components with the wrong resizing', c.sizing, at('sizing'));
+      none(
+        'site',
         'components.a11y',
         'other accessibility problems in components',
         a11yFindings(store, runId, config),
       );
+    }
     if (d.tokens) {
       share(
         'components.colors',
@@ -348,18 +378,22 @@ export function verdictOf(
         at('components.radius'),
       );
     }
-    share(
-      'screens.instances',
-      'of controls on screens connected to a component',
-      pairOf((p) => p.instances),
-      80,
-      [],
-    );
+    if (d.swap)
+      share(
+        'screens.instances',
+        'of controls on screens connected to a component',
+        pairOf((p) => p.instances),
+        80,
+        [],
+      );
   }
-  const passed = checks.filter((x) => x.ok).length;
+  // The website's own problems are told, not counted.
+  const own = checks.filter((x) => x.level !== 'site');
+  const passed = own.filter((x) => x.ok).length;
   // What is broken comes first.
-  checks.sort((a, b) => Number(a.level === 'quality') - Number(b.level === 'quality'));
-  return { ok: passed === checks.length, passed, of: checks.length, checks };
+  const order = ['broken', 'quality', 'site'];
+  checks.sort((a, b) => order.indexOf(a.level) - order.indexOf(b.level));
+  return { ok: passed === own.length, passed, of: own.length, checks };
 }
 
 const failedJobs = (store: Store, runId: string) =>

@@ -43,6 +43,9 @@ export interface SurfaceChoice {
 
 /**
  * The surface a component is shown on in the kit.
+ * - The surface is the one the component sits on: light on a light page, dark on a dark one. When its text cannot be seen
+ *   there (a bar over a picture that was not measured), the other surface is taken.
+ * Without a measured backdrop:
  * - A component with its own opaque background keeps it; its text is judged against that background. It is shown
  *   on the light surface unless its fill is so close to the light colour that its edge would vanish there.
  * - A component without a background shows its text straight on the surface: the surface with more contrast wins.
@@ -52,6 +55,13 @@ export function pickSurface(v: SurfaceInput, palette: Palette): SurfaceChoice {
   const texts = v.textColors && v.textColors.length ? v.textColors : [];
   const worst = (against: string) =>
     texts.length ? Math.min(...texts.map((t) => contrastRatio(t, against))) : 21;
+  if (v.backdrop && v.backdrop !== 'image') {
+    const own = luminance(v.backdrop) > 0.3 ? 'Light' : 'Dark';
+    const on = (s: 'Light' | 'Dark') => worst(v.bg ?? palette[s === 'Light' ? 'light' : 'dark']);
+    const other = own === 'Light' ? 'Dark' : 'Light';
+    const surface = !v.bg && on(own) < 1.5 && on(other) > on(own) ? other : own;
+    return { surface, ratio: on(surface), readable: on(surface) >= READABLE };
+  }
   if (v.bg) {
     // Light is the default surface; only a component that would vanish on it (a near-white fill) moves to the dark one.
     const surface = contrastRatio(v.bg, palette.light) >= 1.5 ? 'Light' : 'Dark';

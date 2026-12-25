@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { renderScript } from '../../src/figma/organizer.js';
+import { layout, layoutRoot, type Measure } from './figma-layout.js';
 
 /**
  * Real Figma throws when a script reads a property the node does not have ("no such property 'x' on FRAME node").
@@ -12,9 +13,33 @@ const API_NAMES = new Set<string>(
   JSON.parse(readFileSync(new URL('./figma-api-names.json', import.meta.url), 'utf8')) as string[],
 );
 const PASS = new Set(['then', 'toJSON', 'asymmetricMatch', '$$typeof', 'nodeType', 'tagName', 'inspect']);
+/** Set by `mockFigma({ measure })`: sizes and places are then worked out like Figma's Auto Layout does. */
+let measure: Measure | null = null;
+let busy = false;
+let version = 0;
+const done = new WeakMap<object, number>();
+const PLACED = new Set<string | symbol>(['x', 'y', 'width', 'height', 'absoluteBoundingBox']);
+function settle(n: N) {
+  if (!measure || busy) return;
+  busy = true;
+  try {
+    const root = layoutRoot(n);
+    if (done.get(root) !== version) {
+      layout(root, measure);
+      done.set(root, version);
+    }
+  } finally {
+    busy = false;
+  }
+}
 function strict<T extends object>(target: T, label: (t: T) => string): T {
   return new Proxy(target, {
+    set(t, prop, value, receiver) {
+      if (!busy) version++;
+      return Reflect.set(t, prop, value, receiver);
+    },
     get(t, prop, receiver) {
+      if (measure && !busy && PLACED.has(prop) && t instanceof N) settle(receiver as N);
       if (typeof prop === 'symbol' || prop in t || API_NAMES.has(prop) || PASS.has(prop))
         return Reflect.get(t, prop, receiver);
       throw new Error(`no such property '${prop}' on ${label(t)}`);
@@ -69,13 +94,74 @@ export class N {
     }
     return { x, y, width: this.width, height: this.height };
   }
-  addComponentProperty(name: string, type: string, value: string) {
+  addComponentProperty(name: string, type: string, value: string | boolean) {
+    if (this.type === 'COMPONENT' && this.parent?.type === 'COMPONENT_SET')
+      throw new Error('Can only add component properties to a component set or a component outside one');
     const key = `${name}#${Object.keys((this.componentPropertyDefinitions as object) ?? {}).length}:0`;
     this.componentPropertyDefinitions = {
       ...((this.componentPropertyDefinitions as object) ?? {}),
       [key]: { type, defaultValue: value },
     };
     return key;
+  }
+  editComponentProperty(key: string, change: { defaultValue: string | boolean }) {
+    Object.assign((this.componentPropertyDefinitions as Record<string, object>)[key]!, change);
+    return key;
+  }
+  /** The component's properties with the values of this instance. */
+  get componentProperties(): Record<string, { type: string; value: unknown }> {
+    if (this.type !== 'INSTANCE') throw new Error('componentProperties is only on instances');
+    const main = this.mainComponent as N;
+    const owner = main.parent?.type === 'COMPONENT_SET' ? main.parent : main;
+    const defs = (owner.componentPropertyDefinitions ?? {}) as Record<
+      string,
+      { type: string; defaultValue: unknown }
+    >;
+    return Object.fromEntries(
+      Object.entries(defs).map(([k, d]) => [
+        k,
+        { type: d.type, value: this.propertyValues.has(k) ? this.propertyValues.get(k) : d.defaultValue },
+      ]),
+    );
+  }
+  private propertyValues = new Map<string, unknown>();
+  async getInstancesAsync(): Promise<N[]> {
+    let top: N = this;
+    while (top.parent) top = top.parent;
+    return top.findAll((n) => n.type === 'INSTANCE' && n.mainComponent === this);
+  }
+  swapComponent(main: N) {
+    const fresh = main.createInstance();
+    this.children = fresh.children;
+    for (const c of this.children) c.parent = this;
+    this.mainComponent = main;
+  }
+  private sizing: Record<string, string> = {};
+  private setSizing(axis: string, v: string) {
+    const auto = (n: N | null) => !!n?.layoutMode && n.layoutMode !== 'NONE';
+    if (v === 'FILL' && !auto(this.parent)) throw new Error('FILL needs an auto-layout parent');
+    if (v === 'HUG' && !auto(this) && this.type !== 'TEXT')
+      throw new Error('HUG can only be set on auto-layout frames and text');
+    this.sizing[axis] = v;
+  }
+  /** What Figma does with a frame that just got Auto Layout: it hugs what is in it. */
+  private hugs(axis: 'x' | 'y') {
+    if (this.type === 'TEXT') return this.textAutoResize === 'WIDTH_AND_HEIGHT' ? 'HUG' : 'FIXED';
+    if (!this.layoutMode || this.layoutMode === 'NONE') return 'FIXED';
+    const primary = (this.layoutMode === 'HORIZONTAL') === (axis === 'x');
+    return (primary ? this.primaryAxisSizingMode : this.counterAxisSizingMode) === 'FIXED' ? 'FIXED' : 'HUG';
+  }
+  get layoutSizingHorizontal(): string {
+    return this.sizing.x ?? this.hugs('x');
+  }
+  set layoutSizingHorizontal(v: string) {
+    this.setSizing('x', v);
+  }
+  get layoutSizingVertical(): string {
+    return this.sizing.y ?? this.hugs('y');
+  }
+  set layoutSizingVertical(v: string) {
+    this.setSizing('y', v);
   }
   boundVariables: Record<string, { type: 'VARIABLE_ALIAS'; id: string }> = {};
   textStyleId = '';
@@ -140,6 +226,7 @@ export class N {
   resizeWithoutConstraints(w: number, h: number) {
     this.width = w;
     this.height = h;
+    this.sizing = { x: 'FIXED', y: 'FIXED' };
   }
   /** Like Figma: resizing pins an auto-layout frame (and a text node) to a fixed size. */
   resize(w: number, h: number) {
@@ -149,6 +236,7 @@ export class N {
       this.primaryAxisSizingMode = 'FIXED';
       this.counterAxisSizingMode = 'FIXED';
     }
+    this.sizing = { x: 'FIXED', y: 'FIXED' };
     if (this.type === 'TEXT') this.textAutoResize = 'NONE';
   }
   rescale(k: number) {
@@ -174,9 +262,10 @@ export class N {
   copyTree(type = this.type): N {
     const c = new N(type, this.width, this.height);
     for (const k of Object.keys(this)) {
-      if (['id', 'parent', 'children', 'removed', 'data', 'type'].includes(k)) continue;
+      if (['id', 'parent', 'children', 'removed', 'data', 'type', 'mainComponent'].includes(k)) continue;
       c[k] = structuredClone(this[k]);
     }
+    if (this.type === 'INSTANCE') c.mainComponent = this.mainComponent;
     c.data = new Map(this.data);
     for (const ch of this.children) {
       const cc = ch.copyTree();
@@ -208,14 +297,35 @@ export class N {
     this.effects = structuredClone(st.effects);
     this.effectStyleId = id;
   }
-  setProperties(props: Record<string, string>) {
-    for (const [key, value] of Object.entries(props))
-      for (const t of this.findAll(
-        (n) => (n.componentPropertyReferences as { characters?: string } | undefined)?.characters === key,
-      ))
-        t.characters = value;
+  setProperties(props: Record<string, string | boolean>) {
+    const defs = this.componentProperties;
+    for (const [key, value] of Object.entries(props)) {
+      if (!defs[key]) throw new Error(`Could not find a component property with name: ${key}`);
+      this.propertyValues.set(key, value);
+      for (const n of this.findAll()) {
+        const refs = (n.componentPropertyReferences ?? {}) as Record<string, string>;
+        // Only layers of this component: a nested instance has properties of its own.
+        let owner = n.parent;
+        while (owner && owner.type !== 'INSTANCE') owner = owner.parent;
+        if (owner !== this) continue;
+        if (refs.characters === key) n.characters = value as string;
+        if (refs.visible === key) n.visible = value;
+        if (refs.mainComponent === key) {
+          let top: N = n;
+          while (top.parent) top = top.parent;
+          const main = (top.findAll((x) => x.id === value)[0] ?? this.findMain(value as string)) as N | null;
+          if (main) n.swapComponent(main);
+        }
+      }
+    }
+  }
+  private findMain(id: string): N | null {
+    let top = this.mainComponent as N;
+    while (top.parent) top = top.parent;
+    return top.findOne((x) => x.id === id);
   }
   createInstance(): N {
+    if (this.type !== 'COMPONENT') throw new Error('createInstance is only on components');
     const i = this.copyTree('INSTANCE');
     i.mainComponent = this;
     delete i.description;
@@ -251,8 +361,14 @@ const DEFAULT_FONTS = ['Regular', 'Medium', 'Semi Bold', 'Bold'].map((style) => 
 }));
 
 export function mockFigma(
-  opts: { devStatus?: boolean; annotations?: boolean; fonts?: Array<{ family: string; style: string }> } = {},
+  opts: {
+    devStatus?: boolean;
+    annotations?: boolean;
+    fonts?: Array<{ family: string; style: string }>;
+    measure?: Measure;
+  } = {},
 ) {
+  measure = opts.measure ?? null;
   const fonts = (opts.fonts ?? DEFAULT_FONTS.map((f) => f.fontName)).map((f) => `${f.family}|${f.style}`);
   const collections: Array<Record<string, unknown>> = [];
   const variables = new Map<string, Record<string, unknown>>();
@@ -282,7 +398,12 @@ export function mockFigma(
         });
       return s;
     },
-    createFrame: () => new N('FRAME'),
+    createFrame: () => new N('FRAME', 100, 100),
+    createComponent: () => {
+      const c = new N('COMPONENT', 100, 100);
+      root.children[0]?.appendChild(c); // Figma puts it on the current page
+      return c;
+    },
     group: (nodes: N[], parent: N) => {
       const g = new N('GROUP');
       parent.appendChild(g);
@@ -440,36 +561,6 @@ export const runScript = async (figma: MockFigma, file: string, data: unknown, t
     figma,
     Uint8Array,
   })) as any;
-
-/** Stand-ins for the documentation pieces on the "for claude" page, reachable by their real ids. */
-export function installPieces(figma: MockFigma, ids: Record<string, string>) {
-  const layers: Record<string, string[]> = {
-    'category header': ['Title', 'Count', 'Description'],
-    'group divider': ['Title'],
-    'component block title': ['Title', 'Description'],
-    'row label': ['Label'],
-    'column label': ['Label'],
-    'surface light': [],
-    'surface dark': [],
-  };
-  const byId = new Map<string, N>();
-  for (const [name, names] of Object.entries(layers)) {
-    const f = figma.createFrame();
-    f.name = name;
-    f.resize(name.startsWith('surface') ? 880 : 400, 40);
-    for (const n of names) {
-      const t = figma.createText();
-      t.name = n;
-      t.fontName = { family: 'Inter', style: 'Regular' };
-      t.characters = n;
-      f.appendChild(t);
-    }
-    f.setSharedPluginData('lmcap', 'tpl', ids[name]!);
-    byId.set(ids[name]!, f); // loose on purpose: a page for them would change page counts
-  }
-  const was = figma.getNodeByIdAsync;
-  figma.getNodeByIdAsync = async (id: string) => byId.get(id) ?? was(id);
-}
 
 /** The two cover templates, found by the IDs the run is given. Loose on purpose, like installPieces. */
 export function installCoverTemplates(
