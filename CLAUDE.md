@@ -4,6 +4,10 @@ Automates capturing an authorized website into a Figma Design file as editable l
 
 Design decisions are recorded in `docs/DECISIONS.md`, in the same change that makes them.
 
+**This is a product that strangers install, not a project for one site.** Fix causes in the base code so every user's next run
+is better. Never add rules, names or values for one website, never repair a user's Figma file by hand, and never commit a
+user's links, file keys, site names or run logs. The work plan is `docs/PLAN.md`.
+
 ## Commands
 
 - `pnpm check`: format check, typecheck, tests, build. Run before saying work is done.

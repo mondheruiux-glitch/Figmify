@@ -164,4 +164,5 @@ Patterns         other UI that repeats across screens, built once (`design.compo
 - [Troubleshooting](docs/TROUBLESHOOTING.md)
 - [Known limitations](docs/LIMITATIONS.md)
 - [Benchmarks](docs/BENCHMARKS.md)
+- [Plan](docs/PLAN.md)
 - [Decisions](docs/DECISIONS.md)
