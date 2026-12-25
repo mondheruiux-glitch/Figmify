@@ -2,9 +2,10 @@ import { z } from 'zod';
 import { jobLabel } from '../cli/run-context.js';
 import { recordStep } from '../cli/commands/organize.js';
 import { AppError } from '../errors.js';
+import { engineOf } from '../figma/organizer.js';
 import { DEFAULT_INSTALL } from '../figma/template-data.js';
 import { InspectResultSchema, verdict } from '../figma/verify.js';
-import type { Relay } from './scripts.js';
+import { TEMPLATE_FILE, type Relay } from './scripts.js';
 
 const Id = z.string().regex(/^\d+:\d+$/);
 const Count = z.number().int().min(0);
@@ -85,9 +86,15 @@ const arrange = ({ store, run }: Relay, raw: unknown) => {
 };
 
 const template = ({ store, run }: Relay, step: string, raw: unknown) => {
+  const missing = (raw as { lmcapMissingCode?: unknown } | null)?.lmcapMissingCode;
+  if (typeof missing === 'string') {
+    store.event(run.id, 'organize.code', { hash: missing.slice(0, 20), present: false });
+    throw new AppError('LMC-ORG-005', `nothing ran for ${step.slice(0, 30)}`);
+  }
   const r = read(Template, raw, 'template');
   if (r.state === 'corrupt')
     throw new AppError('LMC-ORG-006', 'the template arrived damaged; nothing was built');
+  store.event(run.id, 'organize.code', { hash: engineOf(TEMPLATE_FILE)!.hash, present: true });
   store.event(run.id, 'template.state', { step, ...r });
   return { state: r.state };
 };

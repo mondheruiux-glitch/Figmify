@@ -4,7 +4,7 @@ import { loadBlueprint } from '../../structure/blueprint.js';
 import { buildCoverage } from '../../structure/coverage.js';
 import type { RunConfig } from '../../config/schema.js';
 import type { RunRow, Store } from '../../store/db.js';
-import { unfinishedSteps } from '../../relay/driver.js';
+import { openSteps, unfinishedSteps } from '../../relay/driver.js';
 import { emit } from '../output.js';
 import { jobLabel, openRun } from '../run-context.js';
 
@@ -72,6 +72,13 @@ export function buildReport(store: Store, run: RunRow, config: RunConfig) {
         ((jobsOf(x)?.placeholders ?? 0) > 0 || (jobsOf(x)?.hiddenContent ?? 0) > 0),
     ))
       gaps.push({ label: label(j).slice(0, 60), reason: 'some content captured as placeholder or hidden' });
+    const open = openSteps({ store, run, config });
+    if (open)
+      gaps.unshift({
+        label: `organizing stopped with ${open.left} steps left`,
+        reason: open.stillEmpty.length ? `still empty: ${open.stillEmpty.join(', ')}` : 'not finished',
+        fix: 'run lmcap organize-next and go on until finished:true',
+      });
     for (const f of unfinishedSteps({ store, run, config }))
       gaps.push({
         label: `organize step ${f.step}`.slice(0, 60),

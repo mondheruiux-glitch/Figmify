@@ -185,6 +185,9 @@ describe('organizing through the hook', () => {
     const r = relay(x);
     const one = await useFigma(x.figma, x.run.fileKey, callsOf(advance(r))[0]!);
     const next = advance(r);
+    expect(next).toMatchObject({ stillEmpty: ['Site map', 'Flows', 'Cover', 'Read me'] });
+    const { gaps } = buildReport(r.store, r.run, r.config);
+    expect(gaps[0]).toMatchObject({ reason: 'still empty: Site map, Flows, Cover, Read me' });
     expect(callsOf(next)).toEqual(one.out.calls);
     expect(callsOf(next)[0]).not.toContain(':structure#');
   });

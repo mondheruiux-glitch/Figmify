@@ -216,7 +216,7 @@ const dataHash = (data: unknown, code: string) =>
   createHash('sha1').update(code).update(JSON.stringify(data)).digest('hex').slice(0, 16);
 
 /** True when this run's file is known to hold the engine `hash` (the last word about it says present). */
-function fileHasCode(store: Store, runId: string, hash: string): boolean {
+export function fileHasCode(store: Store, runId: string, hash: string): boolean {
   const last = store
     .listEvents(runId, 'organize.code')
     .filter((e) => (e.data as { hash: string }).hash === hash)

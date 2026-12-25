@@ -6,6 +6,11 @@ Read this only when SKILL.md sends you here. `lmcap …` means the launcher call
 lmcap hooks are off, so this run is slower. Turning hooks on for the lmcap plugin and restarting Claude Code makes it fast."
 Then go on like this. Nothing is recorded by itself now.
 
+**Go on until `finished:true`.** It takes many short calls; that is normal and expected. Copying mistakes cannot do harm: every
+piece carries a checksum, a damaged one is only asked for again, and nothing runs before all are intact. Template, kit and
+cover steps are not decoration: without them the pages in `stillEmpty` stay blank and the file is not what the user asked
+for. Stop only for a Figma limit or when the user says so.
+
 ## Scripts
 
 Add `--no-hooks` to the first command: `lmcap figma-call setup --run R --no-hooks` (or `organize-next`). lmcap then gives

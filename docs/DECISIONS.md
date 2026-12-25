@@ -27,3 +27,5 @@ Record changes to how lmcap works here: date, what was decided, and why.
   `figma-answer` records any step. `figma-script` only prints.
 - `test/e2e/run.mjs` runs the skill with a real Claude Code session and a stand-in Figma server. It is not in `pnpm check`
   because it needs a signed-in `claude` and uses quota.
+- Every `organize-next` answer names the pages that are `stillEmpty`, and `lmcap report` lists an unfinished pass first. In a
+  test without hooks Claude stopped 12 steps early because it took the cover for decoration.

@@ -160,8 +160,19 @@ function blockedBy(step: string, plan: string[], st: Map<string, Status>): strin
   return any.length && any.every(bad) ? any[0]! : null;
 }
 
+/** The pages each step fills. Claude sees which are still empty, so no step looks optional. */
+const FILLS: Record<string, string[]> = {
+  tokens: ['Design tokens'],
+  kit: ['Components'],
+  components: ['Components'],
+  sitemap: ['Site map'],
+  flows: ['Flows'],
+  cover: ['Cover', 'Read me'],
+};
+const emptyPages = (steps: string[]) => [...new Set(steps.flatMap((s) => FILLS[s] ?? []))];
+
 export type Next =
-  | ({ left: number } & (
+  | ({ left: number; stillEmpty: string[] } & (
       { steps: string[]; calls: string[] } | { step: string; pieces: number; print: string }
     ))
   | {
@@ -231,12 +242,17 @@ export function advance(r: Relay): Next {
 
   if (!batch.length) return finish(r, p, plan, st);
   store.event(run.id, 'relay.batch', { steps: batch.map((b) => b.step) });
-  const left = plan.filter((s) => !st.has(s)).length;
+  const open = plan.filter((s) => !st.has(s));
+  const rest = { left: open.length, stillEmpty: emptyPages(open) };
   const sends = batch.map((b) => send(r, b.step, b.code));
   const first = sends[0]!;
   return 'print' in first
-    ? { ...first, left }
-    : { steps: batch.map((b) => b.step), calls: sends.flatMap((s) => ('calls' in s ? s.calls : [])), left };
+    ? { ...first, ...rest }
+    : {
+        steps: batch.map((b) => b.step),
+        calls: sends.flatMap((s) => ('calls' in s ? s.calls : [])),
+        ...rest,
+      };
 }
 
 function finish(r: Relay, p: Pass, plan: string[], st: Map<string, Status>): Next {
@@ -255,6 +271,15 @@ function finish(r: Relay, p: Pass, plan: string[], st: Map<string, Status>): Nex
     failed: withCode(list('failed')),
     skipped: withCode(list('skipped')),
   };
+}
+
+/** Steps still to run in a pass that stopped halfway, and the pages that are empty because of it. */
+export function openSteps(r: Relay): { left: number; stillEmpty: string[] } | null {
+  const p = currentPass(r);
+  if (!p || isOver(p)) return null;
+  const st = statuses(p);
+  const open = planOf(r, p).filter((s) => !st.has(s));
+  return { left: open.length, stillEmpty: emptyPages(open) };
 }
 
 /** Steps of the last pass that did not finish, for the report. */

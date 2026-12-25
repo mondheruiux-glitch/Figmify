@@ -1,10 +1,10 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { organizeScript, type StepOptions } from '../cli/commands/organize.js';
+import { fileHasCode, organizeScript, type StepOptions } from '../cli/commands/organize.js';
 import type { RunConfig } from '../config/schema.js';
 import { AppError } from '../errors.js';
 import { kitAuditData } from '../figma/design-data.js';
-import { arrangeData, renderScript, setupData } from '../figma/organizer.js';
+import { arrangeData, engineOf, renderScript, renderStep, setupData } from '../figma/organizer.js';
 import { MAX_CODE, scriptPart, splitCount } from '../figma/split.js';
 import { templateData, type TreeName } from '../figma/template-data.js';
 import { paths } from '../paths.js';
@@ -18,6 +18,7 @@ export interface Relay {
   config: RunConfig;
 }
 
+export const TEMPLATE_FILE = 'figma/template-install.js';
 /** Frames one inspect script checks: more would make the call slow. */
 export const INSPECT_FRAMES = 50;
 
@@ -43,10 +44,12 @@ export function scriptOf({ store, run, config }: Relay, step: string, opts: Step
     case 'template':
       if (arg !== 'check' && arg !== 'tag' && arg !== 'install')
         throw new AppError('LMC-RUN-002', 'template needs check, tag or install');
-      return renderScript(
-        'figma/template-install.js',
+      // Check, tag and install share one engine: the file keeps it, so it is sent once.
+      return renderStep(
+        TEMPLATE_FILE,
         templateData(arg, piece ? [piece as TreeName] : undefined),
-      );
+        !opts.withCode && fileHasCode(store, run.id, engineOf(TEMPLATE_FILE)!.hash),
+      ).code;
     case 'kit-audit':
       return renderScript('figma/kit-audit.js', kitAuditData(store, run.id, config));
     default:

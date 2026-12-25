@@ -94,9 +94,10 @@ After §5, with the run arranged. Do it yourself, never in a subagent.
 
 1. `lmcap blueprint --run R` → `kind`, `areas`, `flows`. Change it only for the user's words or a clear mistake:
    `reference/design.md`.
-2. `lmcap organize-next --run R` → `{steps, calls, left}`. Send the `calls`. The last answer of each batch holds the next
+2. `lmcap organize-next --run R` → `{steps, calls, left, stillEmpty}`. Send the `calls`. The last answer of each batch holds the next
    `calls`: keep sending until an answer says `finished:true`. No answer gave `calls`? Run `organize-next` again; it is always
-   safe and never repeats a recorded step.
+   safe and never repeats a recorded step. Every step is part of what the user asked for: until `finished:true` the pages in
+   `stillEmpty` are blank. Stop earlier only for a Figma limit or when the user says so.
 3. `finished` lists `failed` and `skipped` steps with codes: tell the user each one (`reference/problems.md`). Never build a
    missing part by hand.
 4. Report the `kit-audit` result (`problems`, `notes`) and the kit's counts. Token, kit or name changes the user asks for:
