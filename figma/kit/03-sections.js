@@ -61,14 +61,16 @@ for (const s of sections.values()) {
 
 // ---- variable-bound colours
 const variables = new Map();
-async function variableFor(h) {
-  if (!DATA.colorVars[h]) return null;
-  if (!variables.has(h)) variables.set(h, await figma.variables.getVariableByIdAsync(DATA.colorVars[h]));
-  return variables.get(h);
+/** The role of a colour for this use ("text", "fill", "stroke"), otherwise the plain colour. */
+async function variableFor(h, use) {
+  const id = DATA.colorVars[`${use}|${h}`] || DATA.colorVars[h];
+  if (!id) return null;
+  if (!variables.has(id)) variables.set(id, await figma.variables.getVariableByIdAsync(id));
+  return variables.get(id);
 }
-async function paintFor(h) {
+async function paintFor(h, use) {
   let p = { type: 'SOLID', color: rgb(h), opacity: 1 };
-  const v = await variableFor(h);
+  const v = await variableFor(h, use);
   if (v) {
     p = figma.variables.setBoundVariableForPaint(p, 'color', v);
     p = { ...p, opacity: 1 }; // binding resets opacity; keep it explicit

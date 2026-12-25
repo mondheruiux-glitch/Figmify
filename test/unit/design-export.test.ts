@@ -9,6 +9,7 @@ const set = TokenSetSchema.parse({
     { name: 'text/primary', hex: '#ffffff', n: 9 },
     { name: 'text', hex: '#000000', n: 2 }, // a token and a group with the same name
   ],
+  semantic: [{ name: 'action/primary/default', ref: 'color/brand', use: 'fill', n: 3 }],
   text: [
     {
       name: 'heading/h1',
@@ -40,6 +41,7 @@ describe('design export', () => {
           $root: { $type: 'color', $value: '#000000' },
         },
       },
+      semantic: { action: { primary: { default: { $type: 'color', $value: '{color.brand}' } } } },
       typography: {
         heading: {
           h1: {
@@ -80,6 +82,7 @@ describe('design export', () => {
     const css = toCss(set);
     expect(css).toContain('--color-brand: #00c685;');
     expect(css).toContain('--color-text-primary: #ffffff;');
+    expect(css).toContain('--color-action-primary-default: var(--color-brand);');
     expect(css).toContain('--space-8: 8px;');
     expect(css).toContain('--radius-full: 9999px;');
     expect(css).toContain('--shadow-sm: 0px 4px 12px 0px rgba(0, 0, 0, 0.1);');
@@ -87,6 +90,15 @@ describe('design export', () => {
     expect(css).toContain('--text-heading-h1-line-height: 56px;');
     expect(css).not.toContain('--text-body-md-line-height');
     expect(css.startsWith(':root {')).toBe(true);
+  });
+  it('writes a shadow of two layers as one token', () => {
+    const [s] = set.shadows;
+    const two = {
+      ...set,
+      shadows: [{ ...s!, more: [{ x: 0, y: 1, blur: 2, spread: 0, hex: '#000000', alpha: 0.2 }] }],
+    };
+    expect(toCss(two)).toContain('rgba(0, 0, 0, 0.1), 0px 1px 2px 0px rgba(0, 0, 0, 0.2);');
+    expect((toDtcg(two).shadow as { sm: { $value: unknown[] } }).sm.$value).toHaveLength(2);
   });
   it('maps font styles to weights and names', () => {
     expect(['Regular', 'Medium', 'Semi Bold', 'Bold', 'Extra Bold', 'Light', 'Black'].map(weightOf)).toEqual([

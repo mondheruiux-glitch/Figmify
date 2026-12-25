@@ -61,6 +61,7 @@ const RESULTS = {
   profile: ProfileSchema,
   tokens: z.object({
     collectionId: z.string().max(80),
+    semanticId: z.string().max(80).optional(),
     variables: z.record(z.string(), z.string().max(80)),
     textStyles: z.record(z.string(), z.string().max(80)),
     effectStyles: z.record(z.string(), z.string().max(80)),
@@ -264,7 +265,7 @@ export function stepData(
   const { caps, categories } = lastCaps(store, runId);
   const [kind, areaId = ''] = step.split(':');
   if (kind === 'profile') return { file: 'figma/profile.js', data: profileData(store, runId, bp, areaId) };
-  if (kind === 'tokens') return { file: 'figma/tokens.js', data: tokensData(store, runId, config) };
+  if (kind === 'tokens') return { file: 'figma/tokens.js', data: tokensData(store, runId, config, bp) };
   if (kind === 'bind') return { file: 'figma/bind.js', data: bindData(store, runId, config, bp, areaId) };
   if (kind === 'components')
     return { file: 'figma/components.js', data: componentsData(store, runId, config, bp) };
@@ -342,6 +343,7 @@ export function recordStep(store: Store, runId: string, step: string, raw: unkno
         variables: Object.keys(t.variables).length,
         textStyles: Object.keys(t.textStyles).length,
         effectStyles: Object.keys(t.effectStyles).length,
+        // Fonts Figma does not have: their styles use a substitute and no layer is linked to them.
         ...(t.skippedFonts.length ? { skippedFonts: t.skippedFonts.length } : {}),
       };
     }

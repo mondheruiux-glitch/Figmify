@@ -22,9 +22,12 @@
 - Organize: pages that share one `<title>` are named from their URL path instead, so screens and flows stay distinguishable.
 - Organize: when no flow recipe fits (small sites), the Flows page shows short "visit" flows built from the header navigation and real links; with no links at all it explains why it is empty.
 - Organize: "What is this screen" comes from the page role (URL patterns) plus the page's own headings and counts. It describes what is there; it does not judge intent.
-- Design tokens: text styles are only created for fonts installed in Figma; texts in other fonts are not styled (listed as `skippedFonts`).
+- Design tokens: a font Figma does not have gets a text style with a substitute (listed as `skippedFonts`). Captured texts in that font are not linked, because another font would change the screen.
 - Design tokens: gradients, images and blur effects are not tokenised; there is one mode (a capture shows one theme).
-- Design tokens: values are matched exactly. A layer 0.5 px off a spacing token stays unlinked and is counted in the coverage.
+- Design tokens: a layer more than 0.05 px off a spacing or radius token stays unlinked and is counted on the Design tokens page.
+- Design tokens: roles such as `text/secondary` are read from how often and where a colour is used. A colour without a clear role is linked to its primitive. Danger, success, warning and info come only from the site's own variable names.
+- Design tokens: which part of the page a colour covers is estimated from layer sizes, so a site with a full-page picture can get another colour as `surface/default`. Rename it with `lmcap tokens --set`.
+- Design tokens: running 0.4.0 on a file made earlier keeps the old collection for the primitives and adds the roles. Layers already linked to an old variable stay linked to it.
 - Design tokens: variables lmcap made earlier that a new token set no longer contains are left in place (listed as `stale`), because layers may still be bound to them.
 - Design tokens: publishing the collection as a library is done in Figma (Assets → Publish); the plugin API cannot do it.
 - Components: found by layer structure (text and pictures ignored, at least `design.minRepeats` copies). Look-alikes that mean different things can end up in one component; rename or split them in Figma.

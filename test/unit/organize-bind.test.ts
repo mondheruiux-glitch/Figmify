@@ -24,6 +24,7 @@ async function setup() {
     runId: 'r',
     areaKey: 'area:a1',
     frameIds: [built.frame.id],
+    near: 0.05,
     colors: [
       { hex: '#ffffff', id: white.id },
       { hex: '#00c685', id: brand.id },
@@ -33,7 +34,17 @@ async function setup() {
       { v: 24, id: pad.id },
     ],
     radius: [{ v: 9999, id: full.id }],
-    text: [{ family: 'Inter', style: 'Regular', size: 14, lh: 20, ls: 0, id: style.id }],
+    text: [
+      {
+        family: 'Inter',
+        style: 'Regular',
+        size: 14,
+        lh: 20,
+        ls: 0,
+        font: { family: 'Inter', style: 'Regular' },
+        id: style.id,
+      },
+    ],
     shadows: [{ key: '0,4,12,0,#000000,0.1', id: shadow.id }],
   };
   return { figma, built, data, ids: { white: white.id, brand: brand.id } };
@@ -78,6 +89,30 @@ describe('figma/bind.js', () => {
     expect(built.box.boundVariables.itemSpacing).toBeUndefined();
     expect(built.text.fontSize).toBe(14);
   });
+  it('links the role that fits the use, and rounding noise to its step', async () => {
+    const { figma, built, data, ids } = await setup();
+    built.box.itemSpacing = 7.98;
+    const text = ids.brand; // any other variable: here it stands for a text role
+    await runScript(figma, 'figma/bind.js', {
+      ...data,
+      colors: [{ hex: '#ffffff', use: 'text', id: text }, ...data.colors],
+    });
+    const idOf = (n: N) =>
+      (n.fills[0] as { boundVariables: { color: { id: string } } }).boundVariables.color.id;
+    expect(idOf(built.text)).toBe(text);
+    expect(idOf(built.box)).toBe(ids.white);
+    expect(built.box.boundVariables.itemSpacing).toBeDefined();
+  });
+  it('gives a text in another spelling of the font the real one', async () => {
+    const { figma, built, data } = await setup();
+    built.text.fontName = { family: '__Inter_a1b2c3', style: 'Normal' };
+    const out = await runScript(figma, 'figma/bind.js', {
+      ...data,
+      text: [...data.text, { ...data.text[0]!, family: '__Inter_a1b2c3', style: 'Normal' }],
+    });
+    expect(out.text).toEqual([1, 1]);
+    expect(built.text.fontName).toEqual({ family: 'Inter', style: 'Regular' });
+  });
   it('skips a text whose font cannot be loaded', async () => {
     const figma = mockFigma({ fonts: [{ family: 'Inter', style: 'Regular' }] });
     const built = buildFrame(figma);
@@ -88,11 +123,17 @@ describe('figma/bind.js', () => {
       runId: 'r',
       areaKey: 'area:a1',
       frameIds: [built.frame.id],
+      near: 0.05,
       colors: [],
       space: [],
       radius: [],
       shadows: [],
-      text: [{ family: 'Instrument Serif', style: 'Regular', size: 14, lh: 20, ls: 0, id: style.id }],
+      text: [
+        {
+          ...{ family: 'Instrument Serif', style: 'Regular', size: 14, lh: 20, ls: 0, id: style.id },
+          font: { family: 'Instrument Serif', style: 'Regular' },
+        },
+      ],
     });
     expect(out.text).toEqual([0, 1]);
   });

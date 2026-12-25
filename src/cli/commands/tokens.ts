@@ -25,12 +25,20 @@ export function tokensSummary(set: TokenSet, source: string) {
   return {
     source,
     colors: set.colors.length,
+    semantic: set.semantic.length,
     text: set.text.length,
     space: set.space.length,
     radius: set.radius.length,
     shadows: set.shadows.length,
     skippedFonts: set.text.filter((t) => !t.installed).length,
-    firstColors: set.colors.slice(0, 8).map((c) => `${c.name} ${c.hex}`),
+    // Uses of a spacing or radius that fits no token: those layers keep their own value.
+    offScale: (set.raw?.space ?? 0) + (set.raw?.radius ?? 0),
+    firstColors: (set.semantic.length
+      ? set.semantic.map((s) => ({ name: s.name, hex: set.colors.find((c) => c.name === s.ref)!.hex }))
+      : set.colors
+    )
+      .slice(0, 8)
+      .map((c) => `${c.name} ${c.hex}`),
   };
 }
 

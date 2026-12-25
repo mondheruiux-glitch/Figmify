@@ -49,3 +49,19 @@ Record changes to how lmcap works here: date, what was decided, and why.
 - "Controls connected to a component" compares the number of instances with the number of controls found on the page. It does
   not match them one by one.
 - The Flows page is always written. Without flows it was left empty; now it says why.
+
+## 2026-12-25 · Design tokens in two layers (`src/design/palette.ts`, `typography.ts`, `tokens.ts`)
+
+- Primitives are named by hue and lightness, not by the site's CSS names: those are often generated or say nothing. The CSS
+  name goes into the description and the code syntax.
+- A role belongs to one colour and one use (text, fill, border, icon). White can be `surface/default` and `text/on-action`,
+  so changing the page background does not change button text. A colour without a role links to its primitive.
+- The page background is the fill that covers the most, not the one used most often. Status colours are never guessed.
+- A primitive that has a role for every use has no scope: Figma then offers only the role.
+- A layer is linked within 0.05 px, not the 0.5 px of the first plan. Browsers round to 1/64 px; a larger difference is a real
+  value, and linking it would move the layout. Such values are counted, not hidden.
+- Font names are compared without case, spaces and what web-font loaders add; weights by number. The style has the real font,
+  and linking a layer replaces the broken name. A substitute is never put on a captured layer.
+- A shadow of several layers is one elevation. Before, its layers became separate tokens and nothing was linked.
+- `md` is the most used size of a text group, so adding a page rarely renames the body style.
+- The saved token set stays version 1: a set without roles still works, so an edited one is not lost.

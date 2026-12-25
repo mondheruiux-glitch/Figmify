@@ -133,16 +133,22 @@ Every screen gets Dev Mode annotations and click-through prototype hotspots to t
 The captured layers are measured and turned into real Figma assets, then linked to them:
 
 ```
-Design tokens    colours, type, spacing, radii and shadows: one variable collection, text and effect styles, a sheet
+Design tokens    colours, type, spacing, radii, elevation: variables, text and effect styles, one Section per group
 UI kit           navigation, buttons, links, form fields, tabs, badges, cards, footer: sets with Type, Size and State variants
 Icons            every distinct vector icon as a component, named from the page when it gave a name
 Patterns         other UI that repeats across screens, built once (`design.components`)
 ```
 
-- Names come from the site's own CSS custom properties (`--color-brand` → `color/brand`), otherwise from roles
-  (`text/primary`, `brand/primary`, `body/md`, `radius/full`). Review or rename with `lmcap tokens --raw` / `--set`.
-- A layer is linked only when its value is exactly the token's, and paint opacity stays on the layer, so screens look the same.
-- Text styles need the font installed in Figma; others are listed as skipped.
+- Colours have two layers. _Primitives_ are every colour once (`color/blue/500`). _Semantic_ variables say what a colour is
+  for and point at a primitive (`text/primary`, `surface/subtle`, `action/primary/hover`, `border/default`). Roles come from
+  how the site uses the colour; its own CSS name (`--color-brand`) is in the description and in Dev Mode.
+- Each variable is offered only where it fits: text colours on text, spacing on gaps, radii on corners.
+- Text styles are sorted into Display, Heading, Title, Body, Label and Caption. Spacing follows the site's own step.
+  A fraction such as 8.94 is not a token unless the site declares it. Review or rename with `lmcap tokens --raw` / `--set`.
+- A layer is linked only when it has the token's value (0.05 px of browser rounding is allowed), and paint opacity stays on
+  the layer, so screens look the same.
+- Fonts are found under other spellings too (`__Inter_a1b2c3`, `Geist Variable`, `SemiBold`). For a font Figma does not have,
+  the style uses the nearest one, says so, and the captured texts stay as they are.
 - `design.swap: true` replaces repeats with instances (undone for any that change size). Off by default.
 - The kit reads the page while it is captured (`design.kit`): element kind and style from the DOM, plus hover, focus and
   pressed styles. Those are read with Chrome's forced pseudo-states, so nothing is clicked, typed or submitted and no page

@@ -11,16 +11,26 @@ const hex = (c) =>
     )
     .join('');
 const r2 = (v) => Math.round(v * 100) / 100;
-const byHex = new Map(DATA.colors.map((c) => [c.hex, c.id]));
+// A colour with a role for this use ("text", "fill"…) links to the role, otherwise to the plain colour.
+const byHex = new Map();
+for (const c of DATA.colors) {
+  const key = c.use ? `${c.use}|${c.hex}` : c.hex;
+  if (!byHex.has(key)) byHex.set(key, c.id);
+}
+const ICON = ['VECTOR', 'BOOLEAN_OPERATION'];
+const useOf = (n, prop) =>
+  n.type === 'TEXT' ? 'text' : ICON.includes(n.type) ? 'icon' : prop === 'fills' ? 'fill' : 'stroke';
 const textKey = (family, style, size, lh, ls) => [family, style, size, lh, ls].join('|');
-const byText = new Map(DATA.text.map((t) => [textKey(t.family, t.style, t.size, t.lh, t.ls), t.id]));
+const byText = new Map(DATA.text.map((t) => [textKey(t.family, t.style, t.size, t.lh, t.ls), t]));
 const byShadow = new Map(DATA.shadows.map((s) => [s.key, s.id]));
 const vars = new Map();
 async function variable(id) {
   if (!vars.has(id)) vars.set(id, await figma.variables.getVariableByIdAsync(id));
   return vars.get(id);
 }
-const near = (list, x) => list.find((t) => Math.abs(t.v - x) < 0.01);
+// Browsers lay out in fractions: 15.98 is 16. Anything further from a token keeps its own value.
+const near = (list, x) =>
+  list.filter((t) => Math.abs(t.v - x) <= DATA.near).sort((a, b) => Math.abs(a.v - x) - Math.abs(b.v - x))[0];
 const count = {
   fills: [0, 0],
   strokes: [0, 0],
@@ -47,7 +57,7 @@ async function bindPaints(n, prop) {
       next.push(p);
       continue;
     }
-    const id = byHex.get(hex(p.color));
+    const id = byHex.get(`${useOf(n, prop)}|${hex(p.color)}`) || byHex.get(hex(p.color));
     const v = id ? await variable(id) : null;
     if (!v) {
       misses.set(hex(p.color), (misses.get(hex(p.color)) || 0) + 1);
@@ -129,11 +139,12 @@ for (const id of DATA.frameIds) {
         const ls = r2(
           n.letterSpacing.unit === 'PERCENT' ? (size * n.letterSpacing.value) / 100 : n.letterSpacing.value,
         );
-        const id2 = byText.get(textKey(n.fontName.family, n.fontName.style, size, lh, ls));
-        if (id2) {
+        const style = byText.get(textKey(n.fontName.family, n.fontName.style, size, lh, ls));
+        if (style) {
           try {
-            await figma.loadFontAsync(n.fontName);
-            await n.setTextStyleIdAsync(id2);
+            // The layer's own spelling of the font may not exist in Figma; the style has the real one.
+            await figma.loadFontAsync(style.font);
+            await n.setTextStyleIdAsync(style.id);
             count.text[0]++;
           } catch (e) {}
         }
@@ -141,18 +152,21 @@ for (const id of DATA.frameIds) {
     }
     if ('effects' in n && Array.isArray(n.effects) && n.effects.some((e) => e.type === 'DROP_SHADOW')) {
       count.effects[1]++;
-      const shown = n.effects.filter((e) => e.visible !== false);
+      const shown = n.effects.filter((e) => e.visible !== false && !(e.color && e.color.a === 0));
       if (n.effectStyleId) count.effects[0]++;
-      else if (shown.length === 1 && shown[0].type === 'DROP_SHADOW') {
-        const e = shown[0];
-        const key = [
-          r2(e.offset.x),
-          r2(e.offset.y),
-          r2(e.radius),
-          r2(e.spread || 0),
-          hex(e.color),
-          r2(e.color.a),
-        ].join(',');
+      else if (shown.length && shown.every((e) => e.type === 'DROP_SHADOW')) {
+        const key = shown
+          .map((e) =>
+            [
+              r2(e.offset.x),
+              r2(e.offset.y),
+              r2(e.radius),
+              r2(e.spread || 0),
+              hex(e.color),
+              r2(e.color.a),
+            ].join(','),
+          )
+          .join(';');
         const id3 = byShadow.get(key);
         if (id3) {
           await n.setEffectStyleIdAsync(id3);

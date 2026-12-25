@@ -1,5 +1,6 @@
-// lmcap organize · tokens: one variable collection, text and effect styles, and a "Design tokens" sheet.
-// Only touches what lmcap made: the collection, variables and styles are found by the IDs stored in the run.
+// lmcap organize · tokens: two variable collections (primitives, and the roles that point at them), text and effect
+// styles, and the Design tokens page with one Section per group.
+// Only touches what lmcap made: collections, variables and styles are found by the IDs stored in the run.
 const DATA = __DATA__;
 const TAG = 'lmcap';
 const INK = { r: 0.07, g: 0.07, b: 0.08 };
@@ -19,115 +20,118 @@ const rgb = (hex) => {
   return { r: ((n >> 16) & 255) / 255, g: ((n >> 8) & 255) / 255, b: (n & 255) / 255 };
 };
 const prev = DATA.previous || { variables: {}, textStyles: {}, effectStyles: {} };
-const T = DATA.tokens;
-const codeName = (t) => DATA.code[t.name] || '--' + t.name.replace(/\//g, '-');
 
-// ---- collection and variables
-let collection = DATA.collectionId
-  ? await figma.variables.getVariableCollectionByIdAsync(DATA.collectionId)
-  : null;
-// A new run of the same site finds the collection an earlier run made (same name) instead of adding a second copy.
-const COLLECTION_NAME = 'lmcap · ' + DATA.host;
-if (!collection)
-  collection =
-    (await figma.variables.getLocalVariableCollectionsAsync()).find((c) => c.name === COLLECTION_NAME) ||
-    null;
-if (!collection) collection = figma.variables.createVariableCollection(COLLECTION_NAME);
-const modeId = collection.modes[0].modeId;
-try {
-  collection.renameMode(modeId, 'Default');
-} catch (e) {}
-const existing = new Map();
-for (const id of collection.variableIds) {
-  const v = await figma.variables.getVariableByIdAsync(id);
-  if (v) existing.set(v.name, v);
+// ---- collections and variables
+const local = await figma.variables.getLocalVariableCollectionsAsync();
+/** The run's own collection, or the one an earlier run of the same site made, so a rerun never adds a second copy. */
+async function collectionOf(id, name, oldName) {
+  const known = id ? await figma.variables.getVariableCollectionByIdAsync(id) : null;
+  const col =
+    known ||
+    local.find((c) => c.name === name) ||
+    local.find((c) => c.name === oldName) ||
+    figma.variables.createVariableCollection(name);
+  try {
+    col.name = name;
+    col.renameMode(col.modes[0].modeId, 'Default');
+  } catch (e) {}
+  const byName = new Map();
+  for (const v of col.variableIds) {
+    const x = await figma.variables.getVariableByIdAsync(v);
+    if (x) byName.set(x.name, x);
+  }
+  return { col, byName, modeId: col.modes[0].modeId };
 }
 const variables = {};
-const varById = {};
-async function variable(t, type, value, scopes) {
+const varOf = {};
+async function variable(home, t, type, value, scopes) {
   let v = prev.variables[t.name] ? await figma.variables.getVariableByIdAsync(prev.variables[t.name]) : null;
-  if (!v || v.variableCollectionId !== collection.id) v = existing.get(t.name) || null;
-  if (!v) v = figma.variables.createVariable(t.name, collection, type);
-  v.setValueForMode(modeId, value);
+  if (!v || v.variableCollectionId !== home.col.id) v = home.byName.get(t.name) || null;
+  if (!v) v = figma.variables.createVariable(t.name, home.col, type);
+  v.setValueForMode(home.modeId, value);
   v.scopes = scopes;
   try {
-    v.setVariableCodeSyntax('WEB', `var(${codeName(t)})`);
+    v.description = t.about || '';
+    v.setVariableCodeSyntax('WEB', `var(${t.code})`);
   } catch (e) {}
   variables[t.name] = v.id;
-  varById[t.name] = v;
-  return v;
+  varOf[t.name] = v;
 }
-for (const c of T.colors)
-  await variable(c, 'COLOR', { ...rgb(c.hex), a: 1 }, ['ALL_FILLS', 'STROKE_COLOR', 'EFFECT_COLOR']);
-for (const s of T.space) await variable(s, 'FLOAT', s.v, ['GAP']);
-for (const r of T.radius) await variable(r, 'FLOAT', r.v, ['CORNER_RADIUS']);
+const primitives = await collectionOf(DATA.collectionId, `Primitives · ${DATA.host}`, `lmcap · ${DATA.host}`);
+for (const c of DATA.colors) await variable(primitives, c, 'COLOR', { ...rgb(c.hex), a: 1 }, c.scopes);
+for (const t of DATA.space) await variable(primitives, t, 'FLOAT', t.v, ['GAP']);
+for (const t of DATA.radius) await variable(primitives, t, 'FLOAT', t.v, ['CORNER_RADIUS']);
+let semantic = null;
+if (DATA.semantic.length) {
+  semantic = await collectionOf(DATA.semanticId, `Semantic · ${DATA.host}`);
+  for (const t of DATA.semantic)
+    await variable(semantic, t, 'COLOR', figma.variables.createVariableAlias(varOf[t.ref]), t.scopes);
+}
 
-// ---- text styles (only for fonts installed in Figma) and effect styles
+// ---- text and effect styles
 const textStyles = {};
-const skippedFonts = [];
+const skippedFonts = new Set();
 const localText = await figma.getLocalTextStylesAsync();
 const localEffect = await figma.getLocalEffectStylesAsync();
-const styleOf = async (id) => (id ? await figma.getStyleByIdAsync(id) : null);
-for (const t of T.text) {
-  if (!t.installed) {
-    skippedFonts.push(`${t.family} ${t.style}`);
-    continue;
-  }
-  const font = { family: t.family, style: t.style };
+const styleOf = async (id, list, name) =>
+  (id && (await figma.getStyleByIdAsync(id))) || list.find((x) => x.name === name) || null;
+for (const t of DATA.text) {
+  if (t.missing) skippedFonts.add(t.missing);
   try {
-    await figma.loadFontAsync(font);
+    await figma.loadFontAsync(t.font);
   } catch (e) {
-    skippedFonts.push(`${t.family} ${t.style}`);
+    skippedFonts.add(`${t.font.family} ${t.font.style}`);
     continue;
   }
-  let st = await styleOf(prev.textStyles[t.name]);
-  if (!st) st = localText.find((x) => x.name === `${DATA.host}/${t.name}`) || null;
-  if (!st) st = figma.createTextStyle();
-  st.name = `${DATA.host}/${t.name}`;
-  st.fontName = font;
+  const name = `${DATA.host}/${t.name}`;
+  const st = (await styleOf(prev.textStyles[t.name], localText, name)) || figma.createTextStyle();
+  st.name = name;
+  st.fontName = t.font;
   st.fontSize = t.size;
   st.lineHeight = t.lh == null ? { unit: 'AUTO' } : { unit: 'PIXELS', value: t.lh };
   st.letterSpacing = { unit: 'PIXELS', value: t.ls };
+  st.description = [
+    t.about,
+    t.missing ? `Substitute: Figma does not have ${t.missing}. Captured texts are not linked to it.` : '',
+  ]
+    .filter(Boolean)
+    .join('\n');
   textStyles[t.name] = st.id;
 }
 const effectStyles = {};
-for (const s of T.shadows) {
-  let st = await styleOf(prev.effectStyles[s.name]);
-  if (!st) st = localEffect.find((x) => x.name === `${DATA.host}/${s.name}`) || null;
-  if (!st) st = figma.createEffectStyle();
-  st.name = `${DATA.host}/${s.name}`;
-  st.effects = [
-    {
-      type: 'DROP_SHADOW',
-      color: { ...rgb(s.hex), a: s.alpha },
-      offset: { x: s.x, y: s.y },
-      radius: s.blur,
-      spread: s.spread,
-      visible: true,
-      blendMode: 'NORMAL',
-    },
-  ];
+for (const s of DATA.shadows) {
+  const name = `${DATA.host}/${s.name}`;
+  const st = (await styleOf(prev.effectStyles[s.name], localEffect, name)) || figma.createEffectStyle();
+  st.name = name;
+  st.effects = s.layers.map((l) => ({
+    type: 'DROP_SHADOW',
+    color: { ...rgb(l.hex), a: l.alpha },
+    offset: { x: l.x, y: l.y },
+    radius: l.blur,
+    spread: l.spread,
+    visible: true,
+    blendMode: 'NORMAL',
+  }));
   effectStyles[s.name] = st.id;
 }
-const names = new Set([...T.colors, ...T.space, ...T.radius].map((t) => t.name));
-const stale = Object.keys(prev.variables).filter((n) => !names.has(n));
+const now = new Set(Object.values(variables));
+const stale = Object.keys(prev.variables).filter((n) => !now.has(prev.variables[n]));
 
-// ---- the sheet
+// ---- the page: one Section per group
 const page = await figma.getNodeByIdAsync(DATA.pageId);
 await page.loadAsync();
 if (typeof figma.setCurrentPageAsync === 'function') await figma.setCurrentPageAsync(page);
 for (const old of page.children.filter((c) => c.getSharedPluginData(TAG, 'tokens') === DATA.runId))
   old.remove();
-const section = figma.createSection();
-section.name = 'Design tokens';
-section.setSharedPluginData(TAG, 'tokens', DATA.runId);
-section.fills = solid({ r: 0.965, g: 0.966, b: 0.972 });
-page.appendChild(section);
 
+const ACCENT = { r: 0.15, g: 0.3, b: 0.75 };
+const WIDTH = 1440;
+const PAD = 80;
 const fillX = (n) => {
   try {
     n.layoutSizingHorizontal = 'FILL';
   } catch (e) {}
+  return n;
 };
 function text(chars, size, font, color, width) {
   const t = figma.createText();
@@ -152,160 +156,233 @@ function stack(name, dir, gap, width) {
   f.fills = [];
   return f;
 }
-const sheet = stack('Sheet', 'VERTICAL', 56, 1200);
-sheet.paddingTop = sheet.paddingBottom = sheet.paddingLeft = sheet.paddingRight = 96;
-sheet.fills = solid({ r: 1, g: 1, b: 1 });
-sheet.cornerRadius = 24;
-section.appendChild(sheet);
-sheet.x = 120;
-sheet.y = 120;
-
-function group(title, count) {
-  const g = stack(title, 'VERTICAL', 20, 100);
-  sheet.appendChild(g);
-  fillX(g);
-  g.appendChild(text(`${title}  ·  ${count}`, 24, BOLD, INK, 100));
-  fillX(g.children[0]);
-  return g;
+const add = (parent, child) => {
+  parent.appendChild(child);
+  return child;
+};
+let top = 0;
+let first = null;
+/** A Section with a white sheet: a title, what the group is for, then what `draw` adds. */
+async function group(title, about, draw) {
+  const section = figma.createSection();
+  section.name = title;
+  section.setSharedPluginData(TAG, 'tokens', DATA.runId);
+  section.fills = solid({ r: 0.965, g: 0.966, b: 0.972 });
+  page.appendChild(section);
+  const sheet = stack(title, 'VERTICAL', 40, WIDTH);
+  sheet.paddingTop = sheet.paddingBottom = sheet.paddingLeft = sheet.paddingRight = PAD;
+  sheet.fills = solid({ r: 1, g: 1, b: 1 });
+  sheet.cornerRadius = 24;
+  section.appendChild(sheet);
+  sheet.x = sheet.y = 80;
+  const head = fillX(add(sheet, stack('Title', 'VERTICAL', 12, 100)));
+  fillX(add(head, text(title, first ? 40 : 64, BOLD, INK, 100)));
+  fillX(add(head, text(about, 18, REG, MUTED, 100)));
+  if (draw) await draw(sheet);
+  section.resizeWithoutConstraints(sheet.width + 160, sheet.height + 160);
+  section.x = 0;
+  section.y = top;
+  top += section.height + 160;
+  if (!first) first = section;
 }
-function wrap(g) {
-  const w = stack('Items', 'HORIZONTAL', 24, 100);
+function wrap(parent, name) {
+  const w = stack(name, 'HORIZONTAL', 24, 100);
   w.layoutWrap = 'WRAP';
-  w.counterAxisSpacing = 24;
-  g.appendChild(w);
-  fillX(w);
-  return w;
+  w.counterAxisSpacing = 32;
+  return fillX(add(parent, w));
 }
-const head = stack('Title', 'VERTICAL', 8, 100);
-sheet.appendChild(head);
-fillX(head);
-head.appendChild(text('Design tokens', 56, BOLD, INK, 100));
-head.appendChild(
-  text(
-    `Measured on the captured screens of ${DATA.host}. Layers are linked to these variables and styles.`,
-    18,
-    REG,
-    MUTED,
-    100,
-  ),
-);
-fillX(head.children[0]);
-fillX(head.children[1]);
+/** Name, then the lines about it. */
+function caption(card, name, lines, width) {
+  card.appendChild(text(name, 14, BOLD, INK, width));
+  for (const l of lines.filter(Boolean)) card.appendChild(text(l, 12, REG, MUTED, width));
+}
+function swatch(t, width, height) {
+  const r = figma.createRectangle();
+  r.name = t.hex;
+  r.resize(width, height);
+  r.cornerRadius = 12;
+  r.strokes = solid(LINE);
+  r.fills = [
+    figma.variables.setBoundVariableForPaint({ type: 'SOLID', color: rgb(t.hex) }, 'color', varOf[t.name]),
+  ];
+  return r;
+}
+const title = (s) => s[0].toUpperCase() + s.slice(1);
+/** Tokens by the folder in their name, in the order they come. */
+function folders(list, depth) {
+  const out = new Map();
+  for (const t of list) {
+    const key = t.name.split('/')[depth];
+    out.set(key, [...(out.get(key) || []), t]);
+  }
+  return [...out];
+}
 
-if (T.colors.length) {
-  const g = group('Colors', T.colors.length);
-  const w = wrap(g);
-  for (const c of T.colors) {
-    const card = stack(c.name, 'VERTICAL', 6, 150);
-    const sw = figma.createRectangle();
-    sw.name = c.hex;
-    sw.resize(150, 72);
-    sw.cornerRadius = 10;
-    sw.strokes = solid(LINE);
-    const base = { type: 'SOLID', color: rgb(c.hex) };
-    sw.fills = [
-      varById[c.name] ? figma.variables.setBoundVariableForPaint(base, 'color', varById[c.name]) : base,
-    ];
-    card.appendChild(sw);
-    card.appendChild(text(c.name, 13, BOLD, INK, 150));
-    card.appendChild(text(`${c.hex}  ·  ${c.n}×`, 12, REG, MUTED, 150));
-    w.appendChild(card);
-  }
-}
-if (T.text.length) {
-  const g = group('Text', T.text.length);
-  for (const t of T.text) {
-    const row = stack(t.name, 'HORIZONTAL', 24, 100);
-    g.appendChild(row);
-    fillX(row);
-    row.counterAxisAlignItems = 'CENTER';
-    row.appendChild(text(t.name, 13, BOLD, INK, 160));
-    row.appendChild(
-      text(
-        `${t.family} ${t.style} · ${t.size}/${t.lh == null ? 'auto' : t.lh} · ${t.n}×`,
-        12,
-        REG,
-        MUTED,
-        260,
-      ),
-    );
-    const sample = figma.createText();
-    if (textStyles[t.name]) {
-      sample.fontName = { family: t.family, style: t.style };
-      sample.characters = 'The quick brown fox';
-      await sample.setTextStyleIdAsync(textStyles[t.name]);
-    } else {
-      sample.fontName = REG;
-      sample.characters = `${t.family} is not installed in Figma`;
-      sample.fontSize = 14;
+const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+await group(
+  'Design tokens',
+  `Measured on the captured screens of ${DATA.host}. Layers are linked to these variables and styles.\n` +
+    [
+      count(DATA.semantic.length, 'colour role', 'colour roles'),
+      count(DATA.colors.length, 'colour', 'colours'),
+      count(DATA.text.length, 'text style', 'text styles'),
+      count(DATA.space.length, 'spacing step', 'spacing steps'),
+      count(DATA.radius.length, 'radius', 'radii'),
+      count(DATA.shadows.length, 'elevation', 'elevations'),
+    ].join('  ·  '),
+);
+
+if (DATA.semantic.length)
+  await group(
+    'Semantic colours',
+    'Use these. The name says what the colour is for; each one points at a primitive.',
+    (sheet) => {
+      for (const [name, list] of folders(DATA.semantic, 0)) {
+        const g = fillX(add(sheet, stack(title(name), 'VERTICAL', 20, 100)));
+        fillX(add(g, text(title(name), 24, BOLD, INK, 100)));
+        const w = wrap(g, 'Tokens');
+        for (const t of list) {
+          const card = add(w, stack(t.name, 'VERTICAL', 6, 296));
+          card.appendChild(swatch(t, 296, 88));
+          caption(card, t.name, [`${t.ref}  ·  ${t.hex}`, t.contrast, t.used], 296);
+        }
+      }
+    },
+  );
+
+if (DATA.colors.length)
+  await group(
+    DATA.semantic.length ? 'Primitive colours' : 'Colours',
+    'Every colour of the site once, by hue, light to dark. The number is the lightness step.',
+    (sheet) => {
+      const groups = DATA.semantic.length ? folders(DATA.colors, 1) : [['Colours', DATA.colors]];
+      for (const [name, list] of groups) {
+        const g = fillX(add(sheet, stack(title(name), 'VERTICAL', 16, 100)));
+        fillX(add(g, text(title(name), 24, BOLD, INK, 100)));
+        const w = wrap(g, 'Tokens');
+        for (const t of list) {
+          const card = add(w, stack(t.name, 'VERTICAL', 6, 192));
+          card.appendChild(swatch(t, 192, 64));
+          caption(card, t.name, [t.hex, t.about, t.used], 192);
+        }
+      }
+    },
+  );
+
+if (DATA.text.length)
+  await group(
+    'Typography',
+    'Display for the largest titles, Heading and Title for sections, Body for reading, Label for controls, Caption for small notes.',
+    async (sheet) => {
+      for (const [name, list] of folders(DATA.text, 0)) {
+        const g = fillX(add(sheet, stack(title(name), 'VERTICAL', 24, 100)));
+        fillX(add(g, text(title(name), 24, BOLD, INK, 100)));
+        for (const t of list) {
+          const row = fillX(add(g, stack(t.name, 'HORIZONTAL', 32, 100)));
+          row.counterAxisAlignItems = 'CENTER';
+          const label = add(row, stack('About', 'VERTICAL', 6, 360));
+          caption(
+            label,
+            t.name,
+            [
+              `${t.font.family} ${t.font.style}  ·  ${t.size}/${t.lh == null ? 'auto' : t.lh}${t.ls ? `  ·  ${t.ls} spacing` : ''}`,
+              t.missing ? `Substitute for ${t.missing}, which Figma does not have` : '',
+              t.about,
+              t.used,
+            ],
+            360,
+          );
+          const sample = figma.createText();
+          sample.name = 'Sample';
+          if (textStyles[t.name]) {
+            sample.fontName = t.font;
+            sample.characters = 'The quick brown fox';
+            await sample.setTextStyleIdAsync(textStyles[t.name]);
+          } else {
+            sample.fontName = REG;
+            sample.characters = `${t.missing || t.font.family} is not in Figma`;
+            sample.fontSize = 14;
+          }
+          sample.fills = solid(textStyles[t.name] ? INK : MUTED);
+          fillX(add(row, sample));
+        }
+      }
+    },
+  );
+
+const offScale = (n) =>
+  n ? ` ${count(n, 'use', 'uses')} of other values stay as they are on the screens.` : '';
+if (DATA.space.length)
+  await group('Spacing', `Gaps and padding, in pixels.${offScale(DATA.raw.space)}`, (sheet) => {
+    const g = fillX(add(sheet, stack('Scale', 'VERTICAL', 16, 100)));
+    for (const t of DATA.space) {
+      const row = fillX(add(g, stack(t.name, 'HORIZONTAL', 24, 100)));
+      row.counterAxisAlignItems = 'CENTER';
+      row.appendChild(text(t.name, 14, BOLD, INK, 160));
+      row.appendChild(text(`${t.v}px`, 12, REG, MUTED, 64));
+      const bar = figma.createRectangle();
+      bar.name = 'Size';
+      bar.resize(Math.max(1, Math.min(t.v, 480)), 16);
+      bar.fills = solid(ACCENT);
+      row.appendChild(bar);
+      row.appendChild(text([t.used, t.about].filter(Boolean).join('  ·  '), 12, REG, MUTED, 480));
     }
-    sample.fills = solid(textStyles[t.name] ? INK : MUTED);
-    row.appendChild(sample);
-  }
-}
-if (T.space.length) {
-  const g = group('Spacing', T.space.length);
-  for (const s of T.space) {
-    const row = stack(s.name, 'HORIZONTAL', 16, 100);
-    g.appendChild(row);
-    fillX(row);
-    row.counterAxisAlignItems = 'CENTER';
-    row.appendChild(text(s.name, 13, BOLD, INK, 160));
-    const bar = figma.createRectangle();
-    bar.name = 'bar';
-    bar.resize(Math.max(1, Math.min(s.v, 480)), 16);
-    bar.fills = solid({ r: 0.15, g: 0.3, b: 0.75 });
-    row.appendChild(bar);
-    row.appendChild(text(`${s.v}px · ${s.n}×`, 12, REG, MUTED, 120));
-  }
-}
-if (T.radius.length) {
-  const g = group('Radius', T.radius.length);
-  const w = wrap(g);
-  for (const r of T.radius) {
-    const card = stack(r.name, 'VERTICAL', 6, 100);
-    const tile = figma.createRectangle();
-    tile.name = 'tile';
-    tile.resize(100, 64);
-    tile.cornerRadius = Math.min(r.v, 32);
-    tile.fills = solid({ r: 0.93, g: 0.95, b: 1 });
-    tile.strokes = solid({ r: 0.15, g: 0.3, b: 0.75 });
-    if (varById[r.name])
+  });
+
+if (DATA.radius.length)
+  await group('Radius', `Corners, from square to pill.${offScale(DATA.raw.radius)}`, (sheet) => {
+    const w = wrap(sheet, 'Tokens');
+    for (const t of DATA.radius) {
+      const card = add(w, stack(t.name, 'VERTICAL', 6, 160));
+      const tile = figma.createRectangle();
+      tile.name = 'Corner';
+      tile.resize(160, 96);
+      tile.cornerRadius = Math.min(t.v, 48);
+      tile.fills = solid({ r: 0.93, g: 0.95, b: 1 });
+      tile.strokes = solid(ACCENT);
       for (const k of ['topLeftRadius', 'topRightRadius', 'bottomLeftRadius', 'bottomRightRadius'])
         try {
-          tile.setBoundVariable(k, varById[r.name]);
+          tile.setBoundVariable(k, varOf[t.name]);
         } catch (e) {}
-    card.appendChild(tile);
-    card.appendChild(text(r.name, 13, BOLD, INK, 100));
-    card.appendChild(text(`${r.v >= 999 ? 'full' : r.v + 'px'} · ${r.n}×`, 12, REG, MUTED, 100));
-    w.appendChild(card);
-  }
-}
-if (T.shadows.length) {
-  const g = group('Shadows', T.shadows.length);
-  const w = wrap(g);
-  for (const s of T.shadows) {
-    const card = stack(s.name, 'VERTICAL', 12, 160);
-    const tile = figma.createRectangle();
-    tile.name = 'tile';
-    tile.resize(160, 80);
-    tile.cornerRadius = 12;
-    tile.fills = solid({ r: 1, g: 1, b: 1 });
-    if (effectStyles[s.name]) await tile.setEffectStyleIdAsync(effectStyles[s.name]);
-    card.appendChild(tile);
-    card.appendChild(text(`${s.name} · ${s.blur}px blur · ${s.n}×`, 12, REG, MUTED, 160));
-    w.appendChild(card);
-  }
-}
-section.resizeWithoutConstraints(sheet.width + 240, sheet.height + 240);
-section.x = 0;
-section.y = 0;
+      card.appendChild(tile);
+      caption(card, t.name, [t.v >= 999 ? 'Fully round' : `${t.v}px`, t.about, t.v ? t.used : ''], 160);
+    }
+  });
+
+if (DATA.shadows.length)
+  await group('Elevation', 'Shadows as effect styles, from low to high.', async (sheet) => {
+    const w = wrap(sheet, 'Tokens');
+    w.itemSpacing = w.counterAxisSpacing = 48;
+    for (const t of DATA.shadows) {
+      const card = add(w, stack(t.name, 'VERTICAL', 16, 240));
+      const tile = figma.createRectangle();
+      tile.name = 'Surface';
+      tile.resize(240, 120);
+      tile.cornerRadius = 12;
+      tile.fills = solid({ r: 1, g: 1, b: 1 });
+      await tile.setEffectStyleIdAsync(effectStyles[t.name]);
+      card.appendChild(tile);
+      caption(
+        card,
+        t.name,
+        [
+          ...t.layers.map(
+            (l) => `${l.x} ${l.y} ${l.blur} ${l.spread}  ·  ${l.hex} ${Math.round(l.alpha * 100)}%`,
+          ),
+          t.used,
+        ],
+        240,
+      );
+    }
+  });
+
 return {
-  collectionId: collection.id,
+  collectionId: primitives.col.id,
+  ...(semantic ? { semanticId: semantic.col.id } : {}),
   variables,
   textStyles,
   effectStyles,
-  sheetId: section.id,
-  skippedFonts,
-  stale,
+  sheetId: first.id,
+  skippedFonts: [...skippedFonts].slice(0, 50).map((s) => s.slice(0, 80)),
+  stale: stale.slice(0, 200),
 };

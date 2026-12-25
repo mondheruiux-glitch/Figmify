@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { RunConfig } from '../config/schema.js';
 import { currentKit } from '../design/kit-state.js';
+import { currentTokens } from '../design/state.js';
 import type { UiKind } from '../design/kit-types.js';
 import type { Store } from '../store/db.js';
 import { screenCodes } from '../structure/areas.js';
@@ -57,7 +58,13 @@ export function auditData(store: Store, runId: string, config: RunConfig, bp: Bl
     };
   }
   const tokens = store.listEvents(runId, 'design.tokens').at(-1)?.data as
-    { collectionId?: string; textStyles?: Record<string, string> } | undefined;
+    | {
+        collectionId?: string;
+        semanticId?: string;
+        variables?: Record<string, string>;
+        textStyles?: Record<string, string>;
+      }
+    | undefined;
   const first = config.viewports[0]!.id;
   return {
     mode: 'audit' as const,
@@ -75,9 +82,17 @@ export function auditData(store: Store, runId: string, config: RunConfig, bp: Bl
       .filter((j) => j.viewportId === first && !j.stateKey && codes.has(j.routeId))
       .map((j) => j.nodeId!),
     flows: bp.flows.map((f) => f.id),
-    collection: tokens?.collectionId ?? '',
+    collections: [tokens?.collectionId, tokens?.semanticId].filter((id) => id !== undefined),
+    // A fraction is fine when the site's own CSS declares it.
+    declared: declaredFractions(store, runId, config).flatMap((n) => tokens?.variables?.[n] ?? []),
     textStyles: Object.values(tokens?.textStyles ?? {}),
   };
+}
+
+function declaredFractions(store: Store, runId: string, config: RunConfig): string[] {
+  if (!store.listEvents(runId, 'design.tokens').length) return [];
+  const { set } = currentTokens(store, runId, config);
+  return [...set.space, ...set.radius].filter((t) => t.css && !Number.isInteger(t.v)).map((t) => t.name);
 }
 
 // ── answers ──────────────────────────────────────────────────────────────
