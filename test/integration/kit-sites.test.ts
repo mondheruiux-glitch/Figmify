@@ -1,3 +1,7 @@
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { chromium, type Browser } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { N } from '../unit/figma-mock.js';
@@ -10,7 +14,14 @@ beforeAll(async () => {
 });
 afterAll(() => browser.close());
 
-const url = (name: string) => new URL(`../fixtures/sites/${name}.html`, import.meta.url).href;
+/** A fixture page, asking for another font than it does when one is given. */
+function url(name: string, font?: string): string {
+  const page = new URL(`../fixtures/sites/${name}.html`, import.meta.url);
+  if (!font) return page.href;
+  const file = join(mkdtempSync(join(tmpdir(), 'lmcap-font-')), `${name}.html`);
+  writeFileSync(file, readFileSync(fileURLToPath(page), 'utf8').replace(/Inter(?=,\s)/g, `'${font}'`));
+  return pathToFileURL(file).href;
+}
 /** The variables that colour a layer, or the layers in it. */
 const colours = (n: N): string[] =>
   [n, ...n.findAll(() => true)].flatMap((l) =>
@@ -19,11 +30,17 @@ const colours = (n: N): string[] =>
     ).flatMap((p) => p.boundVariables?.color?.id ?? []),
   );
 
-describe.each(['shop', 'dashboard', 'docs'])('components of the %s site', (name) => {
+// Text is not equally wide or high in every font, and not every computer has the same ones.
+describe.each([
+  { name: 'shop' },
+  { name: 'dashboard' },
+  { name: 'docs' },
+  { name: 'shop', font: 'Liberation Serif' },
+])('components of the $name site, font $font', ({ name, font }) => {
   let site: Site;
   let first: Awaited<ReturnType<Site['run']>>;
   beforeAll(async () => {
-    site = await siteScene(url(name), browser);
+    site = await siteScene(url(name, font), browser);
     first = await site.run();
   }, 60_000);
 

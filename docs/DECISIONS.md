@@ -85,6 +85,9 @@ Record changes to how lmcap works here: date, what was decided, and why.
 - Components are updated in place by key, so instances and links stay. One that is no longer needed is removed only when no
   screen uses it.
 - Each swap is checked: size, and place of every text, icon and picture, within 1 px. If not, the captured layer comes back.
+- A text's line starts a whole number of pixels below the top of its element. The letters sit half a pixel off the middle of
+  the line in many fonts, which made a gap of 6 read as 7 and move to the token 8. Found on a machine without the test pages'
+  font; the tests now run one page with another font.
 - Findings about the website itself (contrast, target size) are shown on the board and in the audit as `site`. They do not
   fail the audit: the file is right, the website is not, and the design is not changed silently.
 - Tested on three unlike pages (`test/fixtures/sites`) in a mock Figma that computes Auto Layout (`figma-layout.ts`).

@@ -95,7 +95,8 @@ function readLayers(): Layer {
         out.k.push({
           t: 'text',
           name: 'text',
-          b: [b.x, b.y + scrollY + (b.height - h) / 2, b.width, h],
+          // Text layers of a capture sit on their line box: a whole number of pixels below the top of its element.
+          b: [b.x, r.y + scrollY + Math.round(b.y + (b.height - h) / 2 - r.y), b.width, h],
           s: n.textContent!.trim().replace(/\s+/g, ' '),
           color: rgba(cs.color),
           ...font,

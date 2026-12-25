@@ -741,18 +741,20 @@ export function uiPage(o: UiPageArg): UiFacts & {
     const top = Math.min(...rects.map((r) => r.top));
     const bottom = Math.max(...rects.map((r) => r.bottom));
     const lines = Math.max(1, Math.round((bottom - top) / lh));
-    const mid = (top + bottom) / 2;
     const h = lines * lh;
     // A text of several lines is as wide as the room it wraps in, not as its longest line.
     const whole = lines > 1 && from === el.firstChild && to === el.lastChild && cs.display !== 'inline';
     const room = el.getBoundingClientRect();
+    // The letters sit half a pixel off the middle of their line: from the top of its element the line starts on a
+    // whole pixel, so that a gap of 6 does not read as 7.
+    const down = Math.round((top + bottom - h) / 2 - room.top);
     const inset = (s: string) =>
       parseFloat(cs.getPropertyValue(`padding-${s}`)) + parseFloat(cs.getPropertyValue(`border-${s}-width`));
     const start = whole ? room.left + inset('left') : left;
     const wide = whole ? room.width - inset('left') - inset('right') : right - left;
     const out: UiNode = {
       t: 'text',
-      b: rel(new DOMRect(start, mid - h / 2, wide, h)),
+      b: rel(new DOMRect(start, room.top + down, wide, h)),
       s: text,
       f: [
         size,
