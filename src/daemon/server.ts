@@ -202,6 +202,7 @@ export async function startDaemon(o: {
                       flattened: lt.flattened,
                       flattenedNodes: lt.flattenedNodes,
                       imagesShrunk: lt.images,
+                      hiddenBlanked: lt.hiddenBlanked,
                     }
                   : {}),
               });

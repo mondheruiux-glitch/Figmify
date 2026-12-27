@@ -198,6 +198,30 @@ export function replaceWithImage(o: {
 }
 
 /**
+ * Empties `<img>` elements that have no box at all (`display: none` on them or a parent). The capture sends their full
+ * files with every screen otherwise: single-page apps keep every view in the page and hide it. An image with a box
+ * (off screen, transparent, `visibility: hidden`, in a carousel) is left alone. Returns how many were emptied.
+ */
+export async function blankHiddenImages(): Promise<number> {
+  const EMPTY = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+  const emptied: HTMLImageElement[] = [];
+  for (const img of Array.from(document.images)) {
+    if (img.getClientRects().length > 0 || img.src === EMPTY) continue;
+    img.removeAttribute('srcset');
+    img.removeAttribute('sizes');
+    img
+      .closest('picture')
+      ?.querySelectorAll('source')
+      .forEach((s) => s.remove());
+    img.src = EMPTY;
+    emptied.push(img);
+  }
+  // The new source is taken up later: wait, so that the capture does not read the old one.
+  await Promise.all(emptied.map((img) => img.decode().catch(() => {})));
+  return emptied.length;
+}
+
+/**
  * Lists `<img>` elements whose file is clearly larger than `maxScale ×` their displayed size, and elements
  * with a single `url()` background. Marks them `data-lmcap-img="<i>"`. Skips data URLs, SVG and GIF.
  */

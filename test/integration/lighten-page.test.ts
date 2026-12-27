@@ -2,6 +2,7 @@ import { chromium, type Browser, type BrowserContext } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { lighten } from '../../src/capture/lighten.js';
 import {
+  blankHiddenImages,
   blockRect,
   imageDiff,
   listImages,
@@ -92,6 +93,71 @@ describe('page-lighten', () => {
     await page.goto(`${fx.base}/about`);
     expect(await page.evaluate(markDenseBlocks, { minNodes: 300, maxText: 0, maxBlocks: 10 })).toEqual([]);
     expect(await page.evaluate(listImages, { maxScale: 2 })).toEqual([]);
+    await page.close();
+  });
+
+  /** A shown view and a hidden one, a carousel, a see-through picture and a `<picture>` in the hidden view. */
+  const views = async () => {
+    const page = await browser.newPage({ viewport: { width: 800, height: 600 } });
+    await page.route(/\/view\/\w+\.png/, (r) => r.fulfill({ body: bigPng, contentType: 'image/png' }));
+    await page.goto(`${fx.base}/`);
+    await page.evaluate(async () => {
+      const img = (id: string, style = '') =>
+        `<img id="${id}" src="/view/${id}.png" width="200" height="120" style="${style}">`;
+      document.body.innerHTML =
+        `<div>${img('shown')}</div>` +
+        `<div style="display:none">${img('hidden')}<picture><source srcset="/view/source.png">${img('pictured')}</picture></div>` +
+        `<div style="width:200px;overflow:hidden"><div style="display:flex;width:400px">${img('first')}${img('offscreen')}</div></div>` +
+        img('clear', 'opacity:0') +
+        img('unseen', 'visibility:hidden');
+      await Promise.all(Array.from(document.images, (i) => i.decode()));
+    });
+    return page;
+  };
+  const sources = (page: import('playwright').Page) =>
+    page.evaluate(() =>
+      Object.fromEntries(
+        Array.from(document.images, (i) => [
+          i.id,
+          i.currentSrc.startsWith('data:image/gif') ? 'empty' : new URL(i.currentSrc).pathname,
+        ]),
+      ),
+    );
+
+  it('empties only the images that have no box, so their files are not sent', async () => {
+    const page = await views();
+    const get = async () => ({
+      ok: () => true,
+      body: async () => bigPng,
+      headers: () => ({ 'content-type': 'image/png' }),
+    });
+    const ctx = { request: { get } } as unknown as BrowserContext;
+    const rep = await lighten(page, ctx, { flatten: false, images: true, dpr: 1 }, 0);
+    expect(rep.hiddenBlanked).toBe(2);
+    expect(await sources(page)).toEqual({
+      shown: '/view/shown.png',
+      hidden: 'empty',
+      // Its <source> is gone too, or it would win over the empty image.
+      pictured: 'empty',
+      first: '/view/first.png',
+      offscreen: '/view/offscreen.png',
+      clear: '/view/clear.png',
+      unseen: '/view/unseen.png',
+    });
+    expect(await page.locator('source').count()).toBe(0);
+    await page.close();
+  });
+
+  it('leaves the page looking the same', async () => {
+    const page = await views();
+    const shot = async () =>
+      `data:image/png;base64,${(await page.screenshot({ fullPage: true })).toString('base64')}`;
+    const before = await shot();
+    const again = await shot();
+    expect(await page.evaluate(blankHiddenImages)).toBe(2);
+    expect(await page.evaluate(imageDiff, { a: before, b: await shot(), ref: again })).toBeLessThanOrEqual(
+      0.005,
+    );
     await page.close();
   });
 

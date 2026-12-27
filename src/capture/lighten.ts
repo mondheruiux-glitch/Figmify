@@ -2,6 +2,7 @@ import picomatch from 'picomatch';
 import type { BrowserContext, Page } from 'playwright';
 import type { RunConfig } from '../config/schema.js';
 import {
+  blankHiddenImages,
   blockRect,
   imageDiff,
   isolateBlock,
@@ -107,6 +108,8 @@ export interface LightenReport {
   /** Blocks put back because the page looked different without them. */
   reverted: number;
   images: number;
+  /** Images with no box, emptied so that their files are not sent. */
+  hiddenBlanked: number;
   savedBytes: number;
   ms: number;
 }
@@ -129,6 +132,7 @@ export async function lighten(
     flattenedNodes: 0,
     reverted: 0,
     images: 0,
+    hiddenBlanked: 0,
     savedBytes: 0,
     ms: 0,
   };
@@ -144,6 +148,7 @@ export async function lighten(
     }
   }
   if (o.images) {
+    r.hiddenBlanked = await page.evaluate(blankHiddenImages).catch(() => 0);
     const maxScale = L.maxScale * o.dpr;
     const list = await page.evaluate(listImages, { maxScale }).catch(() => []);
     // The capture sends a file once however often the page shows it. Keep it so: one smaller copy, large enough

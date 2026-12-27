@@ -45,6 +45,7 @@ export async function size(argv: string[]): Promise<void> {
               flattened: m.lighten.flattened,
               flattenedNodes: m.lighten.flattenedNodes,
               imagesShrunk: m.lighten.images,
+              hiddenBlanked: m.lighten.hiddenBlanked,
               lightenMs: m.lighten.ms,
             }
           : {}),
