@@ -227,12 +227,9 @@ export function listImages(o: { maxScale: number }): ImageCandidate[] {
 /**
  * Decodes the image bytes (a same-origin blob, so images from other sites work too), draws them at most
  * `maxScale ×` the displayed size and `maxSide` px, encodes JPEG when no pixel is transparent and PNG
- * otherwise, and swaps the result in. Returns the new data URL length, or null when it is not at least
- * 30% smaller than the original.
+ * otherwise. Returns the new data URL, or null when it is not at least 30% smaller than the original.
  */
 export async function resizeImage(o: {
-  i: number;
-  kind: 'img' | 'bg';
   b64: string;
   type: string;
   w: number;
@@ -240,7 +237,7 @@ export async function resizeImage(o: {
   maxScale: number;
   quality: number;
   maxSide: number;
-}): Promise<number | null> {
+}): Promise<string | null> {
   const bin = atob(o.b64);
   const bytes = new Uint8Array(bin.length);
   for (let k = 0; k < bin.length; k++) bytes[k] = bin.charCodeAt(k);
@@ -269,18 +266,30 @@ export async function resizeImage(o: {
   const url = cv.toDataURL(alpha ? 'image/png' : 'image/jpeg', o.quality);
   // Compare like with like: the capture script would send the original as base64.
   if (url.length > o.b64.length * 0.7) return null;
-  const el = document.querySelector(`[data-lmcap-img="${o.i}"]`) as HTMLElement | null;
-  if (!el) return null;
-  if (o.kind === 'img') {
-    const img = el as HTMLImageElement;
-    img.removeAttribute('srcset');
-    img.removeAttribute('sizes');
-    img
-      .closest('picture')
-      ?.querySelectorAll('source')
-      .forEach((s) => s.remove());
-    img.src = url;
-    await img.decode().catch(() => {});
-  } else el.style.setProperty('background-image', `url("${url}")`, 'important');
-  return url.length;
+  return url;
+}
+
+/** Shows the file at `url` in every listed element. Returns how many were changed. */
+export async function swapImages(o: {
+  at: { i: number; kind: 'img' | 'bg' }[];
+  url: string;
+}): Promise<number> {
+  let done = 0;
+  for (const { i, kind } of o.at) {
+    const el = document.querySelector(`[data-lmcap-img="${i}"]`) as HTMLElement | null;
+    if (!el) continue;
+    done++;
+    if (kind === 'img') {
+      const img = el as HTMLImageElement;
+      img.removeAttribute('srcset');
+      img.removeAttribute('sizes');
+      img
+        .closest('picture')
+        ?.querySelectorAll('source')
+        .forEach((s) => s.remove());
+      img.src = o.url;
+      await img.decode().catch(() => {});
+    } else el.style.setProperty('background-image', `url("${o.url}")`, 'important');
+  }
+  return done;
 }

@@ -9,6 +9,7 @@ import {
   markDenseBlocks,
   replaceWithImage,
   resizeImage,
+  swapImages,
   restoreBlock,
 } from './page-lighten.js';
 
@@ -145,28 +146,46 @@ export async function lighten(
   if (o.images) {
     const maxScale = L.maxScale * o.dpr;
     const list = await page.evaluate(listImages, { maxScale }).catch(() => []);
-    for (const x of list) {
+    // The capture sends a file once however often the page shows it. Keep it so: one smaller copy, large enough
+    // for the largest use, at an address of its own that only this page can load. Inlined as a data URL it would
+    // be sent again for every use, which can weigh more than the original.
+    const uses = new Map<string, typeof list>();
+    for (const x of list) uses.set(x.url, [...(uses.get(x.url) ?? []), x]);
+    for (const [url, same] of uses) {
       // Same cookies as the page; GET only, for files the page already shows.
-      const res = await ctx.request.get(x.url, { timeout: 15_000 }).catch(() => null);
+      const res = await ctx.request.get(url, { timeout: 15_000 }).catch(() => null);
       if (!res?.ok()) continue;
       const body = await res.body().catch(() => null);
       if (!body || body.length < MIN_IMAGE_BYTES) continue;
       const type = res.headers()['content-type'] ?? 'image/png';
       if (!type.startsWith('image/') || type.includes('svg') || type.includes('gif')) continue;
-      const n = await page
+      const b64 = body.toString('base64');
+      const small = await page
         .evaluate(resizeImage, {
-          ...x,
-          b64: body.toString('base64'),
+          w: Math.max(...same.map((x) => x.w)),
+          h: Math.max(...same.map((x) => x.h)),
+          b64,
           type,
           maxScale,
           quality: L.quality,
           maxSide: L.maxSide,
         })
         .catch(() => null);
-      if (n !== null) {
-        r.images++;
-        r.savedBytes += Math.max(0, Math.ceil(body.length * (4 / 3)) - n);
-      }
+      if (!small) continue;
+      const own = new URL(url);
+      own.hash = '';
+      own.searchParams.set('lmcap-small', String(level));
+      const [head, data] = small.split(',') as [string, string];
+      await page.route(own.href, (route) =>
+        route.fulfill({
+          body: Buffer.from(data, 'base64'),
+          contentType: head.slice('data:'.length, head.indexOf(';')),
+          headers: { 'access-control-allow-origin': '*' },
+        }),
+      );
+      const at = same.map((x) => ({ i: x.i, kind: x.kind }));
+      r.images += await page.evaluate(swapImages, { at, url: own.href }).catch(() => 0);
+      r.savedBytes += Math.max(0, b64.length - data.length);
     }
   }
   r.ms = Date.now() - t0;

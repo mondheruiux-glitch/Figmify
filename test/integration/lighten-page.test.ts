@@ -1,4 +1,4 @@
-import { chromium, type Browser } from 'playwright';
+import { chromium, type Browser, type BrowserContext } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { lighten } from '../../src/capture/lighten.js';
 import {
@@ -8,6 +8,7 @@ import {
   markDenseBlocks,
   replaceWithImage,
   resizeImage,
+  swapImages,
 } from '../../src/capture/page-lighten.js';
 import { startFixtureServer, type Fixture } from '../fixtures/server.js';
 
@@ -66,15 +67,17 @@ describe('page-lighten', () => {
     const imgs = await page.evaluate(listImages, { maxScale: 2 });
     expect(imgs.map((x) => x.kind).sort()).toEqual(['bg', 'img']);
     for (const x of imgs) {
-      const n = await page.evaluate(resizeImage, {
-        ...x,
+      const url = await page.evaluate(resizeImage, {
+        w: x.w,
+        h: x.h,
         b64: bigPng.toString('base64'),
         type: 'image/png',
         maxScale: 2,
         quality: 0.85,
         maxSide: 4096,
       });
-      expect(n).not.toBeNull();
+      expect(url).not.toBeNull();
+      expect(await page.evaluate(swapImages, { at: [x], url: url! })).toBe(1);
     }
     const photo = await page
       .locator('#photo')
@@ -90,6 +93,32 @@ describe('page-lighten', () => {
     expect(await page.evaluate(markDenseBlocks, { minNodes: 300, maxText: 0, maxBlocks: 10 })).toEqual([]);
     expect(await page.evaluate(listImages, { maxScale: 2 })).toEqual([]);
     await page.close();
+  });
+
+  it('gives every use of a file the same smaller copy, so it is still sent once', async () => {
+    const run = async (uses: number) => {
+      const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+      await page.context().route('**/big.png', (r) => r.fulfill({ body: bigPng, contentType: 'image/png' }));
+      await page.goto(`${fx.base}/`);
+      await page.evaluate(async (n) => {
+        document.body.innerHTML = '<img src="/big.png" width="600" height="400">'.repeat(n);
+        await Promise.all(Array.from(document.images, (i) => i.decode()));
+      }, uses);
+      const get = async () => ({
+        ok: () => true,
+        body: async () => bigPng,
+        headers: () => ({ 'content-type': 'image/png' }),
+      });
+      const ctx = { request: { get } } as unknown as BrowserContext;
+      const rep = await lighten(page, ctx, { flatten: false, images: true, dpr: 1 }, 0);
+      const srcs = await page.evaluate(() =>
+        Array.from(document.images, (i) => `${i.naturalWidth} ${i.src}`),
+      );
+      await page.close();
+      return [rep.images, new Set(srcs).size, srcs.every((s) => /^1200 .*lmcap-small/.test(s))];
+    };
+    expect(await run(2)).toEqual([2, 1, true]);
+    expect(await run(60)).toEqual([60, 1, true]);
   });
 
   it('keeps a flattened block when the page looks the same without its layers', async () => {
