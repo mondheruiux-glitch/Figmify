@@ -101,3 +101,12 @@ Record changes to how lmcap works here: date, what was decided, and why.
 - A copy is made for the shown box rounded up to the next 100 px, so one made for a screen is never too small for another.
 - "Not worth shrinking" is kept too. The cache holds 256 MB at most, oldest out first, and belongs to one run: a run can
   have a login.
+
+## 2026-12-27 · A header or footer control is captured once (`planStateJobs`)
+
+- A menu in the header opens on every page, and each page captured it again. A state now remembers whether a header, nav
+  or footer control opened it, and a hash of the words, links and pictures it added.
+- Same part of the page, same name, same size and nearly the same content: captured on the first page only. The other
+  pages are listed as "same as", with the page that has the screen, and their spec cards link to it.
+- A control in the page's own content (inside `main`, `article`, `section`, `aside` or a dialog) is never merged, even
+  under the same name: the same label opens something else there.

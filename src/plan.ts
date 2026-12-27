@@ -1,6 +1,8 @@
 import type { RunConfig } from './config/schema.js';
+import { hamming } from './discover/fingerprint.js';
 import type { ResponsiveSkip } from './responsive/planner.js';
 import type { RouteRow, StateRow, Store } from './store/db.js';
+import { routePath } from './url/normalize.js';
 
 export function unchangedRoutes(
   store: Store,
@@ -67,13 +69,27 @@ export function planJobs(
   return { jobs, skipped, unchanged: unchangedCount };
 }
 
-/** Plans one job per state × viewport (for viewports that exist in config and weren't skipped as duplicates). */
+/** A header or footer state that is captured once, and the other pages that have it too. */
+export interface SharedCapture {
+  name: string;
+  viewportId: string;
+  content: string;
+  on: { routeId: string; key: string };
+  others: Array<{ routeId: string; key: string }>;
+}
+
+/**
+ * Plans one job per state × viewport (for viewports that exist in config and weren't skipped as duplicates). A state
+ * that a header, nav or footer control opens on many pages is planned on the first of them only; the others are listed
+ * as "same as" in the coverage table. States from a page's own content are never merged.
+ */
 export function planStateJobs(
   store: Store,
   runId: string,
   config: RunConfig,
   viewportsFor: (s: StateRow) => string[] = (s) => s.viewports ?? config.interactions.viewports,
-): { jobs: number } {
+): { jobs: number; shared: number } {
+  const captures: Array<SharedCapture & { region: string }> = [];
   const existingJobs = store.listJobs(runId);
   let ord = existingJobs.reduce((m, j) => Math.max(m, j.ord + 1), 0);
   let jobs = 0;
@@ -87,10 +103,47 @@ export function planStateJobs(
     for (const s of store.listStates(runId, route.id)) {
       for (const vpId of viewportsFor(s)) {
         if (!validVps.has(vpId) || skippedVps.has(vpId)) continue;
+        if (s.shared) {
+          const { region, content } = s.shared;
+          const first = captures.find(
+            (c) =>
+              c.region === region &&
+              c.name === s.name &&
+              c.viewportId === vpId &&
+              c.on.routeId !== route.id &&
+              hamming(c.content, content) <= 3,
+          );
+          if (first) {
+            first.others.push({ routeId: route.id, key: s.key });
+            continue;
+          }
+          const on = { routeId: route.id, key: s.key };
+          captures.push({ name: s.name, viewportId: vpId, region, content, on, others: [] });
+        }
         store.ensureJob(runId, route.id, vpId, s.key, ord++);
         jobs++;
       }
     }
   }
-  return { jobs };
+  const labels = new Map(config.viewports.map((v) => [v.id, v.label]));
+  let shared = 0;
+  for (const c of captures) {
+    if (!c.others.length) continue;
+    shared += c.others.length;
+    const path = routePath(store.getRoute(c.on.routeId).canonical);
+    const n = c.others.length;
+    store.setCoverage(runId, {
+      key: `shared:${c.on.routeId}:${c.on.key}:${c.viewportId}`,
+      label: `${c.name} · ${labels.get(c.viewportId)}`,
+      status: 'skipped',
+      reason: 'shared',
+      detail: {
+        note: `same as on ${path}; not repeated on ${n} other page${n === 1 ? '' : 's'}`,
+        on: c.on,
+        others: c.others,
+        viewport: c.viewportId,
+      },
+    });
+  }
+  return { jobs, shared };
 }

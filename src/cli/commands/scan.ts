@@ -11,7 +11,7 @@ import { applyPreset, buildRunConfig } from '../../config/load.js';
 import { discover, discoverOptionsFrom } from '../../discover/crawler.js';
 import { endpointPrefix, loadContract } from '../../figma/contract.js';
 import { noteReason } from '../../structure/coverage.js';
-import { exploreAuth, exploreStates, exploreWizard } from '../../interactions/explorer.js';
+import { exploreAuth, exploreStates, exploreWizard, type SharedState } from '../../interactions/explorer.js';
 import { loadInteractionManifest, type Step } from '../../interactions/manifest.js';
 import { log } from '../../log.js';
 import { paths } from '../../paths.js';
@@ -254,6 +254,7 @@ export async function scan(argv: string[]): Promise<void> {
       name: string,
       steps: Step[],
       source: 'auto' | 'anonymous' = 'auto',
+      shared?: SharedState,
     ) => {
       store.upsertState(run.id, routeId, {
         key: `s_${shortHash(name + JSON.stringify(steps) + '[]', 8)}`,
@@ -263,6 +264,7 @@ export async function scan(argv: string[]): Promise<void> {
         mocks: [],
         steps,
         source,
+        shared: shared ?? null,
       });
     };
     // Screens that need a click and keep the URL: the home page's "Grid" view, a tab that swaps the panel.
@@ -344,7 +346,7 @@ export async function scan(argv: string[]): Promise<void> {
           progress(`[explore] ${path} (${vpId})`);
           try {
             for (const st of await exploreStates(pool, route, vp, config, scope))
-              keep(route.id, vpId, st.name, st.steps);
+              keep(route.id, vpId, st.name, st.steps, 'auto', st.shared);
             const wizard = await exploreWizard(pool, route, vp, config, scope);
             for (const st of wizard.screens) keep(route.id, vpId, st.name, st.steps);
             for (const note of wizard.notes) {
@@ -382,7 +384,7 @@ export async function scan(argv: string[]): Promise<void> {
     }
     const notes = [...new Set(coverage)];
     if (notes.length) store.event(run.id, 'coverage', { notes });
-    const { jobs: stateJobs } = planStateJobs(store, run.id, config);
+    const { jobs: stateJobs, shared } = planStateJobs(store, run.id, config);
     store.event(run.id, 'scan.done', { jobs: jobs + stateJobs });
     const kept = result.routes.filter((r) => !r.skipReason).length;
     const authWalls = result.routes.filter((r) => r.skipReason === 'auth-required').length;
@@ -393,6 +395,7 @@ export async function scan(argv: string[]): Promise<void> {
       routes: { kept, skipped: result.routes.length - kept, rejectedLinks: result.rejected.length },
       jobs: jobs + stateJobs,
       stateJobs,
+      ...(shared ? { sameAsOnAnotherPage: shared } : {}),
       unchanged: unchanged.size,
       hidden: result.hidden,
       responsive: { checkedLoads: responsive.loads, skippedSizes: skipped },

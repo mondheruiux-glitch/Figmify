@@ -1,7 +1,9 @@
 import type { ControlInfo } from './safety.js';
 import type { Locator } from './manifest.js';
 
-export type RawControl = ControlInfo & { css: string; roleForLocator: string | null };
+/** Where on the page the control sits: a part every page shares, or the page's own content (`other`). */
+export type Region = 'header' | 'nav' | 'footer' | 'other';
+export type RawControl = ControlInfo & { css: string; roleForLocator: string | null; region?: Region };
 
 export function collectControls(max: number): RawControl[] {
   const cssPath = (el: Element): string => {
@@ -51,6 +53,13 @@ export function collectControls(max: number): RawControl[] {
     if (el.getAttribute('aria-expanded') === 'false') return 'disclosure';
     return null;
   };
+  // A header, footer or nav inside the content belongs to that page, not to the whole site.
+  const regionOf = (el: Element): Region => {
+    if (el.closest('main, article, aside, section, [role="main"], dialog, [role="dialog"]')) return 'other';
+    if (el.closest('header, [role="banner"]')) return 'header';
+    if (el.closest('footer, [role="contentinfo"]')) return 'footer';
+    return el.closest('nav, [role="navigation"]') ? 'nav' : 'other';
+  };
   const selector = [
     '[aria-expanded="false"]',
     '[role="tab"]',
@@ -70,6 +79,7 @@ export function collectControls(max: number): RawControl[] {
     const form = el.closest('form');
     out.push({
       kind,
+      region: regionOf(el),
       tag: el.tagName.toLowerCase(),
       role: implicitRole(el),
       roleForLocator: el.getAttribute('role') ?? (el.tagName === 'BUTTON' ? 'button' : null),
@@ -99,6 +109,7 @@ export function collectControls(max: number): RawControl[] {
       .slice(0, 80);
     out.push({
       kind: 'validation',
+      region: regionOf(form),
       tag: 'form',
       role: 'form',
       roleForLocator: null,

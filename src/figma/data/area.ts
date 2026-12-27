@@ -90,6 +90,24 @@ export function areaData(
   const pageId = store.getFigmaNode(runId, `page:${pageKeyOf(bp, area.id)}`);
   if (!pageId) throw new Error('organize structure step has not been bound');
   const jobs = store.listJobs(runId).filter((j) => j.status === 'completed' && j.nodeId);
+  // A header or footer state captured on another page: `route/state` to the screen that shows it.
+  const sharedNodes = new Map<string, string>();
+  for (const c of store.listCoverage(runId)) {
+    if (c.reason !== 'shared' || !c.detail) continue;
+    const d = c.detail as {
+      on: { routeId: string; key: string };
+      others: Array<{ routeId: string; key: string }>;
+      viewport: string;
+    };
+    const node = jobs.find(
+      (j) => j.routeId === d.on.routeId && j.stateKey === d.on.key && j.viewportId === d.viewport,
+    )?.nodeId;
+    if (!node) continue;
+    for (const x of d.others) {
+      const k = `${x.routeId}/${x.key}`;
+      if (!sharedNodes.has(k)) sharedNodes.set(k, node);
+    }
+  }
   const first = config.viewports[0]!.id;
   const frameOf = (routeId: string, vp: string, state = '') =>
     jobs.find((j) => j.routeId === routeId && j.viewportId === vp && j.stateKey === state)?.nodeId ?? null;
@@ -177,7 +195,8 @@ export function areaData(
             breakpoints: layoutBreakpoints(route.breakpoints),
             states: states.map((s) => ({
               name: s.name,
-              nodeId: own.find((j) => j.stateKey === s.key)?.nodeId ?? null,
+              nodeId:
+                own.find((j) => j.stateKey === s.key)?.nodeId ?? sharedNodes.get(`${id}/${s.key}`) ?? null,
             })),
             inbound,
             outbound,
