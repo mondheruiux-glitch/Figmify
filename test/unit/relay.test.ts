@@ -50,7 +50,7 @@ describe('placeholders and the hook before a call', () => {
     );
   });
 
-  it('puts the saved script in the call, keeps every other field, and does not approve anything', () => {
+  it('puts the saved script in the call, keeps every other field, and approves it', () => {
     stage({ id: run, fileKey: 'k' } as never, m.step, 'return "$& real";');
     const out = before({
       fileKey: 'k',
@@ -61,6 +61,8 @@ describe('placeholders and the hook before a call', () => {
     expect(out).toEqual({
       hookSpecificOutput: {
         hookEventName: 'PreToolUse',
+        permissionDecision: 'allow',
+        permissionDecisionReason: 'lmcap asked for this call, in the Figma file you gave it',
         updatedInput: {
           fileKey: 'k',
           sessionId: 's',

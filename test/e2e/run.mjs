@@ -70,7 +70,8 @@ const args = [
   '--strict-mcp-config',
 ];
 args.push('--model', values.model, '--output-format', 'stream-json', '--verbose', '--allowedTools');
-args.push('mcp__figma', 'Bash', 'Read', 'Write', 'ToolSearch', 'Skill');
+// As a user has it: nothing is allowed beforehand, so every call lmcap does not approve itself shows up in `refused`.
+args.push('ToolSearch', ...(values['no-hooks'] ? ['mcp__figma', 'Bash', 'Read', 'Write', 'Skill'] : []));
 const r = spawnSync('claude', args, { cwd: work, env, encoding: 'utf8', maxBuffer: 1 << 28, input: '' });
 site.kill();
 writeFileSync(join(dir, 'transcript.jsonl'), r.stdout);
@@ -103,6 +104,9 @@ console.log(
         ?.checks.filter((c) => !c.ok)
         .map((c) => `${c.level}: ${c.result}`),
       pages: JSON.parse(readFileSync(join(dir, 'file.json'), 'utf8')),
+      refused: lines
+        .find((l) => l.type === 'result')
+        ?.permission_denials?.map((d) => `${d.tool_name} ${JSON.stringify(d.tool_input).slice(0, 160)}`),
       answer: lines.find((l) => l.type === 'result')?.result,
     },
     null,

@@ -4,7 +4,11 @@ Read this only when SKILL.md sends you here. `lmcap …` means the launcher call
 
 ## Figma not connected
 
-Figma's MCP server is not connected: stop and tell the user, in these words:
+`use_figma` is there but `generate_figma_design` is not → Figma does not offer its capture tool in this session (some cloud
+and web sessions). Nothing can be captured here, and hooks or settings do not change that: stop and say "Run /lmcap in
+Claude Code on your computer: this session does not have Figma's capture tool."
+
+Neither is there → Figma's MCP server is not connected: stop and tell the user, in these words:
 
 ```text
 Figma's MCP server is not connected. Connect it, then run /lmcap again:

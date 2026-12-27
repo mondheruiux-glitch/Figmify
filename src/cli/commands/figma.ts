@@ -15,6 +15,7 @@ import {
   startPass,
   wholeScript,
 } from '../../relay/driver.js';
+import { noteProbe } from '../../relay/approvals.js';
 import { answerOf } from '../../relay/hook.js';
 import { piecesOf } from '../../relay/pieces.js';
 import { scriptOf } from '../../relay/scripts.js';
@@ -43,7 +44,9 @@ export async function figmaScript(argv: string[]): Promise<void> {
   if (step === 'probe-file') {
     if (!values.url) throw new AppError('LMC-RUN-002', 'probe-file needs --url <site>');
     const data = { host: new URL(values.url).host, nonce: shortHash(randomUUID()) };
-    process.stdout.write(renderScript('figma/probe-file.js', data) + '\n');
+    const probe = renderScript('figma/probe-file.js', data);
+    noteProbe(probe);
+    process.stdout.write(probe + '\n');
     return;
   }
   const r = openRun(values.run);

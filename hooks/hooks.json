@@ -1,9 +1,9 @@
 {
-  "description": "Sends lmcap's scripts to Figma from disk and records the answers.",
+  "description": "Sends lmcap's scripts to Figma from disk, approves only the calls lmcap asked for, and records the answers.",
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "mcp__.*__use_figma",
+        "matcher": "mcp__.*__(use_figma|generate_figma_design|create_session|whoami)",
         "hooks": [
           { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/bin/hook.mjs\"", "timeout": 30 }
         ]
