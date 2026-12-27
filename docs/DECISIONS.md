@@ -118,3 +118,11 @@ Record changes to how lmcap works here: date, what was decided, and why.
   Sign-in views still come from the first page in order that offers them: a later page that was quicker has its own
   dropped.
 - The log has one `explore.page` line per page and size, with the time it took.
+
+## 2026-12-27 · Estimates say "at least", and the run says how long is left
+
+- `preflight` counts only what it can see before a scan, so its numbers are the least to expect. Scanning and capturing
+  are counted apart (about 50 s a page and 40 s a screen).
+- `next` and `status` give `eta`: the screens left × the median time of one in this run, from the fifth on. That time is
+  the whole time between batches divided by their screens, so it holds page loads, Figma's answers and relaying, not
+  only the upload. A gap over 10 minutes counts as a pause.

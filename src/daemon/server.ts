@@ -42,7 +42,12 @@ interface RunState {
   config: RunConfig;
   /** Images already shrunk for this run. */
   images: ImageCache;
+  /** When the last batch of captures ended, to know what a screen really costs. */
+  lastBatch?: number;
 }
+
+/** A gap between batches longer than this was a pause, not work. */
+const PAUSE_MS = 10 * 60_000;
 
 export async function startDaemon(o: {
   socketPath: string;
@@ -117,6 +122,7 @@ export async function startDaemon(o: {
       const results: CaptureOutcome[] = new Array(pairs.length);
       const limit = createLimiter(st.config.run.captureConcurrency);
       let authFailed = false;
+      const started = Date.now();
       await Promise.all(
         pairs.map(({ jobId, captureId }, idx) =>
           limit(async () => {
@@ -291,6 +297,17 @@ export async function startDaemon(o: {
           }),
         ),
       );
+      // The time since the last batch, shared by the screens of this one: it holds everything in between
+      // (loading, Figma's answers, relaying). After a long pause only the batch itself counts.
+      const now = Date.now();
+      const from = st.lastBatch && now - st.lastBatch < PAUSE_MS ? st.lastBatch : started;
+      st.lastBatch = now;
+      const sent = results.filter((r) => r?.ok);
+      for (const r of sent)
+        store.setTimings(r.job, {
+          ...store.getJob(r.job).timings,
+          wallMs: Math.round((now - from) / sent.length),
+        });
       return { results: results.filter(Boolean) };
     },
     'POST /reset': async () => {

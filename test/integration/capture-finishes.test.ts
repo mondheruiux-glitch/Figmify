@@ -73,6 +73,8 @@ describe('captures finish with no option set', () => {
     const done = store.listJobs(run.id);
     expect(jobs).toBe(2);
     expect(done.map((j) => j.status)).toEqual(['submitted', 'submitted']);
+    // What each screen really cost, for the time left.
+    expect(done.every((j) => Number(j.timings?.wallMs) > 0)).toBe(true);
     // The heavy page was made lighter and sent again in the same attempt, with the same ID, up to the last level.
     expect(done.map((j) => [j.attempts, j.lightenLevel])).toEqual([
       [1, 2],

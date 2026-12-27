@@ -1,5 +1,6 @@
 import { pollAfterMs } from '../../figma/call-budget.js';
 import { loadContract } from '../../figma/contract.js';
+import { etaOf } from '../../eta.js';
 import { expectTickets } from '../../relay/captures.js';
 import { sleep } from '../../util.js';
 import { parseArgs } from 'node:util';
@@ -66,7 +67,8 @@ export async function next(argv: string[]): Promise<void> {
     const poll = ripe.map((j) => ({ job: j.id, captureId: j.captureId }));
     const finished = !submitted.length && !capture.length;
     if (finished && store.progress(run.id).capturing === 0) store.setRunStatus(run.id, 'done');
-    emit({ run: run.id, progress: store.progress(run.id), poll, capture, finished });
+    const eta = etaOf(store.listJobs(run.id));
+    emit({ run: run.id, progress: store.progress(run.id), ...(eta ? { eta } : {}), poll, capture, finished });
   } finally {
     store.close();
   }

@@ -27,11 +27,11 @@ Ask nothing about viewports, presets, page limits or organizing: the defaults ca
 
 1. Site URL and Figma **Design** file URL (`figma.com/design/...`). Ask only for a missing one; no file → offer `figma-create-new-file`.
 2. `lmcap preflight --url <SITE> --figma <FIGMA_URL>` (captures nothing) → `{ok, host, signIn, savedLogin, needsLogin,
-estimate:{pages, screens, minutes, figmaCalls}, warnings}`. On an error (`LMC-NAV-*` site unreachable, `LMC-FIG-001` not a Design
+estimate:{pages, screens, scanMinutes, captureMinutes, minutes, figmaCalls}, warnings}`. On an error (`LMC-NAV-*` site unreachable, `LMC-FIG-001` not a Design
    file) say so plainly and ask for a corrected URL. Show `warnings`.
-3. Ask exactly ONE question, with the rough estimate:
+3. Ask exactly ONE question, with the estimate (the least to expect):
 
-   > Do you own `<host>`, or have written permission to capture it into Figma? (about N pages, ~M screens, ~K minutes, ~C Figma calls, rough)
+   > Do you own `<host>`, or have written permission to capture it into Figma? (at least N pages, M screens; about S min to scan, K to capture, ~C Figma calls)
 
    Only a yes lets you add `--authorized` below. A no ends the run.
 
@@ -39,7 +39,7 @@ estimate:{pages, screens, minutes, figmaCalls}, warnings}`. On an error (`LMC-NA
    and `use_figma` with the code printed by `lmcap figma-script probe-file --url <SITE>` → `{pages, hostPages, canEdit, why}`.
    `canEdit:false` → stop: "Open the file in Figma, check you can edit it, or give me another file URL."
    `hostPages > 0` → say a rerun updates the earlier capture.
-5. Progress is one short line per phase: `Found N screens…`, `Captured 80/123…`, `Organizing…`, then the report (§7).
+5. Progress is one short line per phase: `Found N screens…`, `Captured 80/123, about 20 min left…` (only with `eta.minutes` from `next`), `Organizing…`, then the report (§7).
 6. Tell the user every line of `notCaptured` from `scan` or `status`: those screens are not in the file.
 7. `signIn:true` and `savedLogin:false` → follow `reference/accounts.md`. Never ask for a login now or invent credentials.
 8. The user's words beat the defaults: `--viewports`, `--max-pages`, `--max-depth`, `--include`, `--exclude`, `--batch`, or
@@ -78,7 +78,7 @@ First `lmcap next --run R` → `{poll:[...], capture:[...], finished, progress}`
 1. In ONE message, in parallel: for each `poll` item `generate_figma_design({ fileKey, captureId, sessionId })`; for each
    `capture` item `generate_figma_design({ fileKey, nodeId, sessionId, promptId })`. The hook records every answer.
 2. ONE Bash call (timeout 600000): `lmcap capture --run R && lmcap next --run R`.
-3. Every 3 loops and at the end: say `Captured X/Y…` and `lmcap figma-call arrange --run R` → send its `calls`.
+3. Every 3 loops and at the end: say the progress line and `lmcap figma-call arrange --run R` → send its `calls`.
 
 ## 5. Finish the capture
 
