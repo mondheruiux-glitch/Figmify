@@ -2,6 +2,7 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { randomBytes } from 'node:crypto';
 import type { FigmaContract } from '../../src/figma/contract.js';
+import { readLayers, type Layer } from './layers.js';
 
 export interface Submission {
   captureId: string;
@@ -12,6 +13,8 @@ export interface Submission {
   bannerVisible: boolean;
   text: string;
   stateMarker?: string;
+  /** The page as layers, with `startFakeFigma({ layers: true })`. */
+  layers?: Layer;
 }
 export interface FakeFigma {
   base: string;
@@ -24,7 +27,7 @@ export interface FakeFigma {
   close(): Promise<void>;
 }
 
-const SCRIPT = `
+const script = (layers: boolean) => `
 window.figma = window.figma || {};
 window.figma.captureForDesign = async function ({ captureId, endpoint, selector }) {
   const root = document.querySelector(selector) || document.body;
@@ -36,6 +39,7 @@ window.figma.captureForDesign = async function ({ captureId, endpoint, selector 
     body: JSON.stringify({
       // A page can ask to be heavy: <body data-fixture-bytes="30000000">.
       pad: 'x'.repeat(Number(document.body.dataset.fixtureBytes || 0)),
+      ${layers ? `layers: (${readLayers.toString()})(),` : ''}
       captureId, url: location.href, width: innerWidth, bytes: root.outerHTML.length,
       revealOpacity: reveal ? getComputedStyle(reveal).opacity : 'n/a',
       bannerVisible: !!banner && getComputedStyle(banner).display !== 'none',
@@ -51,7 +55,7 @@ window.figma.captureForDesign = async function ({ captureId, endpoint, selector 
   return res.ok;
 };`;
 
-export async function startFakeFigma(): Promise<FakeFigma> {
+export async function startFakeFigma(opts: { layers?: boolean } = {}): Promise<FakeFigma> {
   const submissions: Submission[] = [];
   const issued = new Set<string>();
   const done = new Map<string, string>();
@@ -65,7 +69,7 @@ export async function startFakeFigma(): Promise<FakeFigma> {
     const url = new URL(req.url ?? '/', 'http://x');
     if (req.method === 'OPTIONS') return void res.writeHead(204, cors).end();
     if (url.pathname === '/capture.js')
-      return void res.writeHead(200, { 'content-type': 'text/javascript' }).end(SCRIPT);
+      return void res.writeHead(200, { 'content-type': 'text/javascript' }).end(script(opts.layers === true));
     const m = /^\/capture\/([^/]+)\/submit$/.exec(url.pathname);
     if (m && req.method === 'POST') {
       const id = decodeURIComponent(m[1]!);
