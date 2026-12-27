@@ -126,3 +126,23 @@ Record changes to how lmcap works here: date, what was decided, and why.
 - `next` and `status` give `eta`: the screens left × the median time of one in this run, from the fifth on. That time is
   the whole time between batches divided by their screens, so it holds page loads, Figma's answers and relaying, not
   only the upload. A gap over 10 minutes counts as a pause.
+
+## 2026-12-27 · Images that are not displayed are sent empty (`blankHiddenImages`)
+
+- Single-page apps keep every view in the page and hide it. Figma's script sends the full file of each of those images with
+  every screen: most of the weight, and the cause of most attempts lost to size.
+- Only an image with no box at all (`display: none` on it or a parent) is emptied. One off screen, see-through,
+  `visibility: hidden` or in a carousel keeps its file: it has a box, so it has a place in the layers.
+
+## 2026-12-27 · A smaller image copy has an address of its own, not a `data:` URL
+
+- The capture sends a file once however often the page shows it. A `data:` URL is sent again for every use, so a page with
+  repeated pictures got heavier by being made lighter.
+- One copy per file, large enough for its largest use, is served at an address only this page can load.
+
+## 2026-12-27 · A too large page is sent again from where it is (`src/figma/injector.ts`)
+
+- The size was known only when the upload had started. The job went back to the queue: a new page load, a new capture ID
+  and one attempt less, up to twice.
+- The upload is now held until its size is known. One that is too large is stopped before it leaves, the page is made
+  lighter where it is, and sent again with the same capture ID, at most twice in one attempt. Anything else fails as before.

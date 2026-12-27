@@ -1,5 +1,14 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync } from 'node:fs';
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -30,7 +39,8 @@ describe('launcher', () => {
   let work = '';
   let home = '';
   beforeEach(() => {
-    base = mkdtempSync(join(tmpdir(), 'lmcap-launch-'));
+    // The real path: on macOS the temp folder is reached through a link (/var is /private/var).
+    base = realpathSync(mkdtempSync(join(tmpdir(), 'lmcap-launch-')));
     pkg = join(base, 'pkg');
     work = join(base, 'work');
     home = join(base, 'home');
