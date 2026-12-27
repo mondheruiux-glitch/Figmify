@@ -41,7 +41,11 @@ function plan(pages: number, states: (n: number) => Array<{ name: string; region
         mocks: [],
         steps: [],
         source: 'auto',
-        shared: s.region ? { region: s.region, content: words(s.of) } : null,
+        shared: s.region
+          ? Object.fromEntries(
+              ['desktop', 'mobile'].map((vp) => [vp, { region: s.region!, content: words(s.of) }]),
+            )
+          : null,
       });
   }
   planJobs(store, run.id, config);

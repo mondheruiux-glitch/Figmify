@@ -5,7 +5,7 @@ import { AppError } from '../errors.js';
 import { log } from '../log.js';
 import type { RouteRow } from '../store/db.js';
 import type { Scope } from '../url/scope.js';
-import { createLimiter } from '../util.js';
+import { createLimiter, shortHash } from '../util.js';
 import { exploreAuth, exploreStates, exploreWizard, type SharedState } from './explorer.js';
 import type { Step } from './manifest.js';
 
@@ -16,6 +16,33 @@ export interface FoundState {
   /** 'anonymous': a sign-in view, captured without the saved session. */
   source: 'auto' | 'anonymous';
   shared?: SharedState;
+}
+
+/** One state of a page, with every size it was found at. */
+export interface MergedState {
+  key: string;
+  name: string;
+  steps: Step[];
+  source: FoundState['source'];
+  viewports: string[];
+  /** Per size: what a header, nav or footer control opened can differ between desktop and mobile. */
+  shared: Record<string, SharedState> | null;
+}
+
+/** The same control with the same steps on two sizes is one state, captured at both. */
+export function mergeSizes(states: FoundState[]): MergedState[] {
+  const byKey = new Map<string, MergedState>();
+  for (const s of states) {
+    const key = `s_${shortHash(s.name + JSON.stringify(s.steps) + '[]', 8)}`;
+    let merged = byKey.get(key);
+    if (!merged) {
+      merged = { key, name: s.name, steps: s.steps, source: s.source, viewports: [], shared: null };
+      byKey.set(key, merged);
+    }
+    if (!merged.viewports.includes(s.viewportId)) merged.viewports.push(s.viewportId);
+    if (s.shared) (merged.shared ??= {})[s.viewportId] = s.shared;
+  }
+  return [...byKey.values()];
 }
 
 export interface RouteFindings {

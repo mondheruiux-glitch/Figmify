@@ -103,8 +103,9 @@ export function planStateJobs(
     for (const s of store.listStates(runId, route.id)) {
       for (const vpId of viewportsFor(s)) {
         if (!validVps.has(vpId) || skippedVps.has(vpId)) continue;
-        if (s.shared) {
-          const { region, content } = s.shared;
+        const opened = s.shared?.[vpId];
+        if (opened) {
+          const { region, content } = opened;
           const first = captures.find(
             (c) =>
               c.region === region &&

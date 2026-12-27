@@ -146,3 +146,11 @@ Record changes to how lmcap works here: date, what was decided, and why.
   and one attempt less, up to twice.
 - The upload is now held until its size is known. One that is too large is stopped before it leaves, the page is made
   lighter where it is, and sent again with the same capture ID, at most twice in one attempt. Anything else fails as before.
+
+## 2026-12-27 · A state found on desktop and on mobile is captured on both (`mergeSizes`)
+
+- The same control has the same key at both sizes, and writing it once per size let the second replace the first: the
+  desktop screen of a menu was silently dropped.
+- A page's findings are now merged by key before they are written, with every size they were found at. What a header or
+  footer control opened is kept per size, so the "same as" comparison never crosses sizes.
+- Runs have more screens than before and take longer: these screens were missing.

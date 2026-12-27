@@ -11,9 +11,8 @@ import { applyPreset, buildRunConfig } from '../../config/load.js';
 import { discover, discoverOptionsFrom } from '../../discover/crawler.js';
 import { endpointPrefix, loadContract } from '../../figma/contract.js';
 import { noteReason } from '../../structure/coverage.js';
-import { exploreRoutes } from '../../interactions/explore-routes.js';
-import type { SharedState } from '../../interactions/explorer.js';
-import { loadInteractionManifest, type Step } from '../../interactions/manifest.js';
+import { exploreRoutes, mergeSizes } from '../../interactions/explore-routes.js';
+import { loadInteractionManifest } from '../../interactions/manifest.js';
 import { log } from '../../log.js';
 import { paths } from '../../paths.js';
 import { planJobs, planStateJobs, unchangedRoutes } from '../../plan.js';
@@ -248,25 +247,6 @@ export async function scan(argv: string[]): Promise<void> {
     const scope = scopeFromConfig(config);
     const vps = new Map(config.viewports.map((v) => [v.id, v]));
     const coverage: string[] = [];
-    const keep = (
-      routeId: string,
-      vpId: string,
-      name: string,
-      steps: Step[],
-      source: 'auto' | 'anonymous' = 'auto',
-      shared?: SharedState,
-    ) => {
-      store.upsertState(run.id, routeId, {
-        key: `s_${shortHash(name + JSON.stringify(steps) + '[]', 8)}`,
-        name,
-        viewports: [vpId],
-        ready: 'full',
-        mocks: [],
-        steps,
-        source,
-        shared: shared ?? null,
-      });
-    };
     // Screens that need a click and keep the URL: the home page's "Grid" view, a tab that swaps the panel.
     const maxViews = config.interactions.maxStatesPerRoute;
     const viewCount = new Map<string, number>();
@@ -350,7 +330,8 @@ export async function scan(argv: string[]): Promise<void> {
       }
       const f = found[index];
       if (!f) continue;
-      for (const st of f.states) keep(route.id, st.viewportId, st.name, st.steps, st.source, st.shared);
+      for (const st of mergeSizes(f.states))
+        store.upsertState(run.id, route.id, { ...st, ready: 'full', mocks: [] });
       for (const note of f.notes) {
         coverage.push(`${path}: ${note}`);
         // Also a coverage row, so the Read me, Site map and report list it with a reason.

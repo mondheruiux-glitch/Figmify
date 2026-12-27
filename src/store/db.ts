@@ -44,8 +44,7 @@ export const MIGRATIONS = [
      reason TEXT NOT NULL, detail_json TEXT, PRIMARY KEY (run_id, key));`,
   // Plan 12 phase 4: the control behind a click edge, so a prototype link can find its box.
   `ALTER TABLE links ADD COLUMN trigger_key TEXT;`,
-  `ALTER TABLE states ADD COLUMN region TEXT;
-   ALTER TABLE states ADD COLUMN content_hash TEXT;`,
+  `ALTER TABLE states ADD COLUMN shared_json TEXT;`,
 ];
 
 export type RunStatus = 'active' | 'paused-auth' | 'done';
@@ -146,8 +145,8 @@ export interface StateRow {
   steps: Step[];
   /** 'anonymous': found by lmcap and captured without the saved session. */
   source: 'auto' | 'manifest' | 'anonymous' | 'click-view';
-  /** Set for a state that a header, nav or footer control opens (see `SharedState`). */
-  shared?: { region: string; content: string } | null;
+  /** Per size, set for a state that a header, nav or footer control opens (see `SharedState`). */
+  shared?: Record<string, { region: string; content: string }> | null;
 }
 export interface JobRow extends JobState {
   id: string;
@@ -540,19 +539,21 @@ export class Store {
       mocks: JSON.parse(String(row.mocks_json)) as Mock[],
       steps: JSON.parse(String(row.steps_json)) as Step[],
       source: row.source as StateRow['source'],
-      ...(row.region ? { shared: { region: String(row.region), content: String(row.content_hash) } } : {}),
+      ...(row.shared_json
+        ? { shared: JSON.parse(String(row.shared_json)) as NonNullable<StateRow['shared']> }
+        : {}),
     };
   }
   upsertState(runId: string, routeId: string, s: Omit<StateRow, 'runId' | 'routeId'>): StateRow {
     this.db
       .prepare(
         `INSERT INTO states (run_id, route_id, key, name, viewports_json, ready, mocks_json, steps_json, source,
-           region, content_hash)
-         VALUES (?,?,?,?,?,?,?,?,?,?,?)
+           shared_json)
+         VALUES (?,?,?,?,?,?,?,?,?,?)
          ON CONFLICT (run_id, route_id, key) DO UPDATE SET
            name = excluded.name, viewports_json = excluded.viewports_json, ready = excluded.ready,
            mocks_json = excluded.mocks_json, steps_json = excluded.steps_json, source = excluded.source,
-           region = excluded.region, content_hash = excluded.content_hash`,
+           shared_json = excluded.shared_json`,
       )
       .run(
         runId,
@@ -564,8 +565,7 @@ export class Store {
         JSON.stringify(s.mocks),
         JSON.stringify(s.steps),
         s.source,
-        s.shared?.region ?? null,
-        s.shared?.content ?? null,
+        s.shared ? JSON.stringify(s.shared) : null,
       );
     return this.getState(runId, routeId, s.key)!;
   }
