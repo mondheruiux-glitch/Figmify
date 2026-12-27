@@ -110,3 +110,11 @@ Record changes to how lmcap works here: date, what was decided, and why.
   pages are listed as "same as", with the page that has the screen, and their spec cards link to it.
 - A control in the page's own content (inside `main`, `article`, `section`, `aside` or a dialog) is never merged, even
   under the same name: the same label opens something else there.
+
+## 2026-12-27 · Three pages are explored at a time (`src/interactions/explore-routes.ts`)
+
+- Opening every control of every page one after another was most of a long scan, with nothing in the log for many minutes.
+- Findings are collected per page and written in page order, so the run does not depend on which page finished first.
+  Sign-in views still come from the first page in order that offers them: a later page that was quicker has its own
+  dropped.
+- The log has one `explore.page` line per page and size, with the time it took.
