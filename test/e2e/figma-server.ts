@@ -1,6 +1,7 @@
 /**
  * A stand-in for Figma's MCP server (stdio), for `node test/e2e/run.mjs`. `use_figma` runs scripts in the mock Figma;
- * `generate_figma_design` gives tickets, takes the uploads and adds a frame for each. It writes what it was asked to
+ * `generate_figma_design` gives tickets, takes the uploads and adds a frame for each,
+ * with the layers the page really had. It writes what it was asked to
  * `calls.jsonl`, and the pages it ended with to `file.json`, in E2E_DIR.
  */
 import { appendFileSync, writeFileSync } from 'node:fs';
@@ -8,13 +9,14 @@ import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import vm from 'node:vm';
 import { startFakeFigma } from '../fixtures/fake-figma.js';
-import { populateFrame } from '../unit/design-fixture.js';
+import { build, measureOf } from '../fixtures/layers.js';
 import { mockFigma } from '../unit/figma-mock.js';
 
 const dir = process.env.E2E_DIR!;
-const figma = mockFigma();
+const { learn, measure } = measureOf();
+const figma = mockFigma({ measure });
 figma.createPage().name = 'Page 1';
-const uploads = await startFakeFigma();
+const uploads = await startFakeFigma({ layers: true });
 writeFileSync(join(dir, 'contract.json'), JSON.stringify({ ...uploads.contract, pollIntervalMs: 500 }));
 /** Capture ID → where its frame goes, and the frame once it is there. */
 const tickets = new Map<string, { parent: string; frame?: string }>();
@@ -49,9 +51,11 @@ const TOOLS: Record<string, { args: string[]; run: (a: Args) => Promise<object> 
       if (!t.frame) {
         const frame = figma.createFrame();
         frame.name = 'Capture';
-        frame.resize(sent.width, 1200);
-        populateFrame(figma, frame);
+        const page = sent.layers!;
+        learn(page);
+        frame.resize(sent.width, Math.max(900, page.b[3]));
         nodeOf(t.parent)?.appendChild(frame);
+        build(figma, frame, page, [0, 0]);
         t.frame = frame.id;
       }
       const link = `https://www.figma.com/design/test/Site?node-id=${t.frame.replace(':', '-')}`;

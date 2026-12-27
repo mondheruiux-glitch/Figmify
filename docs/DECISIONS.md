@@ -168,3 +168,10 @@ Record changes to how lmcap works here: date, what was decided, and why.
 - The skill itself allows only lmcap's launcher and reading its own help pages. `test/e2e/run.mjs` now gives Claude nothing
   beforehand and lists every call the user would have been asked about (`refused`): it should be empty.
 - When Figma does not offer `generate_figma_design`, the skill stops before the scan and says that no setting changes it.
+
+## 2026-12-27 · The stand-in Figma draws the captured page (`test/fixtures/layers.ts`)
+
+- `test/e2e/run.mjs` used one made-up frame of three layers for every capture, so no control could ever be connected to a
+  component and the audit always said 0%. The stand-in now builds the layers the page really had, the way
+  `test/integration/site-scene.ts` already did; both use the same code.
+- It is still a model of a capture. Only a run with real Figma shows how its own layers fit.
