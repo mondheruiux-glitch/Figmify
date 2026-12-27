@@ -1,4 +1,4 @@
-import type { BrowserContext } from 'playwright';
+import type { BrowserContext, Request } from 'playwright';
 import picomatch from 'picomatch';
 import { inScope, type Scope } from '../url/scope.js';
 import { isReadOnlyGraphQL } from './graphql.js';
@@ -23,6 +23,15 @@ export const TRACKERS =
   /(googletagmanager\.com|google-analytics\.com|analytics\.google\.com|doubleclick\.net|connect\.facebook\.net|facebook\.com\/tr|static\.hotjar\.com|script\.hotjar\.com|cdn\.segment\.com|api\.segment\.io|cdn\.mxpnl\.com|api-js\.mixpanel\.com|clarity\.ms|fullstory\.com|heapanalytics\.com|js\.hs-scripts\.com|js\.hs-analytics\.net|bat\.bing\.com|snap\.licdn\.com|px\.ads\.linkedin\.com|analytics\.tiktok\.com|widget\.intercom\.io|js\.intercomcdn\.com|plausible\.io\/api|cdn\.amplitude\.com)/i;
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+
+// A popup's first navigation has no frame yet, and asking for it throws: it is a top-level page.
+function isTopLevel(request: Request): boolean {
+  try {
+    return request.frame().parentFrame() === null;
+  } catch {
+    return true;
+  }
+}
 
 export async function installGuards(
   ctx: BrowserContext,
@@ -59,7 +68,7 @@ export async function installGuards(
         o.onBlocked?.({ url, method, reason: 'mutation' });
         return route.abort('blockedbyclient');
       }
-      if (request.isNavigationRequest() && request.frame().parentFrame() === null && !inScope(url, o.scope)) {
+      if (request.isNavigationRequest() && isTopLevel(request) && !inScope(url, o.scope)) {
         o.onBlocked?.({ url, method, reason: 'off-scope' });
         return route.abort('blockedbyclient');
       }

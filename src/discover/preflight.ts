@@ -5,8 +5,12 @@ import { classifyUrl, type Scope } from '../url/scope.js';
 export interface Estimate {
   /** Figma MCP calls the run will roughly make: captures, polls and organizing. */
   figmaCalls: number;
+  /** Pages and screens are the least to expect: more are found while scanning. */
   pages: number;
   screens: number;
+  /** Looking for the pages and their states, then capturing them, then organizing the file. */
+  scanMinutes: number;
+  captureMinutes: number;
   minutes: number;
   basis: 'sitemap' | 'home-page links';
   note: string;
@@ -15,8 +19,9 @@ export interface Estimate {
 /** The crawler's own limits (schema defaults and the handoff preset); a test keeps these equal to them. */
 export const ESTIMATE_DEFAULTS = { samplesPerTemplate: 2, templateFanout: 8, maxPages: 150, viewports: 3 };
 
-/** Seconds one screen takes to capture, from the overview's speed target (20 routes × 3 sizes in 8 minutes). */
-const SECONDS_PER_SCREEN = 8;
+/** Rough, from the timings of real runs: see docs/BENCHMARKS.md. */
+const SCAN_SECONDS_PER_PAGE = 50;
+const SECONDS_PER_SCREEN = 40;
 /** Organizing the file (tokens, kit, site map, flows, cover) runs after the captures. */
 const ORGANIZE_MINUTES = 3;
 
@@ -53,17 +58,20 @@ export function estimateRun(
   for (const n of perTemplate.values()) pages += Math.min(n, o.samplesPerTemplate);
   pages = Math.min(pages, o.maxPages);
   const screens = pages * o.viewports;
-  const minutes = Math.max(1, Math.ceil((screens * SECONDS_PER_SCREEN) / 60) + ORGANIZE_MINUTES);
+  const scanMinutes = Math.ceil((pages * SCAN_SECONDS_PER_PAGE) / 60);
+  const captureMinutes = Math.ceil((screens * SECONDS_PER_SCREEN) / 60);
   return {
     pages,
     screens,
-    minutes,
+    scanMinutes,
+    captureMinutes,
+    minutes: scanMinutes + captureMinutes + ORGANIZE_MINUTES,
     figmaCalls: estimateCalls(screens),
     basis: o.basis,
     note:
       o.basis === 'sitemap'
-        ? 'rough: from the sitemap; menus, dialogs and form steps add screens'
-        : 'rough, and probably low: only the links on the start page were counted',
+        ? 'at least: from the sitemap; menus, dialogs and form steps add screens and time'
+        : 'at least, and probably much more: only the links on the start page were counted',
   };
 }
 

@@ -92,3 +92,65 @@ Record changes to how lmcap works here: date, what was decided, and why.
   fail the audit: the file is right, the website is not, and the design is not changed silently.
 - Tested on three unlike pages (`test/fixtures/sites`) in a mock Figma that computes Auto Layout (`figma-layout.ts`).
 - `kit-audit` is gone; the audit of the file has its rules.
+
+## 2026-12-27 · A picture is fetched and shrunk once in a run (`src/capture/image-cache.ts`)
+
+- The next screen mostly shows the same pictures. Fetching and shrinking them again, one after another, was most of the
+  time spent making a page lighter. They are now fetched 6 at a time, and originals and copies are kept while the run's
+  daemon lives.
+- A copy is made for the shown box rounded up to the next 100 px, so one made for a screen is never too small for another.
+- "Not worth shrinking" is kept too. The cache holds 256 MB at most, oldest out first, and belongs to one run: a run can
+  have a login.
+
+## 2026-12-27 · A header or footer control is captured once (`planStateJobs`)
+
+- A menu in the header opens on every page, and each page captured it again. A state now remembers whether a header, nav
+  or footer control opened it, and a hash of the words, links and pictures it added.
+- Same part of the page, same name, same size and nearly the same content: captured on the first page only. The other
+  pages are listed as "same as", with the page that has the screen, and their spec cards link to it.
+- A control in the page's own content (inside `main`, `article`, `section`, `aside` or a dialog) is never merged, even
+  under the same name: the same label opens something else there.
+
+## 2026-12-27 · Three pages are explored at a time (`src/interactions/explore-routes.ts`)
+
+- Opening every control of every page one after another was most of a long scan, with nothing in the log for many minutes.
+- Findings are collected per page and written in page order, so the run does not depend on which page finished first.
+  Sign-in views still come from the first page in order that offers them: a later page that was quicker has its own
+  dropped.
+- The log has one `explore.page` line per page and size, with the time it took.
+
+## 2026-12-27 · Estimates say "at least", and the run says how long is left
+
+- `preflight` counts only what it can see before a scan, so its numbers are the least to expect. Scanning and capturing
+  are counted apart (about 50 s a page and 40 s a screen).
+- `next` and `status` give `eta`: the screens left × the median time of one in this run, from the fifth on. That time is
+  the whole time between batches divided by their screens, so it holds page loads, Figma's answers and relaying, not
+  only the upload. A gap over 10 minutes counts as a pause.
+
+## 2026-12-27 · Images that are not displayed are sent empty (`blankHiddenImages`)
+
+- Single-page apps keep every view in the page and hide it. Figma's script sends the full file of each of those images with
+  every screen: most of the weight, and the cause of most attempts lost to size.
+- Only an image with no box at all (`display: none` on it or a parent) is emptied. One off screen, see-through,
+  `visibility: hidden` or in a carousel keeps its file: it has a box, so it has a place in the layers.
+
+## 2026-12-27 · A smaller image copy has an address of its own, not a `data:` URL
+
+- The capture sends a file once however often the page shows it. A `data:` URL is sent again for every use, so a page with
+  repeated pictures got heavier by being made lighter.
+- One copy per file, large enough for its largest use, is served at an address only this page can load.
+
+## 2026-12-27 · A too large page is sent again from where it is (`src/figma/injector.ts`)
+
+- The size was known only when the upload had started. The job went back to the queue: a new page load, a new capture ID
+  and one attempt less, up to twice.
+- The upload is now held until its size is known. One that is too large is stopped before it leaves, the page is made
+  lighter where it is, and sent again with the same capture ID, at most twice in one attempt. Anything else fails as before.
+
+## 2026-12-27 · A state found on desktop and on mobile is captured on both (`mergeSizes`)
+
+- The same control has the same key at both sizes, and writing it once per size let the second replace the first: the
+  desktop screen of a menu was silently dropped.
+- A page's findings are now merged by key before they are written, with every size they were found at. What a header or
+  footer control opened is kept per size, so the "same as" comparison never crosses sizes.
+- Runs have more screens than before and take longer: these screens were missing.

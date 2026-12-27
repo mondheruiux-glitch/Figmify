@@ -1,6 +1,6 @@
 import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { errors, type Page, type Request } from 'playwright';
+import { errors, type Page, type Request, type Route } from 'playwright';
 import { AppError } from '../errors.js';
 import { assertCaptureId, endpointFor, type FigmaContract } from './contract.js';
 
@@ -14,7 +14,10 @@ export interface CaptureResult {
 export interface CaptureOptions {
   /** Wait for the upload to start, and the least time to wait for Figma's answer. */
   timeoutMs: number;
-  /** Uploads larger than this fail at once with LMC-CAP-006 (lmcap retries lighter). */
+  /**
+   * Uploads larger than this are stopped before they leave the page and fail with LMC-CAP-006, so the capture ID is
+   * still unused and the same page can be made lighter and sent again.
+   */
   maxUploadBytes?: number;
   /** Slowest upload speed to allow for: the wait grows with the body size. */
   uploadFloorBps?: number;
@@ -71,6 +74,12 @@ export class CaptureInjector {
     // Every wait timer is cleared when the capture ends, so none keeps the process alive.
     const timers: NodeJS.Timeout[] = [];
     const sleep = (ms: number) => new Promise<void>((r) => timers.push(setTimeout(r, ms)));
+    // Set when the gate below stops an upload; `stopped` resolves once the request is really gone.
+    let tooLarge: number | null = null;
+    let stop: () => void = () => {};
+    const stopped = new Promise<void>((r) => (stop = r));
+    const gated = o.maxUploadBytes !== undefined && this.contract.completion === 'response';
+    const overBudget = (bytes: number) => new AppError('LMC-CAP-006', `${bytes} bytes > ${maxBytes}`, true);
     const sizeKnown = new Promise<number>((resolve) => {
       onRequest = (r: Request) => {
         if (!isSubmit(r)) return;
@@ -88,7 +97,11 @@ export class CaptureInjector {
           throw new errors.TimeoutError('the upload did not start');
         }),
       ]);
-      if (bytes > maxBytes) throw new AppError('LMC-CAP-006', `${bytes} bytes > ${maxBytes}`, true);
+      if (bytes > maxBytes) {
+        // Not before the gate has stopped it: removing the gate would let the upload go.
+        if (gated) await Promise.race([stopped, sleep(5000)]);
+        throw overBudget(bytes);
+      }
       const waitMs = Math.max(o.timeoutMs, 30_000 + Math.ceil((bytes / floorBps) * 1000));
       return Promise.race([
         response,
@@ -98,6 +111,18 @@ export class CaptureInjector {
       ]);
     })();
     submitted.catch(() => {}); // handled below; avoid an unhandled rejection if we fail earlier
+
+    // The upload is held until its size is known: one that is too large never reaches Figma. Anything else goes
+    // on to whatever would have answered it.
+    const toEndpoint = (u: URL) => u.href.startsWith(endpoint);
+    const gate = async (route: Route, request: Request) => {
+      const bytes = request.postDataBuffer()?.length ?? 0;
+      if (!isSubmit(request) || bytes <= maxBytes) return route.fallback();
+      tooLarge = bytes;
+      await route.abort('blockedbyclient');
+      stop();
+    };
+    if (gated) await page.route(toEndpoint, gate);
 
     let started: Promise<unknown>;
     // A hash-routed app keeps its view in the fragment; put it back after the capture hash.
@@ -159,12 +184,15 @@ export class CaptureInjector {
         .catch(() => null);
       return { status, uploadBytes: sizes?.requestBodySize ?? null, bodyBytes, ms: Date.now() - t0 };
     } catch (e) {
+      // The page sees its stopped upload as a failure: the reason is the size.
+      if (tooLarge !== null) throw overBudget(tooLarge);
       if (e instanceof AppError) throw e;
       if (e instanceof errors.TimeoutError)
         throw new AppError('LMC-CAP-002', `timed out waiting for the upload to start`, true);
       throw new AppError('LMC-CAP-002', String(e).slice(0, 200), true);
     } finally {
       if (onRequest) page.off('request', onRequest);
+      if (gated) await page.unroute(toEndpoint, gate).catch(() => {});
       for (const t of timers) clearTimeout(t);
       if (this.contract.strategy === 'hash') {
         await page

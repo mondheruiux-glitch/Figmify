@@ -21,6 +21,9 @@ export interface ImageCandidate {
  * and no controls (links, buttons, fields, media). Marked blocks get `data-lmcap-flatten="<i>"`.
  */
 export function markDenseBlocks(o: { minNodes: number; maxText: number; maxBlocks: number }): DenseBlock[] {
+  // A second round on the same page numbers its blocks afresh.
+  for (const el of Array.from(document.querySelectorAll('[data-lmcap-flatten]')))
+    el.removeAttribute('data-lmcap-flatten');
   const all = [document.body, ...Array.from(document.body.querySelectorAll('*'))];
   const count = new Map<Element, number>();
   for (let i = all.length - 1; i >= 0; i--) {
@@ -198,6 +201,30 @@ export function replaceWithImage(o: {
 }
 
 /**
+ * Empties `<img>` elements that have no box at all (`display: none` on them or a parent). The capture sends their full
+ * files with every screen otherwise: single-page apps keep every view in the page and hide it. An image with a box
+ * (off screen, transparent, `visibility: hidden`, in a carousel) is left alone. Returns how many were emptied.
+ */
+export async function blankHiddenImages(): Promise<number> {
+  const EMPTY = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+  const emptied: HTMLImageElement[] = [];
+  for (const img of Array.from(document.images)) {
+    if (img.getClientRects().length > 0 || img.src === EMPTY) continue;
+    img.removeAttribute('srcset');
+    img.removeAttribute('sizes');
+    img
+      .closest('picture')
+      ?.querySelectorAll('source')
+      .forEach((s) => s.remove());
+    img.src = EMPTY;
+    emptied.push(img);
+  }
+  // The new source is taken up later: wait, so that the capture does not read the old one.
+  await Promise.all(emptied.map((img) => img.decode().catch(() => {})));
+  return emptied.length;
+}
+
+/**
  * Lists `<img>` elements whose file is clearly larger than `maxScale ×` their displayed size, and elements
  * with a single `url()` background. Marks them `data-lmcap-img="<i>"`. Skips data URLs, SVG and GIF.
  */
@@ -205,21 +232,34 @@ export function listImages(o: { maxScale: number }): ImageCandidate[] {
   const out: ImageCandidate[] = [];
   const skip = (u: string) =>
     !u || u.startsWith('data:') || u.startsWith('blob:') || /\.(svg|gif)(\?|#|$)/i.test(u);
+  // A second round on the same page numbers its images afresh.
+  for (const el of Array.from(document.querySelectorAll('[data-lmcap-img]')))
+    el.removeAttribute('data-lmcap-img');
+  // An element that already shows a smaller copy is listed with the file it came from, to shrink that again.
+  const original = (el: Element, shown: string) =>
+    shown.includes('lmcap-small=') ? el.getAttribute('data-lmcap-orig') : null;
+  const add = (el: Element, kind: 'img' | 'bg', url: string, r: DOMRect) => {
+    el.setAttribute('data-lmcap-img', String(out.length));
+    out.push({ i: out.length, kind, url, w: r.width, h: r.height });
+  };
   for (const img of Array.from(document.images)) {
     const r = img.getBoundingClientRect();
-    if (r.width < 1 || r.height < 1 || !img.naturalWidth || skip(img.currentSrc)) continue;
-    if (img.naturalWidth <= o.maxScale * r.width * 1.4 && img.naturalHeight <= o.maxScale * r.height * 1.4)
-      continue;
-    img.setAttribute('data-lmcap-img', String(out.length));
-    out.push({ i: out.length, kind: 'img', url: img.currentSrc, w: r.width, h: r.height });
+    const from = original(img, img.currentSrc);
+    const url = from ?? img.currentSrc;
+    if (r.width < 1 || r.height < 1 || !img.naturalWidth || skip(url)) continue;
+    const fits =
+      img.naturalWidth <= o.maxScale * r.width * 1.4 && img.naturalHeight <= o.maxScale * r.height * 1.4;
+    if (fits && !from) continue;
+    add(img, 'img', url, r);
   }
   for (const el of Array.from(document.body.querySelectorAll('*'))) {
     const m = /^url\("(.+?)"\)$/.exec(getComputedStyle(el).backgroundImage);
-    if (!m || skip(m[1]!)) continue;
+    if (!m) continue;
+    const url = original(el, m[1]!) ?? m[1]!;
+    if (skip(url)) continue;
     const r = el.getBoundingClientRect();
     if (r.width < 1 || r.height < 1) continue;
-    el.setAttribute('data-lmcap-img', String(out.length));
-    out.push({ i: out.length, kind: 'bg', url: new URL(m[1]!, location.href).href, w: r.width, h: r.height });
+    add(el, 'bg', new URL(url, location.href).href, r);
   }
   return out;
 }
@@ -227,12 +267,9 @@ export function listImages(o: { maxScale: number }): ImageCandidate[] {
 /**
  * Decodes the image bytes (a same-origin blob, so images from other sites work too), draws them at most
  * `maxScale ×` the displayed size and `maxSide` px, encodes JPEG when no pixel is transparent and PNG
- * otherwise, and swaps the result in. Returns the new data URL length, or null when it is not at least
- * 30% smaller than the original.
+ * otherwise. Returns the new data URL, or null when it is not at least 30% smaller than the original.
  */
 export async function resizeImage(o: {
-  i: number;
-  kind: 'img' | 'bg';
   b64: string;
   type: string;
   w: number;
@@ -240,7 +277,7 @@ export async function resizeImage(o: {
   maxScale: number;
   quality: number;
   maxSide: number;
-}): Promise<number | null> {
+}): Promise<string | null> {
   const bin = atob(o.b64);
   const bytes = new Uint8Array(bin.length);
   for (let k = 0; k < bin.length; k++) bytes[k] = bin.charCodeAt(k);
@@ -269,18 +306,33 @@ export async function resizeImage(o: {
   const url = cv.toDataURL(alpha ? 'image/png' : 'image/jpeg', o.quality);
   // Compare like with like: the capture script would send the original as base64.
   if (url.length > o.b64.length * 0.7) return null;
-  const el = document.querySelector(`[data-lmcap-img="${o.i}"]`) as HTMLElement | null;
-  if (!el) return null;
-  if (o.kind === 'img') {
-    const img = el as HTMLImageElement;
-    img.removeAttribute('srcset');
-    img.removeAttribute('sizes');
-    img
-      .closest('picture')
-      ?.querySelectorAll('source')
-      .forEach((s) => s.remove());
-    img.src = url;
-    await img.decode().catch(() => {});
-  } else el.style.setProperty('background-image', `url("${url}")`, 'important');
-  return url.length;
+  return url;
+}
+
+/** Shows the file at `url` in every listed element. Returns how many were changed. */
+export async function swapImages(o: {
+  at: { i: number; kind: 'img' | 'bg' }[];
+  url: string;
+  /** The file the smaller copy was made of, kept on the element. */
+  from?: string;
+}): Promise<number> {
+  let done = 0;
+  for (const { i, kind } of o.at) {
+    const el = document.querySelector(`[data-lmcap-img="${i}"]`) as HTMLElement | null;
+    if (!el) continue;
+    done++;
+    if (o.from) el.setAttribute('data-lmcap-orig', o.from);
+    if (kind === 'img') {
+      const img = el as HTMLImageElement;
+      img.removeAttribute('srcset');
+      img.removeAttribute('sizes');
+      img
+        .closest('picture')
+        ?.querySelectorAll('source')
+        .forEach((s) => s.remove());
+      img.src = o.url;
+      await img.decode().catch(() => {});
+    } else el.style.setProperty('background-image', `url("${o.url}")`, 'important');
+  }
+  return done;
 }

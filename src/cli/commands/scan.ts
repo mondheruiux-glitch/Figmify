@@ -11,8 +11,8 @@ import { applyPreset, buildRunConfig } from '../../config/load.js';
 import { discover, discoverOptionsFrom } from '../../discover/crawler.js';
 import { endpointPrefix, loadContract } from '../../figma/contract.js';
 import { noteReason } from '../../structure/coverage.js';
-import { exploreAuth, exploreStates, exploreWizard } from '../../interactions/explorer.js';
-import { loadInteractionManifest, type Step } from '../../interactions/manifest.js';
+import { exploreRoutes, mergeSizes } from '../../interactions/explore-routes.js';
+import { loadInteractionManifest } from '../../interactions/manifest.js';
 import { log } from '../../log.js';
 import { paths } from '../../paths.js';
 import { planJobs, planStateJobs, unchangedRoutes } from '../../plan.js';
@@ -247,24 +247,6 @@ export async function scan(argv: string[]): Promise<void> {
     const scope = scopeFromConfig(config);
     const vps = new Map(config.viewports.map((v) => [v.id, v]));
     const coverage: string[] = [];
-    const authSeen = new Set<string>();
-    const keep = (
-      routeId: string,
-      vpId: string,
-      name: string,
-      steps: Step[],
-      source: 'auto' | 'anonymous' = 'auto',
-    ) => {
-      store.upsertState(run.id, routeId, {
-        key: `s_${shortHash(name + JSON.stringify(steps) + '[]', 8)}`,
-        name,
-        viewports: [vpId],
-        ready: 'full',
-        mocks: [],
-        steps,
-        source,
-      });
-    };
     // Screens that need a click and keep the URL: the home page's "Grid" view, a tab that swaps the panel.
     const maxViews = config.interactions.maxStatesPerRoute;
     const viewCount = new Map<string, number>();
@@ -320,7 +302,16 @@ export async function scan(argv: string[]): Promise<void> {
       };
       coverage.push(`${c.label.slice(0, 60)}: ${why[c.reason] ?? c.reason}`);
     }
-    for (const route of store.listRoutes(run.id, 'keep')) {
+    const keptRoutes = store.listRoutes(run.id, 'keep');
+    const exploreVps = config.interactions.viewports.flatMap((id) => vps.get(id) ?? []);
+    const found =
+      config.interactions.auto && config.interactions.maxStatesPerRoute > 0
+        ? await exploreRoutes(pool, keptRoutes, exploreVps, config, scope, {
+            onPage: (r, vpId) => progress(`[explore] ${new URL(r.canonical).pathname} (${vpId})`),
+          })
+        : [];
+    // Written in page order, whatever order the pages were explored in.
+    for (const [index, route] of keptRoutes.entries()) {
       const path = new URL(route.canonical).pathname;
       if (manifest) {
         for (const st of manifest.states) {
@@ -337,52 +328,36 @@ export async function scan(argv: string[]): Promise<void> {
           });
         }
       }
-      if (config.interactions.auto && config.interactions.maxStatesPerRoute > 0) {
-        for (const vpId of config.interactions.viewports) {
-          const vp = vps.get(vpId);
-          if (!vp) continue;
-          progress(`[explore] ${path} (${vpId})`);
-          try {
-            for (const st of await exploreStates(pool, route, vp, config, scope))
-              keep(route.id, vpId, st.name, st.steps);
-            const wizard = await exploreWizard(pool, route, vp, config, scope);
-            for (const st of wizard.screens) keep(route.id, vpId, st.name, st.steps);
-            for (const note of wizard.notes) {
-              coverage.push(`${path}: ${note}`);
-              // Also a coverage row, so the Read me, Site map and report list it with a reason.
-              const reason = noteReason(note);
-              store.setCoverage(run.id, {
-                key: `form:${shortHash(`${path}|${note}`, 10)}`,
-                label: path,
-                status: reason === 'unsafe' ? 'skipped' : 'not-captured',
-                reason,
-                detail: { note: note.slice(0, 160) },
-              });
-            }
-            // Sign-in is the same from every page: capture it from the first page that offers it.
-            if (!authSeen.has(vpId)) {
-              const auth = await exploreAuth(pool, route, vp, config, scope);
-              if (auth.length) authSeen.add(vpId);
-              for (const st of auth) keep(route.id, vpId, st.name, st.steps, 'anonymous');
-            }
-          } catch (e) {
-            // One page that will not load must not end the whole scan.
-            if (!(e instanceof AppError)) throw e;
-            coverage.push(`${path}: could not be explored (${e.code})`);
-            store.setCoverage(run.id, {
-              key: `explore:${shortHash(path, 10)}`,
-              label: path,
-              status: 'not-captured',
-              reason: 'failed',
-              detail: { note: `could not be explored (${e.code})` },
-            });
-          }
-        }
+      const f = found[index];
+      if (!f) continue;
+      for (const st of mergeSizes(f.states))
+        store.upsertState(run.id, route.id, { ...st, ready: 'full', mocks: [] });
+      for (const note of f.notes) {
+        coverage.push(`${path}: ${note}`);
+        // Also a coverage row, so the Read me, Site map and report list it with a reason.
+        const reason = noteReason(note);
+        store.setCoverage(run.id, {
+          key: `form:${shortHash(`${path}|${note}`, 10)}`,
+          label: path,
+          status: reason === 'unsafe' ? 'skipped' : 'not-captured',
+          reason,
+          detail: { note: note.slice(0, 160) },
+        });
+      }
+      for (const code of f.failed) {
+        coverage.push(`${path}: could not be explored (${code})`);
+        store.setCoverage(run.id, {
+          key: `explore:${shortHash(path, 10)}`,
+          label: path,
+          status: 'not-captured',
+          reason: 'failed',
+          detail: { note: `could not be explored (${code})` },
+        });
       }
     }
     const notes = [...new Set(coverage)];
     if (notes.length) store.event(run.id, 'coverage', { notes });
-    const { jobs: stateJobs } = planStateJobs(store, run.id, config);
+    const { jobs: stateJobs, shared } = planStateJobs(store, run.id, config);
     store.event(run.id, 'scan.done', { jobs: jobs + stateJobs });
     const kept = result.routes.filter((r) => !r.skipReason).length;
     const authWalls = result.routes.filter((r) => r.skipReason === 'auth-required').length;
@@ -393,6 +368,7 @@ export async function scan(argv: string[]): Promise<void> {
       routes: { kept, skipped: result.routes.length - kept, rejectedLinks: result.rejected.length },
       jobs: jobs + stateJobs,
       stateJobs,
+      ...(shared ? { sameAsOnAnotherPage: shared } : {}),
       unchanged: unchanged.size,
       hidden: result.hidden,
       responsive: { checkedLoads: responsive.loads, skippedSizes: skipped },

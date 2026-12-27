@@ -12,6 +12,8 @@
 - Lighten: a flattened block is one image layer in Figma, not editable shapes. Only blocks with no text and no controls are flattened; turn it off with `lighten.flatten: false` (or per route).
 - Lighten: images are resampled to 2× their displayed size (1× after a size failure), so zooming far into an image in Figma shows less detail than the original file. Opaque images become JPEG.
 - Lighten: an image that cannot be fetched again (blocked, signed URL that expired) is kept as it is.
+- Lighten: a picture in a view that is not displayed (`display: none`) is sent empty, so it is empty in the Figma layers, if the hidden layer is kept at all. Capture that view as its own state to get its pictures, or set `lighten.images: false`.
+- A header, nav or footer control with the same content on many pages is captured on the first page only; the others are listed as "same as". If that one capture fails, none of them has the screen until it is recaptured.
 - Organize: no prototype links across pages. On per-area layouts, links to other areas are NODE hyperlinks in spec cards instead.
 - Organize: a state frame gets a hotspot from its opener's box on the Default frame; wizard steps get none, and a control that is hidden when the page is captured gets none. The spec card and Interaction annotations always name the steps.
 - Organize: Figma allows one flow starting point per frame, so a flow that starts on the same frame as an earlier one (usually Home) has no starting point of its own.

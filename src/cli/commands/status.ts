@@ -1,4 +1,5 @@
 import { captureCalls } from '../../figma/call-budget.js';
+import { etaOf } from '../../eta.js';
 import { parseArgs } from 'node:util';
 import { emit } from '../output.js';
 import { jobLabel, openRun } from '../run-context.js';
@@ -74,6 +75,7 @@ export async function status(argv: string[]): Promise<void> {
       run: run.id,
       status: run.status,
       progress: store.progress(run.id),
+      ...(etaOf(jobs) ? { eta: etaOf(jobs) } : {}),
       failed,
       incomplete,
       ...(large.length ? { large } : {}),

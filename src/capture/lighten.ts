@@ -1,7 +1,10 @@
 import picomatch from 'picomatch';
 import type { BrowserContext, Page } from 'playwright';
 import type { RunConfig } from '../config/schema.js';
+import { createLimiter } from '../util.js';
+import type { CachedImage, ImageCache } from './image-cache.js';
 import {
+  blankHiddenImages,
   blockRect,
   imageDiff,
   isolateBlock,
@@ -9,6 +12,7 @@ import {
   markDenseBlocks,
   replaceWithImage,
   resizeImage,
+  swapImages,
   restoreBlock,
 } from './page-lighten.js';
 
@@ -23,6 +27,9 @@ export const LEVELS = [
 const SIZE_TIMEOUT_BYTES = 8_000_000;
 /** Image files smaller than this are not worth fetching again. */
 const MIN_IMAGE_BYTES = 150_000;
+const FETCHES_AT_ONCE = 6;
+/** A copy is made for a box rounded up to this, so that one made for a screen also serves the next. */
+const BOX_STEP = 100;
 
 /** The level to use next time, after a failure: one higher only when the failure was about size. */
 export function nextLevel(level: number, err: { code: string; message: string }): number {
@@ -106,8 +113,78 @@ export interface LightenReport {
   /** Blocks put back because the page looked different without them. */
   reverted: number;
   images: number;
+  /** Images with no box, emptied so that their files are not sent. */
+  hiddenBlanked: number;
   savedBytes: number;
   ms: number;
+}
+
+const asBase64 = (bytes: number) => Math.ceil((bytes * 4) / 3);
+
+/** The file at `url` when it is one worth shrinking, `null` when it is not, `undefined` when it did not arrive. */
+async function fileOf(
+  ctx: BrowserContext,
+  url: string,
+  cache: ImageCache | undefined,
+): Promise<CachedImage | null | undefined> {
+  const key = `file ${url}`;
+  const kept = cache?.get(key);
+  if (kept !== undefined) return kept;
+  // Same cookies as the page; GET only, for files the page already shows.
+  const res = await ctx.request.get(url, { timeout: 15_000 }).catch(() => null);
+  if (!res?.ok()) return undefined;
+  const body = await res.body().catch(() => null);
+  if (!body) return undefined;
+  const type = res.headers()['content-type'] ?? 'image/png';
+  const worth =
+    body.length >= MIN_IMAGE_BYTES &&
+    type.startsWith('image/') &&
+    !type.includes('svg') &&
+    !type.includes('gif');
+  const file = worth ? { body, type } : null;
+  cache?.set(key, file);
+  return file;
+}
+
+/** The smaller copy of the file at `url` for a box of this size, or `null` when there is none to make. */
+async function copyOf(
+  page: Page,
+  ctx: BrowserContext,
+  url: string,
+  o: { w: number; h: number; level: number; dpr: number; cache?: ImageCache | undefined },
+): Promise<CachedImage | null> {
+  const L = LEVELS[o.level]!;
+  const [w, h] = [o.w, o.h].map((v) => Math.ceil(v / BOX_STEP) * BOX_STEP) as [number, number];
+  const key = `copy ${o.level} ${o.dpr} ${w}x${h} ${url}`;
+  const kept = o.cache?.get(key);
+  if (kept !== undefined) return kept;
+  const file = await fileOf(ctx, url, o.cache);
+  if (!file) return null;
+  const small = await page
+    .evaluate(resizeImage, {
+      w,
+      h,
+      b64: file.body.toString('base64'),
+      type: file.type,
+      maxScale: L.maxScale * o.dpr,
+      quality: L.quality,
+      maxSide: L.maxSide,
+    })
+    // A page that could not do it now says nothing about the next one.
+    .catch(() => undefined);
+  if (small === undefined) return null;
+  let copy: CachedImage | null = null;
+  if (small) {
+    const [head, data] = small.split(',') as [string, string];
+    const body = Buffer.from(data, 'base64');
+    copy = {
+      body,
+      type: head.slice('data:'.length, head.indexOf(';')),
+      saved: Math.max(0, asBase64(file.body.length) - data.length),
+    };
+  }
+  o.cache?.set(key, copy);
+  return copy;
 }
 
 /**
@@ -117,10 +194,11 @@ export interface LightenReport {
 export async function lighten(
   page: Page,
   ctx: BrowserContext,
-  o: { flatten: boolean; images: boolean; dpr: number },
+  o: { flatten: boolean; images: boolean; dpr: number; cache?: ImageCache },
   level: number,
 ): Promise<LightenReport> {
-  const L = LEVELS[Math.max(0, Math.min(level, LEVELS.length - 1))]!;
+  const at = Math.max(0, Math.min(level, LEVELS.length - 1));
+  const L = LEVELS[at]!;
   const t0 = Date.now();
   const r: LightenReport = {
     level,
@@ -128,6 +206,7 @@ export async function lighten(
     flattenedNodes: 0,
     reverted: 0,
     images: 0,
+    hiddenBlanked: 0,
     savedBytes: 0,
     ms: 0,
   };
@@ -143,31 +222,42 @@ export async function lighten(
     }
   }
   if (o.images) {
-    const maxScale = L.maxScale * o.dpr;
-    const list = await page.evaluate(listImages, { maxScale }).catch(() => []);
-    for (const x of list) {
-      // Same cookies as the page; GET only, for files the page already shows.
-      const res = await ctx.request.get(x.url, { timeout: 15_000 }).catch(() => null);
-      if (!res?.ok()) continue;
-      const body = await res.body().catch(() => null);
-      if (!body || body.length < MIN_IMAGE_BYTES) continue;
-      const type = res.headers()['content-type'] ?? 'image/png';
-      if (!type.startsWith('image/') || type.includes('svg') || type.includes('gif')) continue;
-      const n = await page
-        .evaluate(resizeImage, {
-          ...x,
-          b64: body.toString('base64'),
-          type,
-          maxScale,
-          quality: L.quality,
-          maxSide: L.maxSide,
-        })
-        .catch(() => null);
-      if (n !== null) {
-        r.images++;
-        r.savedBytes += Math.max(0, Math.ceil(body.length * (4 / 3)) - n);
-      }
-    }
+    r.hiddenBlanked = await page.evaluate(blankHiddenImages).catch(() => 0);
+    const list = await page.evaluate(listImages, { maxScale: L.maxScale * o.dpr }).catch(() => []);
+    // The capture sends a file once however often the page shows it. Keep it so: one smaller copy, large enough
+    // for the largest use, at an address of its own that only this page can load. Inlined as a data URL it would
+    // be sent again for every use, which can weigh more than the original.
+    const uses = new Map<string, typeof list>();
+    for (const x of list) uses.set(x.url, [...(uses.get(x.url) ?? []), x]);
+    const limit = createLimiter(FETCHES_AT_ONCE);
+    const shrink = async ([url, same]: [string, typeof list]) => {
+      const copy = await copyOf(page, ctx, url, {
+        w: Math.max(...same.map((x) => x.w)),
+        h: Math.max(...same.map((x) => x.h)),
+        level: at,
+        dpr: o.dpr,
+        cache: o.cache,
+      });
+      if (!copy) return;
+      const own = new URL(url);
+      own.hash = '';
+      own.searchParams.set('lmcap-small', String(level));
+      await page.route(own.href, (route) =>
+        route.fulfill({
+          body: copy.body,
+          contentType: copy.type,
+          headers: { 'access-control-allow-origin': '*' },
+        }),
+      );
+      const places = same.map((x) => ({ i: x.i, kind: x.kind }));
+      const changed = await page
+        .evaluate(swapImages, { at: places, url: own.href, from: url })
+        .catch(() => 0);
+      // Added after the wait, not before it: images run side by side.
+      r.images += changed;
+      r.savedBytes += copy.saved ?? 0;
+    };
+    await Promise.all([...uses].map((u) => limit(() => shrink(u))));
   }
   r.ms = Date.now() - t0;
   return r;

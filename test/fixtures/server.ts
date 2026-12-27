@@ -117,6 +117,21 @@ export async function startFixtureServer(port = 0): Promise<Fixture> {
         .end('<!doctype html><title>Login</title><form><input type="password" name="p"></form>');
       return;
     }
+    if (path.startsWith('/shared-menu/')) {
+      // One header menu on every page, and a button in the content with the same name everywhere.
+      const n = path.split('/')[2];
+      const toggle = (id: string) =>
+        `onclick="const t=document.getElementById('${id}');t.hidden=!t.hidden;this.setAttribute('aria-expanded',!t.hidden)"`;
+      res.writeHead(200, { 'content-type': TYPES['.html'] }).end(
+        `<!doctype html><title>${n} | Shop</title>
+        <header><button aria-haspopup="true" aria-expanded="false" ${toggle('m')}>Products</button>
+          <ul id="m" hidden><li><a href="/pricing">Pricing</a></li><li><a href="/about">About</a></li><li><a href="/blog">Blog</a></li></ul></header>
+        <main><h1>${n}</h1>${'<p>Some words.</p>'.repeat(n === 'two' ? 3 : 1)}
+          <button aria-expanded="false" ${toggle('d')}>Details</button>
+          <div id="d" hidden><p>About ${n}</p><p>More on ${n}</p><p>And the rest of ${n}</p></div></main>`,
+      );
+      return;
+    }
     if (path === '/redirect-to') {
       // To a chosen address (another fixture server is another origin).
       res.writeHead(302, { location: url.searchParams.get('to') ?? '/' }).end();

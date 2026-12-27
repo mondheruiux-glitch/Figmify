@@ -43,15 +43,15 @@ describe('estimateRun', () => {
     expect(estimateRun(many, base, scope, { ...opts, maxPages: 20 }).pages).toBe(20);
   });
 
-  it('minutes include organizing, and the note says it is rough', () => {
+  it('counts the scan and the capture apart, plus organizing, and says it is the least', () => {
     const e = estimateRun([], base, scope, opts);
     expect(e.pages).toBe(1);
-    expect(e.minutes).toBe(4);
-    expect(e.note).toMatch(/rough/);
+    expect([e.scanMinutes, e.captureMinutes, e.minutes]).toEqual([1, 2, 6]);
+    expect(e.note).toMatch(/at least/);
   });
 
-  it('a start page with only its own links says it is probably low', () => {
-    expect(estimateRun([], base, scope, { ...opts, basis: 'home-page links' }).note).toMatch(/low/);
+  it('a start page with only its own links says it is probably much more', () => {
+    expect(estimateRun([], base, scope, { ...opts, basis: 'home-page links' }).note).toMatch(/much more/);
   });
 
   it('uses the same limits as the crawler and the handoff preset', () => {

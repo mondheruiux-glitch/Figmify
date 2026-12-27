@@ -2,6 +2,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { BrowserPool } from '../../src/browser/pool.js';
 import { PRESETS } from '../../src/config/viewports.js';
 import { collectControls } from '../../src/interactions/candidates.js';
+import { exploreStates } from '../../src/interactions/explorer.js';
+import { buildRunConfig } from '../../src/config/load.js';
+import type { RouteRow } from '../../src/store/db.js';
 import { classifyControl } from '../../src/interactions/safety.js';
 import { startFixtureServer, type Fixture } from '../fixtures/server.js';
 
@@ -47,5 +50,26 @@ describe('collectControls', () => {
     expect(safe).not.toContain('Delete account');
     expect(safe).not.toContain('Send');
     await page.close();
+  });
+
+  it('knows a header menu from the page content, and the same menu again on another page', async () => {
+    const config = buildRunConfig({
+      url: `${fx.base}/`,
+      figma: 'https://figma.com/design/AbCdEfGhIjKlMnOpQrStUv/x',
+      authorized: true,
+      viewports: 'desktop',
+    });
+    const scope = { origins: [fx.base], pathPrefixes: [], include: [], exclude: [], hashRouting: false };
+    const explore = async (path: string) => {
+      const route = { fetchUrl: fx.base + path } as unknown as RouteRow;
+      const states = await exploreStates(pool, route, PRESETS.desktop!, config, scope);
+      return Object.fromEntries(states.map((s) => [s.name, s.shared]));
+    };
+    const one = await explore('/shared-menu/one');
+    const two = await explore('/shared-menu/two');
+    expect(Object.keys(one).sort()).toEqual(['Menu: Products', 'Open: Details']);
+    expect(one['Menu: Products']).toMatchObject({ region: 'header' });
+    expect(one['Open: Details']).toBeUndefined();
+    expect(two['Menu: Products']).toEqual(one['Menu: Products']);
   });
 });

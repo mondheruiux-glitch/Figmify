@@ -16,6 +16,10 @@ export interface Gap {
 }
 
 const WHY: Record<string, { reason: string; fix: (label: string) => string }> = {
+  shared: {
+    reason: 'the same header or footer control is on many pages, so it is captured once',
+    fix: () => 'nothing to do: its screen is on the page named here',
+  },
   unsafe: {
     reason: 'opening it changes something (a delete, send or pay action)',
     fix: () => 'lmcap never opens it. Capture it by hand if you know it is safe.',
