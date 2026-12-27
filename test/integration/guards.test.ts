@@ -49,6 +49,28 @@ describe('guards', () => {
     await page.close();
   });
 
+  // A popup's first request has no frame yet. Asking for it used to throw and end the whole program.
+  it('guards the first page of a popup, inside the scope and outside it', async () => {
+    const page = await pool.newPage(PRESETS.desktop!, 'capture');
+    await page.goto(`${fx.base}/`);
+    const open = async (url: string) => {
+      const [popup] = await Promise.all([
+        page.context().waitForEvent('page'),
+        page.evaluate((u) => void window.open(u), url),
+      ]);
+      return popup;
+    };
+    const inside = await open(`${fx.base}/about`);
+    await inside.waitForLoadState('load');
+    expect(new URL(inside.url()).pathname).toBe('/about');
+
+    await open('https://example.org/popup');
+    await expect
+      .poll(() => blocked.filter((b) => b.reason === 'off-scope').map((b) => b.url))
+      .toContain('https://example.org/popup');
+    await page.context().close();
+  });
+
   it('blocks images and fonts in discovery mode only', async () => {
     const before = fx.requests.filter((r) => r.path.startsWith('/img/')).length;
     const page = await pool.newPage(PRESETS.desktop!, 'discover');
