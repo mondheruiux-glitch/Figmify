@@ -175,8 +175,13 @@ Components       foundations and icons, then atoms, molecules and organisms: one
 ### How scripts reach Figma
 
 The plugin comes with Claude Code hooks (`hooks/hooks.json`). Claude sends a one-line placeholder to Figma's `use_figma`; the
-hook puts lmcap's script in its place and records the answer. It leaves every other call alone and never approves one for
-you. If hooks are turned off, lmcap still works, more slowly: scripts go in small checked pieces.
+hook puts lmcap's script in its place and records the answer.
+
+So that you are not asked before every step, the hook approves the Figma calls lmcap asked for: its own scripts, the captures
+of the current run, and the look at the file before it, only in the Figma file you gave to `/lmcap`. It leaves every other
+call alone, so Claude Code asks you about those as usual. To be asked every time, add `mcp__figma__use_figma` and
+`mcp__figma__generate_figma_design` to `permissions.ask` in your Claude Code settings.
+If hooks are turned off, lmcap still works, more slowly: scripts go in small checked pieces, and you approve them yourself.
 
 ## Docs
 

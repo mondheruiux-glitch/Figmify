@@ -36,6 +36,13 @@ The same from a shell: `claude plugin marketplace add mondheruiux-glitch/Figmify
 Claude asks one question: do you have the right to capture that site? Then it finds the pages, captures them,
 and organizes the Figma file (Cover, Read me, Site map, Flows, Design tokens, Components, screens).
 
+After your yes it runs by itself: the plugin approves its own Figma steps, only in the file you gave
+([what it approves](../README.md#how-scripts-reach-figma)). It writes to that file without asking again, so use one you are
+happy to have changed.
+
+Run it in Claude Code on your computer. Figma may not offer its capture tool (`generate_figma_design`) in cloud sessions;
+lmcap then says so before it scans.
+
 **The first run installs lmcap** inside the plugin folder: packages, a build, and a Chromium browser of about 150 MB
 in Playwright's shared cache. It takes a few minutes (it is printed step by step with its time). Later runs start at once. After a plugin update the packages are installed again
 (a few seconds; the browser is reused).

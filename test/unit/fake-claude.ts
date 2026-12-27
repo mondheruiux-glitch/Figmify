@@ -39,7 +39,7 @@ export async function useFigma(
   breakIt?: (code: string) => string | null,
 ): Promise<Seen> {
   const pre = before({ fileKey, sessionId: 's1', description: 'd', code });
-  if (pre?.hookSpecificOutput.permissionDecision)
+  if (pre?.hookSpecificOutput.permissionDecision === 'deny')
     return { out: { refused: pre.hookSpecificOutput.permissionDecisionReason }, ran: 0 };
   const input = pre?.hookSpecificOutput.updatedInput ?? { fileKey, code };
   const base = { tool_name: 'mcp__figma__use_figma', tool_input: input };

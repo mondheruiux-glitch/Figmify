@@ -10,6 +10,7 @@ import { ESTIMATE_DEFAULTS, estimateRun, hasSignIn, parseSiteUrl } from '../../d
 import { AppError } from '../../errors.js';
 import { collectAuthButtons } from '../../interactions/page-wizard.js';
 import { paths } from '../../paths.js';
+import { noteStart } from '../../relay/approvals.js';
 import { collectSitemapUrls } from '../../url/sitemap.js';
 import { parseRobots, robotsAllows, type RobotsRules } from '../../url/robots.js';
 import type { Scope } from '../../url/scope.js';
@@ -105,6 +106,7 @@ export async function preflight(argv: string[]): Promise<void> {
     if (signIn && !savedLogin)
       warnings.push('the site has accounts and no login is saved; signed-in screens need one');
 
+    noteStart(fileKey);
     emit({
       ok: true,
       host: site.host,

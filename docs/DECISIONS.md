@@ -154,3 +154,17 @@ Record changes to how lmcap works here: date, what was decided, and why.
 - A page's findings are now merged by key before they are written, with every size they were found at. What a header or
   footer control opened is kept per size, so the "same as" comparison never crosses sizes.
 - Runs have more screens than before and take longer: these screens were missing.
+
+## 2026-12-27 · The hook approves lmcap's own Figma calls (`src/relay/approvals.ts`)
+
+- A run makes over a hundred Figma calls. Asking the user about them made a run that should go by itself wait for clicks.
+  This replaces the earlier rule that the hook never approves a call.
+- lmcap writes down what it is about to ask for, and the hook approves only that: a script it saved for the run, a capture
+  `lmcap next` listed, and, for two hours after `preflight`, the look at the file it was given. Always in that Figma file, never
+  with a field lmcap does not send. Allowing the Figma tools in the skill would have been shorter, but then text on a captured
+  website could lead Claude to change any file of the user without a question.
+- Whether the user may capture the site is still asked: only they know.
+- Without hooks nothing is approved.
+- The skill itself allows only lmcap's launcher and reading its own help pages. `test/e2e/run.mjs` now gives Claude nothing
+  beforehand and lists every call the user would have been asked about (`refused`): it should be empty.
+- When Figma does not offer `generate_figma_design`, the skill stops before the scan and says that no setting changes it.
