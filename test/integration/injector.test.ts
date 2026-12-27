@@ -78,6 +78,39 @@ describe('CaptureInjector', () => {
     await page.close();
   });
 
+  it('stops a too large upload before it leaves, so the same ID still works', async () => {
+    const id = ff.issue();
+    const page = await pool.newPage(PRESETS.desktop!, 'capture');
+    await page.goto(`${fx.base}/about`);
+    const before = ff.submissions.length;
+    await expect(
+      injector.capture(page, id, { timeoutMs: 10_000, maxUploadBytes: 100 }),
+    ).rejects.toMatchObject({
+      code: 'LMC-CAP-006',
+    });
+    await page.waitForTimeout(300); // an upload let through would have arrived by now
+    expect(ff.submissions.length).toBe(before);
+    const r = await injector.capture(page, id, { timeoutMs: 10_000, maxUploadBytes: 1_000_000 });
+    expect(r.status).toBe(200);
+    expect(ff.submissions.at(-1)!.captureId).toBe(id);
+    await page.close();
+  });
+
+  // `lmcap size` answers the upload on this computer. The size gate must hand it on to that, never to Figma.
+  it('leaves an upload that fits to whatever answered it before', async () => {
+    const id = ff.issue();
+    const page = await pool.newPage(PRESETS.desktop!, 'capture');
+    await page.goto(`${fx.base}/about`);
+    await page.route(`${ff.contract.endpointTemplate.replace('{captureId}', id)}**`, (r) =>
+      r.fulfill({ status: 200, body: '{}', headers: { 'access-control-allow-origin': '*' } }),
+    );
+    const before = ff.submissions.length;
+    const r = await injector.capture(page, id, { timeoutMs: 10_000, maxUploadBytes: 1_000_000 });
+    expect(r.status).toBe(200);
+    expect(ff.submissions.length).toBe(before);
+    await page.close();
+  });
+
   it('waits longer than the base timeout while a sized upload is answered', async () => {
     const page = await pool.newPage(PRESETS.desktop!, 'capture');
     await page.goto(`${fx.base}/about`);

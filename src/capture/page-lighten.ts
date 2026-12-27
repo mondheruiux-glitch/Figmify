@@ -21,6 +21,9 @@ export interface ImageCandidate {
  * and no controls (links, buttons, fields, media). Marked blocks get `data-lmcap-flatten="<i>"`.
  */
 export function markDenseBlocks(o: { minNodes: number; maxText: number; maxBlocks: number }): DenseBlock[] {
+  // A second round on the same page numbers its blocks afresh.
+  for (const el of Array.from(document.querySelectorAll('[data-lmcap-flatten]')))
+    el.removeAttribute('data-lmcap-flatten');
   const all = [document.body, ...Array.from(document.body.querySelectorAll('*'))];
   const count = new Map<Element, number>();
   for (let i = all.length - 1; i >= 0; i--) {
@@ -229,21 +232,34 @@ export function listImages(o: { maxScale: number }): ImageCandidate[] {
   const out: ImageCandidate[] = [];
   const skip = (u: string) =>
     !u || u.startsWith('data:') || u.startsWith('blob:') || /\.(svg|gif)(\?|#|$)/i.test(u);
+  // A second round on the same page numbers its images afresh.
+  for (const el of Array.from(document.querySelectorAll('[data-lmcap-img]')))
+    el.removeAttribute('data-lmcap-img');
+  // An element that already shows a smaller copy is listed with the file it came from, to shrink that again.
+  const original = (el: Element, shown: string) =>
+    shown.includes('lmcap-small=') ? el.getAttribute('data-lmcap-orig') : null;
+  const add = (el: Element, kind: 'img' | 'bg', url: string, r: DOMRect) => {
+    el.setAttribute('data-lmcap-img', String(out.length));
+    out.push({ i: out.length, kind, url, w: r.width, h: r.height });
+  };
   for (const img of Array.from(document.images)) {
     const r = img.getBoundingClientRect();
-    if (r.width < 1 || r.height < 1 || !img.naturalWidth || skip(img.currentSrc)) continue;
-    if (img.naturalWidth <= o.maxScale * r.width * 1.4 && img.naturalHeight <= o.maxScale * r.height * 1.4)
-      continue;
-    img.setAttribute('data-lmcap-img', String(out.length));
-    out.push({ i: out.length, kind: 'img', url: img.currentSrc, w: r.width, h: r.height });
+    const from = original(img, img.currentSrc);
+    const url = from ?? img.currentSrc;
+    if (r.width < 1 || r.height < 1 || !img.naturalWidth || skip(url)) continue;
+    const fits =
+      img.naturalWidth <= o.maxScale * r.width * 1.4 && img.naturalHeight <= o.maxScale * r.height * 1.4;
+    if (fits && !from) continue;
+    add(img, 'img', url, r);
   }
   for (const el of Array.from(document.body.querySelectorAll('*'))) {
     const m = /^url\("(.+?)"\)$/.exec(getComputedStyle(el).backgroundImage);
-    if (!m || skip(m[1]!)) continue;
+    if (!m) continue;
+    const url = original(el, m[1]!) ?? m[1]!;
+    if (skip(url)) continue;
     const r = el.getBoundingClientRect();
     if (r.width < 1 || r.height < 1) continue;
-    el.setAttribute('data-lmcap-img', String(out.length));
-    out.push({ i: out.length, kind: 'bg', url: new URL(m[1]!, location.href).href, w: r.width, h: r.height });
+    add(el, 'bg', new URL(url, location.href).href, r);
   }
   return out;
 }
@@ -297,12 +313,15 @@ export async function resizeImage(o: {
 export async function swapImages(o: {
   at: { i: number; kind: 'img' | 'bg' }[];
   url: string;
+  /** The file the smaller copy was made of, kept on the element. */
+  from?: string;
 }): Promise<number> {
   let done = 0;
   for (const { i, kind } of o.at) {
     const el = document.querySelector(`[data-lmcap-img="${i}"]`) as HTMLElement | null;
     if (!el) continue;
     done++;
+    if (o.from) el.setAttribute('data-lmcap-orig', o.from);
     if (kind === 'img') {
       const img = el as HTMLImageElement;
       img.removeAttribute('srcset');

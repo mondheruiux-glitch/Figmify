@@ -187,6 +187,38 @@ describe('page-lighten', () => {
     expect(await run(60)).toEqual([60, 1, true]);
   });
 
+  it('can run again on one page, harder, and shrinks each image from its original', async () => {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await page.route('**/big.png', (r) => r.fulfill({ body: bigPng, contentType: 'image/png' }));
+    await page.goto(`${fx.base}/`);
+    await page.evaluate(async () => {
+      document.body.innerHTML =
+        '<img src="/big.png" width="600" height="400">' +
+        '<div style="width:600px;height:400px;background-image:url(/big.png)"></div>';
+      await document.images[0]!.decode();
+    });
+    const fetched: string[] = [];
+    const get = async (url: string) => {
+      fetched.push(new URL(url).pathname + new URL(url).search);
+      return { ok: () => true, body: async () => bigPng, headers: () => ({ 'content-type': 'image/png' }) };
+    };
+    const ctx = { request: { get } } as unknown as BrowserContext;
+    const shown = () =>
+      page.evaluate(async () => {
+        const img = document.images[0]!;
+        await img.decode();
+        const bg = getComputedStyle(document.querySelector('div')!).backgroundImage;
+        return [img.naturalWidth, new URL(img.src).search, bg.includes(new URL(img.src).search)];
+      });
+    const first = await lighten(page, ctx, { flatten: false, images: true, dpr: 1 }, 0);
+    expect(await shown()).toEqual([1200, '?lmcap-small=0', true]);
+    const second = await lighten(page, ctx, { flatten: false, images: true, dpr: 1 }, 2);
+    expect(await shown()).toEqual([600, '?lmcap-small=2', true]);
+    expect([first.images, second.images]).toEqual([2, 2]);
+    expect(fetched).toEqual(['/big.png', '/big.png']);
+    await page.close();
+  });
+
   it('keeps a flattened block when the page looks the same without its layers', async () => {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     await page.goto(`${fx.base}/heavy`);

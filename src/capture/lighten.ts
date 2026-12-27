@@ -189,7 +189,7 @@ export async function lighten(
         }),
       );
       const at = same.map((x) => ({ i: x.i, kind: x.kind }));
-      r.images += await page.evaluate(swapImages, { at, url: own.href }).catch(() => 0);
+      r.images += await page.evaluate(swapImages, { at, url: own.href, from: url }).catch(() => 0);
       r.savedBytes += Math.max(0, b64.length - data.length);
     }
   }

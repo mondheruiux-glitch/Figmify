@@ -13,6 +13,7 @@ import { callUi, probeUiStates } from '../capture/ui-states.js';
 import { settle, settleUnfrozen } from '../capture/page-scripts.js';
 import { readyOptionsFor } from '../capture/ready.js';
 import { RunConfigSchema, type RunConfig } from '../config/schema.js';
+import type { CaptureResult } from '../figma/injector.js';
 import { AppError, toAppError } from '../errors.js';
 import type { FigmaContract } from '../figma/contract.js';
 import { log } from '../log.js';
@@ -164,25 +165,54 @@ export async function startDaemon(o: {
               // After the facts (they need the real links), before the capture: make heavy pages light.
               const lo = lightenOptionsFor(st.config, p.finalUrl);
               const dpr = st.config.viewports.find((v) => v.id === job.viewportId)?.deviceScaleFactor ?? 1;
-              const lt = lo.enabled
-                ? await lighten(page, page.context(), { ...lo, dpr }, job.lightenLevel)
-                : null;
+              let level = job.lightenLevel;
+              const shrink = () =>
+                lo.enabled ? lighten(page!, page!.context(), { ...lo, dpr }, level) : null;
+              let lt = await shrink();
               const hasText = await page
                 .evaluate(() => document.body.innerText.trim().length > 0)
                 .catch(() => false);
-              // A page that stayed over the run's budget at the hardest level, or on its last attempt, is sent
-              // anyway as long as Figma takes it.
-              const lastTry =
-                job.lightenLevel >= LEVELS.length - 1 || job.attempts >= st.config.run.maxAttempts;
               const heightPx = await page
                 .evaluate(() => document.documentElement.scrollHeight)
                 .catch(() => 0);
-              const cap = await st.rt.injector.capture(page, captureId, {
-                // A retry after a size problem also gets longer for the page to be read.
-                timeoutMs: Math.min(300_000, st.config.run.captureTimeoutMs * (1 + job.lightenLevel)),
-                maxUploadBytes: lastTry ? o.contract.maxBytes : st.config.run.maxUploadBytes,
-                uploadFloorBps: st.config.run.uploadFloorBps,
-              });
+              let cap: CaptureResult;
+              for (let again = 0; ; again++) {
+                // A page that stayed over the run's budget at the hardest level, or on its last attempt, is sent
+                // anyway as long as Figma takes it.
+                const lastTry = level >= LEVELS.length - 1 || job.attempts >= st.config.run.maxAttempts;
+                try {
+                  cap = await st.rt.injector.capture(page, captureId, {
+                    // A retry after a size problem also gets longer for the page to be read.
+                    timeoutMs: Math.min(300_000, st.config.run.captureTimeoutMs * (1 + level)),
+                    maxUploadBytes: lastTry ? o.contract.maxBytes : st.config.run.maxUploadBytes,
+                    uploadFloorBps: st.config.run.uploadFloorBps,
+                  });
+                  break;
+                } catch (e) {
+                  // Too large, and stopped before Figma saw it: make this page lighter and send it again with the
+                  // same capture ID, so that neither the page load nor the ID is lost.
+                  const err = toAppError(e, 'LMC-CAP-002', true);
+                  const next = nextLevel(level, err);
+                  if (err.code !== 'LMC-CAP-006' || again >= 2 || !lo.enabled || next === level) throw e;
+                  level = next;
+                  store.setLightenLevel(jobId, level);
+                  log('info', 'capture.retry', {
+                    job: jobId,
+                    lighten: level,
+                    detail: err.message.slice(0, 80),
+                  });
+                  const more = await shrink();
+                  if (lt && more)
+                    lt = {
+                      ...more,
+                      // What the first round did stays done; images are counted anew from their originals.
+                      flattened: lt.flattened + more.flattened,
+                      flattenedNodes: lt.flattenedNodes + more.flattenedNodes,
+                      hiddenBlanked: lt.hiddenBlanked + more.hiddenBlanked,
+                      ms: lt.ms + more.ms,
+                    };
+                }
+              }
               store.applyJobEvent(jobId, { type: 'submitted' }, limits(st.config));
               store.setTimings(jobId, {
                 navMs: p.navMs,
@@ -217,7 +247,7 @@ export async function startDaemon(o: {
                 attempt: job.attempts,
                 bytes: cap.bodyBytes ?? cap.uploadBytes ?? -1,
                 uploadMs: cap.ms,
-                lighten: job.lightenLevel,
+                lighten: level,
               });
               results[idx] = { job: jobId, ok: true, ms: Date.now() - t0 };
             } catch (e) {

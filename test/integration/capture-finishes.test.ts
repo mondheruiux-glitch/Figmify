@@ -66,18 +66,19 @@ describe('captures finish with no option set', () => {
       store.updateRoute(row.id, { status: 'keep' });
     }
     const { jobs } = planJobs(store, run.id, config);
-    for (let round = 0; round < 4; round++) {
-      const queued = store.listJobs(run.id).filter((j) => j.status === 'queued');
-      if (!queued.length) break;
-      for (const j of queued) store.setJobParent(j.id, '1:1');
-      await daemonRequest<{ results: CaptureOutcome[] }>(socket, '/capture', {
-        runId: run.id,
-        pairs: queued.map((j) => ({ jobId: j.id, captureId: ff.issue() })),
-      });
-    }
+    const queued = store.listJobs(run.id);
+    for (const j of queued) store.setJobParent(j.id, '1:1');
+    const tickets = queued.map((j) => ({ jobId: j.id, captureId: ff.issue() }));
+    await daemonRequest<{ results: CaptureOutcome[] }>(socket, '/capture', { runId: run.id, pairs: tickets });
     const done = store.listJobs(run.id);
     expect(jobs).toBe(2);
     expect(done.map((j) => j.status)).toEqual(['submitted', 'submitted']);
+    // The heavy page was made lighter and sent again in the same attempt, with the same ID, up to the last level.
+    expect(done.map((j) => [j.attempts, j.lightenLevel])).toEqual([
+      [1, 2],
+      [1, 0],
+    ]);
+    expect(ff.submissions.map((s) => s.captureId).sort()).toEqual(tickets.map((t) => t.captureId).sort());
     expect(Math.max(...done.map((j) => Number(j.timings?.heightPx)))).toBeGreaterThan(10_000);
     const large = store.listEvents(run.id, 'job.large');
     expect(large).toHaveLength(1);
