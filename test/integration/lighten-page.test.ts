@@ -1,5 +1,6 @@
 import { chromium, type Browser, type BrowserContext } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { ImageCache } from '../../src/capture/image-cache.js';
 import { lighten } from '../../src/capture/lighten.js';
 import {
   blankHiddenImages,
@@ -217,6 +218,44 @@ describe('page-lighten', () => {
     expect([first.images, second.images]).toEqual([2, 2]);
     expect(fetched).toEqual(['/big.png', '/big.png']);
     await page.close();
+  });
+
+  it('fetches and shrinks a file once per run, and makes a larger copy for a larger use', async () => {
+    let asked = 0;
+    const get = async () => {
+      asked++;
+      return { ok: () => true, body: async () => bigPng, headers: () => ({ 'content-type': 'image/png' }) };
+    };
+    const ctx = { request: { get } } as unknown as BrowserContext;
+    const cache = new ImageCache();
+    const show = async (width: number, height: number) => {
+      const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+      await page.route('**/big.png', (r) => r.fulfill({ body: bigPng, contentType: 'image/png' }));
+      await page.goto(`${fx.base}/`);
+      await page.evaluate(
+        async ([w, h]) => {
+          document.body.innerHTML = `<img src="/big.png" width="${w}" height="${h}">`;
+          await document.images[0]!.decode();
+        },
+        [width, height],
+      );
+      await lighten(page, ctx, { flatten: false, images: true, dpr: 1, cache }, 0);
+      const out = await page.evaluate(async () => {
+        const img = document.images[0]!;
+        await img.decode();
+        const bytes = new Uint8Array(await (await fetch(img.src)).arrayBuffer());
+        return [img.naturalWidth, bytes.length] as const;
+      });
+      await page.close();
+      return out;
+    };
+    const first = await show(560, 370);
+    // The next screen shows it a little smaller: the same copy, made for 600 × 400.
+    expect(await show(520, 340)).toEqual(first);
+    expect(first[0]).toBe(1200);
+    expect(asked).toBe(1);
+    expect((await show(900, 600))[0]).toBe(1800);
+    expect(asked).toBe(1);
   });
 
   it('keeps a flattened block when the page looks the same without its layers', async () => {

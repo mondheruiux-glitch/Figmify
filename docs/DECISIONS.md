@@ -92,3 +92,12 @@ Record changes to how lmcap works here: date, what was decided, and why.
   fail the audit: the file is right, the website is not, and the design is not changed silently.
 - Tested on three unlike pages (`test/fixtures/sites`) in a mock Figma that computes Auto Layout (`figma-layout.ts`).
 - `kit-audit` is gone; the audit of the file has its rules.
+
+## 2026-12-27 · A picture is fetched and shrunk once in a run (`src/capture/image-cache.ts`)
+
+- The next screen mostly shows the same pictures. Fetching and shrinking them again, one after another, was most of the
+  time spent making a page lighter. They are now fetched 6 at a time, and originals and copies are kept while the run's
+  daemon lives.
+- A copy is made for the shown box rounded up to the next 100 px, so one made for a screen is never too small for another.
+- "Not worth shrinking" is kept too. The cache holds 256 MB at most, oldest out first, and belongs to one run: a run can
+  have a login.

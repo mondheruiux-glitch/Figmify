@@ -2,6 +2,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { existsSync, unlinkSync } from 'node:fs';
 import { AssetCache } from '../browser/asset-cache.js';
 import { finalCheck } from '../capture/complete.js';
+import { ImageCache } from '../capture/image-cache.js';
 import { LEVELS, lighten, lightenOptionsFor, nextLevel } from '../capture/lighten.js';
 import { collectScreenFacts } from '../capture/page-screen-facts.js';
 import type { Step } from '../interactions/manifest.js';
@@ -39,6 +40,8 @@ interface RunState {
   rt: Runtime;
   preparer: Preparer;
   config: RunConfig;
+  /** Images already shrunk for this run. */
+  images: ImageCache;
 }
 
 export async function startDaemon(o: {
@@ -70,6 +73,7 @@ export async function startDaemon(o: {
       st = {
         rt,
         config,
+        images: new ImageCache(),
         preparer: new Preparer(
           rt,
           new Map(config.viewports.map((v) => [v.id, v])),
@@ -167,7 +171,7 @@ export async function startDaemon(o: {
               const dpr = st.config.viewports.find((v) => v.id === job.viewportId)?.deviceScaleFactor ?? 1;
               let level = job.lightenLevel;
               const shrink = () =>
-                lo.enabled ? lighten(page!, page!.context(), { ...lo, dpr }, level) : null;
+                lo.enabled ? lighten(page!, page!.context(), { ...lo, dpr, cache: st.images }, level) : null;
               let lt = await shrink();
               const hasText = await page
                 .evaluate(() => document.body.innerText.trim().length > 0)
