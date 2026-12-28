@@ -18,15 +18,18 @@ lmcap fills that file with the screens, flows, design tokens and components.
 
 ## Install
 
-In Claude Code (details, requirements and updating: [docs/INSTALL.md](docs/INSTALL.md)):
+You install lmcap straight from this repository's link. You do not download or clone anything yourself. In a terminal:
 
-```text
-/plugin marketplace add mondheruiux-glitch/Figmify
-/plugin install lmcap@figmify
+```bash
+claude plugin marketplace add https://github.com/mondheruiux-glitch/Figmify
+claude plugin install lmcap@figmify
 ```
 
-Then run `/lmcap:lmcap <site-url> <your-Figma-File-link>`. The first run installs lmcap and a browser (a few minutes).
-Figma's MCP server must be connected to Claude Code first.
+The install warns that "the packages it lists were not installed, because it uses a yarn or pnpm lockfile". You can ignore
+it: lmcap installs them itself, with a browser, the first time it runs (a few minutes).
+
+Then restart Claude Code and run `/lmcap:lmcap <site-url> <your-Figma-File-link>`. You need Node 24 or newer, and Figma's
+MCP server connected to Claude Code. Details and updating: [docs/INSTALL.md](docs/INSTALL.md).
 
 ## Develop
 
