@@ -18,14 +18,18 @@ lmcap is a Claude Code plugin. You do not clone this repository to use it.
 
 ## Install
 
-In Claude Code:
+In a terminal, straight from the repository's link:
 
-```text
-/plugin marketplace add mondheruiux-glitch/Figmify
-/plugin install lmcap@figmify
+```bash
+claude plugin marketplace add https://github.com/mondheruiux-glitch/Figmify
+claude plugin install lmcap@figmify
 ```
 
-The same from a shell: `claude plugin marketplace add mondheruiux-glitch/Figmify`, then `claude plugin install lmcap@figmify`.
+Then restart Claude Code. The same inside Claude Code: `/plugin marketplace add https://github.com/mondheruiux-glitch/Figmify`,
+then `/plugin install lmcap@figmify`.
+
+The install warns that "the packages it lists were not installed, because it uses a yarn or pnpm lockfile, which plugin
+installs do not support". You can ignore it: lmcap installs its packages itself on the first run (below).
 
 ## Run it
 
