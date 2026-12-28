@@ -27,7 +27,7 @@ Install this for me: https://github.com/mondheruiux-glitch/Figmify
 Claude installs everything, and Claude Code asks you to approve its commands. Then you do three things:
 
 1. Restart Claude Code.
-2. Connect your Figma account: type `/mcp`, choose `figma`, then **Authenticate**, and allow it in the browser.
+2. Connect your Figma account: type `/mcp`, choose `figma` (listed as `plugin:lmcap:figma`), then **Authenticate**, and allow it in the browser.
 3. Give Claude two links: the website, and a Figma Design file you can edit. Then wait.
 
 ### Steps for Claude, when asked to install this
@@ -203,8 +203,9 @@ hook puts lmcap's script in its place and records the answer.
 
 So that you are not asked before every step, the hook approves the Figma calls lmcap asked for: its own scripts, the captures
 of the current run, and the look at the file before it, only in the Figma file you gave to `/lmcap`. It leaves every other
-call alone, so Claude Code asks you about those as usual. To be asked every time, add `mcp__figma__use_figma` and
-`mcp__figma__generate_figma_design` to `permissions.ask` in your Claude Code settings.
+call alone, so Claude Code asks you about those as usual. To be asked every time, add
+`mcp__plugin_lmcap_figma__use_figma` and `mcp__plugin_lmcap_figma__generate_figma_design` to `permissions.ask` in your
+Claude Code settings (if you had connected Figma yourself before: `mcp__figma__use_figma`, `mcp__figma__generate_figma_design`).
 If hooks are turned off, lmcap still works, more slowly: scripts go in small checked pieces, and you approve them yourself.
 
 ## Docs

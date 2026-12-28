@@ -47,6 +47,11 @@ describe('plugin manifests', () => {
     expect(readme).toContain('node "<installPath>/bin/lmcap.mjs" doctor');
   });
 
+  it('the permission names in the README are those of the connection the plugin brings', () => {
+    const [server] = Object.keys(plugin.mcpServers);
+    expect(read('README.md')).toContain(`mcp__plugin_${plugin.name}_${server}__use_figma`);
+  });
+
   it('the launcher exists and the skill sits where plugins look for it', () => {
     expect(read('bin/lmcap.mjs').startsWith('#!/usr/bin/env node')).toBe(true);
     expect(read('skills/lmcap/SKILL.md')).toMatch(/^---\nname: lmcap\n/);
