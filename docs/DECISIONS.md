@@ -175,3 +175,12 @@ Record changes to how lmcap works here: date, what was decided, and why.
   component and the audit always said 0%. The stand-in now builds the layers the page really had, the way
   `test/integration/site-scene.ts` already did; both use the same code.
 - It is still a model of a capture. Only a run with real Figma shows how its own layers fit.
+
+## 2026-12-28 · Installing is one message to Claude; the plugin brings Figma's connection
+
+- Users paste the repository's link and ask Claude to install it. The README says what Claude then does, including the
+  first-run setup, so the first capture does not wait for packages and a browser.
+- `.claude-plugin/plugin.json` declares Figma's MCP server, so there is no `claude mcp add`. A user who had connected
+  Figma already keeps theirs: Claude Code does not start a second one with the same address.
+- Signing in to Figma stays the user's step. `claude mcp login` refuses to run without a real terminal, which is how Claude
+  runs commands.

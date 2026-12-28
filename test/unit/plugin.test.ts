@@ -36,6 +36,17 @@ describe('plugin manifests', () => {
     expect(read('.gitignore')).toMatch(/^\.lmcap-built$/m);
   });
 
+  it('brings the connection to Figma, so a new user only signs in', () => {
+    expect(plugin.mcpServers).toEqual({ figma: { type: 'http', url: 'https://mcp.figma.com/mcp' } });
+  });
+
+  it('the install steps Claude follows use this repository and these names', () => {
+    const readme = read('README.md');
+    expect(readme).toContain(`claude plugin marketplace add ${plugin.repository}`);
+    expect(readme).toContain(`claude plugin install ${plugin.name}@${market.name}`);
+    expect(readme).toContain('node "<installPath>/bin/lmcap.mjs" doctor');
+  });
+
   it('the launcher exists and the skill sits where plugins look for it', () => {
     expect(read('bin/lmcap.mjs').startsWith('#!/usr/bin/env node')).toBe(true);
     expect(read('skills/lmcap/SKILL.md')).toMatch(/^---\nname: lmcap\n/);

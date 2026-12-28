@@ -65,5 +65,8 @@ describe('what the hook approves', () => {
     expect(decision('whoami', {}, 'bank')).toBeUndefined();
     expect(decision('create_session', { fileKey: 'mine' }, 'bank')).toBeUndefined();
     expect(decision('whoami', {}, 'claude_ai_Figma')).toBe('allow');
+    // The connection the plugin brings has this name.
+    expect(decision('whoami', {}, 'plugin_lmcap_figma')).toBe('allow');
+    expect(decision('create_session', { fileKey: 'mine' }, 'plugin_lmcap_figma')).toBe('allow');
   });
 });

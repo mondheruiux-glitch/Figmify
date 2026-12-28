@@ -8,14 +8,14 @@ Read this only when SKILL.md sends you here. `lmcap …` means the launcher call
 and web sessions). Nothing can be captured here, and hooks or settings do not change that: stop and say "Run /lmcap in
 Claude Code on your computer: this session does not have Figma's capture tool."
 
-Neither is there → Figma's MCP server is not connected: stop and tell the user, in these words:
+Neither is there → the user has not signed in to Figma: stop and tell them, in these words:
 
 ```text
-Figma's MCP server is not connected. Connect it, then run /lmcap again:
-  claude mcp add --transport http figma https://mcp.figma.com/mcp
-  then, inside Claude Code: /mcp → figma → Authenticate
-(Figma's own steps: https://developers.figma.com/docs/figma-mcp-server/)
+Connect your Figma account once: type /mcp, choose figma, then Authenticate, and allow it in the browser.
+Then give me the two links again.
 ```
+
+No `figma` in their `/mcp` list → `claude mcp add --transport http figma https://mcp.figma.com/mcp`, then the same.
 
 ## A Figma step failed
 
