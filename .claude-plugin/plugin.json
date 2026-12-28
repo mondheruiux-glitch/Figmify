@@ -1,11 +1,12 @@
 {
   "name": "lmcap",
   "displayName": "lmcap: website to Figma",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "description": "Capture an authorized website, every screen, state and flow, into a Figma Design file as editable layers, with design tokens and components.",
   "author": { "name": "lmcap contributors" },
   "homepage": "https://github.com/mondheruiux-glitch/Figmify",
   "repository": "https://github.com/mondheruiux-glitch/Figmify",
   "license": "MIT",
+  "mcpServers": { "figma": { "type": "http", "url": "https://mcp.figma.com/mcp" } },
   "keywords": ["figma", "playwright", "design-tokens", "website-capture"]
 }

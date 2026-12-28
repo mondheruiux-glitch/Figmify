@@ -6,19 +6,12 @@ lmcap is a Claude Code plugin. You do not clone this repository to use it.
 
 - **Claude Code** 2.1.275 or newer, on macOS, Linux, or Windows through WSL.
 - **Node 24 or newer** (`node --version`). Get it from nodejs.org.
-- **Figma's MCP server connected to Claude Code**, with a Figma account that can edit the Design file you capture into.
-  Figma's own steps: https://developers.figma.com/docs/figma-mcp-server/. In short:
-
-  ```bash
-  claude mcp add --transport http figma https://mcp.figma.com/mcp
-  ```
-
-  then, inside Claude Code, run `/mcp`, choose `figma`, and sign in.
-  Which Figma plans and seats can use the MCP server, and its rate limits, are Figma's to set: check their page.
+- A **Figma account** that can edit the Design file you capture into.
 
 ## Install
 
-In a terminal, straight from the repository's link:
+The easy way is to ask Claude Code: `Install this for me: https://github.com/mondheruiux-glitch/Figmify`
+(it follows [the steps in the README](../README.md#install-ask-claude)). By hand, in a terminal:
 
 ```bash
 claude plugin marketplace add https://github.com/mondheruiux-glitch/Figmify
@@ -30,6 +23,13 @@ then `/plugin install lmcap@figmify`.
 
 The install warns that "the packages it lists were not installed, because it uses a yarn or pnpm lockfile, which plugin
 installs do not support". You can ignore it: lmcap installs its packages itself on the first run (below).
+
+## Connect Figma (once)
+
+The plugin brings the connection to Figma's MCP server (`https://mcp.figma.com/mcp`). In Claude Code, type `/mcp`, choose
+`figma`, then **Authenticate**, and allow it in the browser. If you connected Figma before, Claude Code uses that one and
+there is nothing to do. Which Figma plans and seats can use the MCP server, and its rate limits, are Figma's to set:
+https://developers.figma.com/docs/figma-mcp-server/
 
 ## Run it
 

@@ -16,20 +16,41 @@ content can be copyrighted or personal data: keep the Figma file as private as t
 
 lmcap fills that file with the screens, flows, design tokens and components.
 
-## Install
+## Install: ask Claude
 
-You install lmcap straight from this repository's link. You do not download or clone anything yourself. In a terminal:
+Paste this into Claude Code on your computer:
+
+```text
+Install this for me: https://github.com/mondheruiux-glitch/Figmify
+```
+
+Claude installs everything, and Claude Code asks you to approve its commands. Then you do three things:
+
+1. Restart Claude Code.
+2. Connect your Figma account: type `/mcp`, choose `figma`, then **Authenticate**, and allow it in the browser.
+3. Give Claude two links: the website, and a Figma Design file you can edit. Then wait.
+
+### Steps for Claude, when asked to install this
+
+Do them yourself and in this order. Do not clone or build this repository.
+
+1. Run `node --version`. It must be 24 or newer: if it is older or missing, ask the user, then install it.
+2. Run `claude plugin marketplace add https://github.com/mondheruiux-glitch/Figmify`, then `claude plugin install lmcap@figmify`.
+   A warning that packages "were not installed, because it uses a yarn or pnpm lockfile" is expected: go on.
+   If there is no `claude` command, ask the user to type the same two commands as `/plugin …` in Claude Code.
+3. Set lmcap up now, so the first capture does not wait: run `claude plugin list --json`, take `installPath` of
+   `lmcap@figmify`, and run `node "<installPath>/bin/lmcap.mjs" doctor` (timeout 10 minutes). It must print `"ok":true`.
+4. Tell the user, in short words, the three things above. The install brings Figma's connection with it, so do not run
+   `claude mcp add`. The sign-in is theirs: it cannot be done for them.
+
+### By hand
 
 ```bash
 claude plugin marketplace add https://github.com/mondheruiux-glitch/Figmify
 claude plugin install lmcap@figmify
 ```
 
-The install warns that "the packages it lists were not installed, because it uses a yarn or pnpm lockfile". You can ignore
-it: lmcap installs them itself, with a browser, the first time it runs (a few minutes).
-
-Then restart Claude Code and run `/lmcap:lmcap <site-url> <your-Figma-File-link>`. You need Node 24 or newer, and Figma's
-MCP server connected to Claude Code. Details and updating: [docs/INSTALL.md](docs/INSTALL.md).
+Then the three things above. Details, requirements and updating: [docs/INSTALL.md](docs/INSTALL.md).
 
 ## Develop
 

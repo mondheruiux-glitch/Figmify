@@ -8,6 +8,8 @@ Design decisions are recorded in `docs/DECISIONS.md`, in the same change that ma
 is better. Never add rules, names or values for one website, never repair a user's Figma file by hand, and never commit a
 user's links, file keys, site names or run logs. The work plan is `docs/PLAN.md`.
 
+Asked to install lmcap for a user (not to work on it)? Follow "Install: ask Claude" in `README.md`; do not build this checkout.
+
 ## Commands
 
 - `pnpm check`: format check, typecheck, tests, build. Run before saying work is done.
