@@ -28,7 +28,18 @@ installs do not support". You can ignore it: lmcap installs its packages itself 
 
 The plugin brings the connection to Figma's MCP server (`https://mcp.figma.com/mcp`). In Claude Code, type `/mcp`, choose
 `figma` (listed as `plugin:lmcap:figma`), then **Authenticate**, and allow it in the browser. If you connected Figma before, Claude Code uses that one and
-there is nothing to do. Which Figma plans and seats can use the MCP server, and its rate limits, are Figma's to set:
+there is nothing to do.
+
+The desktop app may not have the `/mcp` menu. Sign in from a Terminal instead, then click **Allow** on the Figma page that
+opens:
+
+```bash
+claude mcp login plugin:lmcap:figma
+```
+
+If the Terminal does not know `claude`, ask Claude in the app for this command with the full path to its program.
+
+Which Figma plans and seats can use the MCP server, and its rate limits, are Figma's to set:
 https://developers.figma.com/docs/figma-mcp-server/
 
 ## Run it

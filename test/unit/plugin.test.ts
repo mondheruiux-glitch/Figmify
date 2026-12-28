@@ -52,6 +52,13 @@ describe('plugin manifests', () => {
     expect(read('README.md')).toContain(`mcp__plugin_${plugin.name}_${server}__use_figma`);
   });
 
+  it('gives the sign-in command for the connection the plugin brings, where there is no /mcp menu', () => {
+    const [server] = Object.keys(plugin.mcpServers);
+    const login = `mcp login plugin:${plugin.name}:${server}`;
+    for (const file of ['README.md', 'docs/INSTALL.md', 'skills/lmcap/reference/problems.md'])
+      expect(read(file), file).toContain(login);
+  });
+
   it('the launcher exists and the skill sits where plugins look for it', () => {
     expect(read('bin/lmcap.mjs').startsWith('#!/usr/bin/env node')).toBe(true);
     expect(read('skills/lmcap/SKILL.md')).toMatch(/^---\nname: lmcap\n/);

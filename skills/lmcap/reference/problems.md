@@ -15,6 +15,16 @@ Connect your Figma account once: type /mcp, choose figma (plugin:lmcap:figma), t
 Then give me the two links again.
 ```
 
+No `/mcp` menu (some desktop app versions), or they cannot find it → run `echo "$CLAUDE_CODE_EXECPATH"`, then give them this,
+with the printed path in place of `<claude>`:
+
+```text
+Paste this into a Terminal (or press Run), then click Allow on the Figma page that opens:
+  "<claude>" mcp login plugin:lmcap:figma
+```
+
+`claude mcp list` shows the name to use: `figma` if they had connected Figma themselves.
+
 No `figma` in their `/mcp` list → `claude mcp add --transport http figma https://mcp.figma.com/mcp`, then the same.
 
 ## A Figma step failed
