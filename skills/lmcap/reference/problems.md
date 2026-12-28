@@ -11,7 +11,7 @@ Claude Code on your computer: this session does not have Figma's capture tool."
 Neither is there → the user has not signed in to Figma: stop and tell them, in these words:
 
 ```text
-Connect your Figma account once: type /mcp, choose figma, then Authenticate, and allow it in the browser.
+Connect your Figma account once: type /mcp, choose figma (plugin:lmcap:figma), then Authenticate, and allow it in the browser.
 Then give me the two links again.
 ```
 

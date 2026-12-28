@@ -27,7 +27,7 @@ installs do not support". You can ignore it: lmcap installs its packages itself 
 ## Connect Figma (once)
 
 The plugin brings the connection to Figma's MCP server (`https://mcp.figma.com/mcp`). In Claude Code, type `/mcp`, choose
-`figma`, then **Authenticate**, and allow it in the browser. If you connected Figma before, Claude Code uses that one and
+`figma` (listed as `plugin:lmcap:figma`), then **Authenticate**, and allow it in the browser. If you connected Figma before, Claude Code uses that one and
 there is nothing to do. Which Figma plans and seats can use the MCP server, and its rate limits, are Figma's to set:
 https://developers.figma.com/docs/figma-mcp-server/
 
