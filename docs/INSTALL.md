@@ -53,7 +53,7 @@ repeated pages such as blog posts enough? Then it finds the pages, captures them
 and organizes the Figma file (Cover, Read me, Site map, Flows, Design tokens, Components, screens).
 
 After your yes it runs by itself: the plugin approves its own Figma steps, only in the file you gave
-([what it approves](../README.md#how-scripts-reach-figma)). It writes to that file without asking again, so use one you are
+([what it approves](REFERENCE.md#how-scripts-reach-figma)). It writes to that file without asking again, so use one you are
 happy to have changed.
 
 Run it in Claude Code on your computer. Figma may not offer its capture tool (`generate_figma_design`) in cloud sessions;
@@ -105,4 +105,4 @@ If the login page is on another host than the site (`auth.example.com` for `app.
 
 ## Use it only on sites you may capture
 
-See the note at the top of the [README](../README.md).
+See [the rules in the README](../README.md#rules).

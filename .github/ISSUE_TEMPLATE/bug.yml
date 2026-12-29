@@ -1,0 +1,54 @@
+name: Something went wrong
+description: The install, a capture, or the Figma file is not as it should be
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This page is public.** Leave out Figma links, private addresses, client names and logins. Write `your-site.example` and `<your-Figma-File-link>` instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: dropdown
+    id: when
+    attributes:
+      label: When?
+      options:
+        - Installing
+        - Connecting Figma
+        - Finding the pages (scan)
+        - Capturing the screens
+        - Organizing the Figma file
+        - Case study
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: message
+    attributes:
+      label: The message you saw
+      description: 'If there is a code such as LMC-CAP-007, include it. Read it through first and take out anything private.'
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Figmify version
+      description: 'Ask Claude: "which version of lmcap do I have?"'
+      placeholder: 0.6.0
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Your computer and app
+      placeholder: macOS 15, Claude Code in the desktop app
+    validations:
+      required: true
+  - type: textarea
+    id: site
+    attributes:
+      label: What kind of site is it?
+      description: 'For example: a shop with about 200 pages, made with React, no login.'
