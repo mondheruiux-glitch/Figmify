@@ -1,20 +1,56 @@
-# LayerMap Capture (`lmcap`)
+# Figmify
 
-Captures authorized websites into a Figma Design file as editable native layers using Playwright and Figma's official `generate_figma_design` MCP tool.
+**Turn a website into an organized Figma file: editable screens, design tokens, components, user flows and a site map.**
 
-## Use it only on sites you have the right to capture
+[![check](https://github.com/mondheruiux-glitch/Figmify/actions/workflows/check.yml/badge.svg)](https://github.com/mondheruiux-glitch/Figmify/actions/workflows/check.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-lmcap copies a live site's layout, text and images into a Figma file. Capture only sites you own, build for a client,
-or have written permission to capture. `--authorized` is your statement that you have that right; lmcap cannot check it.
-It never logs in for you, never bypasses MFA or access limits, and skips logout, delete and payment actions. Captured
-content can be copyrighted or personal data: keep the Figma file as private as the source site.
+![You give Claude Code a website link and a Figma file link. Figmify fills the file with a cover, a read me, a site map, flows, design tokens, components and screens.](docs/images/overview.svg)
 
-## What you provide
+Figmify is a free, open source plugin for [Claude Code](https://claude.com/claude-code). You give Claude two links, a website and
+a Figma Design file. It opens the site in its own browser, finds the pages, menus and pop-ups, and rebuilds them in
+Figma as real layers, not as flat screenshots. Inside Claude Code the plugin is called `lmcap`.
 
-1. `<site-url>`: a website you have the right to capture.
-2. `<your-Figma-File-link>`: a Figma Design file you can edit.
+<p align="center">
+  <a href="docs/media/figmify.mp4"><img src="docs/media/video-preview.webp" width="360" alt="A 40-second video: a website and a Figma file link go in, and Figmify builds the screens, site map, flows, design tokens and components"></a>
+  <br>
+  <a href="docs/media/figmify.mp4"><b>▶ Play the video with sound</b></a> (40 seconds)
+  <br>
+  <sub>An animation with a made-up shop and an AI voice, not a screen recording.</sub>
+</p>
 
-lmcap fills that file with the screens, flows, design tokens and components.
+**Contents:** [What you get](#what-you-get) · [Who it is for](#who-it-is-for) · [What you need](#what-you-need) ·
+[Install](#install-ask-claude) · [Use it](#use-it) · [Rules](#rules) · [Limits](#good-to-know) · [Help](#help-and-contributing)
+
+## What you get
+
+| Page in Figma     | What is in it                                                                            |
+| ----------------- | ---------------------------------------------------------------------------------------- |
+| **Cover**         | The site, the date and the numbers                                                       |
+| **Read me**       | How the file works, how things are named, and what was not captured                      |
+| **Case study**    | Only if you want one: your project's story, from your own answers                        |
+| **Site map**      | Every page by area, linked to its screens                                                |
+| **Flows**         | What people do on the site, step by step, with pictures                                  |
+| **Design tokens** | Colours, type, spacing, corners and shadows, as Figma variables and styles               |
+| **Components**    | Buttons, fields, cards, headers… in Auto Layout, with sizes, variants and states         |
+| **Screens**       | The pages on desktop, tablet and mobile, also menus and pop-ups that have no own address |
+
+At the end Figmify checks the file and tells you what is missing. It does not hide gaps.
+
+## Who it is for
+
+- **Designers** who have a live site but no design file, or an old one.
+- **Teams** who want to audit or redesign a site, or start a design system from what is already there.
+- **Freelancers and agencies** who take over a client's website.
+- **Anyone who writes a case study** and needs the screens and the structure in one place.
+
+## What you need
+
+- **[Claude Code](https://claude.com/claude-code)** 2.1.275 or newer, on your own computer: macOS, Linux, or Windows with WSL.
+- **[Node.js](https://nodejs.org) 24** or newer. Claude checks this for you.
+- **A Figma account** and a Figma **Design** file you can edit. Figma decides which plans can use its MCP server and how often: a free
+  plan can reach its limit in the middle of a large site.
+- **A website you have the right to capture.** See [Rules](#rules).
 
 ## Install: ask Claude
 
@@ -32,25 +68,17 @@ Claude installs everything, and Claude Code asks you to approve its commands. Th
    Run), and click **Allow** on the Figma page that opens.
 3. Give Claude two links: the website, and a Figma Design file you can edit. Answer its questions, then wait.
 
-### Choose what is captured
+<details>
+<summary>Install by hand</summary>
 
-Claude asks before it starts. You can also just say it, for example "desktop and mobile, no blog":
+```bash
+claude plugin marketplace add https://github.com/mondheruiux-glitch/Figmify
+claude plugin install lmcap@figmify
+```
 
-- **Sizes:** desktop, tablet and mobile: all of them, two, or one.
-- **Pages that repeat:** for a blog, a shop or a list, lmcap captures the list page and **one** example (one post, one product),
-  not every one. Ask for two examples, or for every page, if you want more.
-- **Parts of the site:** "leave out `/help`", "only `/shop`", or "the city pages are all the same, one is enough".
+Then the three things above. Updating, removing and private sites: [docs/INSTALL.md](docs/INSTALL.md).
 
-The Read me in Figma lists what was left out.
-
-### A case study, if you want one
-
-When the file is ready, Claude asks if you want a case study of the project. Say yes and answer its questions, or send your notes:
-your role, what was wrong, your decisions and what they cost, what improved. lmcap then draws a **Case study** page in the
-same Figma file, in the colours and fonts of your site, with your captured screens.
-
-It holds only what you said. What you do not know is left out, and nothing is made up. Old screens are empty places for your own
-pictures. You can also ask later: `/lmcap case study of my last capture`.
+</details>
 
 ### Steps for Claude, when asked to install this
 
@@ -68,176 +96,77 @@ Do them yourself and in this order. Do not clone or build this repository.
    no `/mcp` menu: run `echo "$CLAUDE_CODE_EXECPATH"` and put the printed path in place of `<claude>`:
    `"<claude>" mcp login plugin:lmcap:figma`
 
-### By hand
+## Use it
 
-```bash
-claude plugin marketplace add https://github.com/mondheruiux-glitch/Figmify
-claude plugin install lmcap@figmify
+```text
+/lmcap:lmcap https://your-site.example <your-Figma-File-link>
 ```
 
-Then the three things above. Details, requirements and updating: [docs/INSTALL.md](docs/INSTALL.md).
+Claude asks a few questions first, then works by itself. You can also just say what you want, for example "desktop and mobile, no blog":
 
-## Develop
+- **Sizes:** desktop, tablet and mobile: all of them, two, or one.
+- **Pages that repeat:** for a blog, a shop or a list, Figmify captures the list page and **one** example (one post, one product),
+  not every one. Ask for two examples, or for every page, if you want more.
+- **Parts of the site:** "leave out `/help`", "only `/shop`", or "the city pages are all the same, one is enough".
 
-```bash
-pnpm install
-pnpm exec playwright install chromium
-pnpm build
-```
+A small site takes minutes. A large one, on three sizes, can take hours: Claude says how long is left.
 
-The whole skill with a real Claude Code session and a stand-in Figma server (uses some of your Claude quota):
-`node test/e2e/run.mjs`, or with `--no-hooks`.
+### A case study, if you want one
 
-To try your checkout as the plugin: `claude --plugin-dir .` (or `/plugin marketplace add ./`).
+When the file is ready, Claude asks if you want a case study of the project. Say yes and answer its questions, or send your notes:
+your role, what was wrong, your decisions and what they cost, what improved. Figmify then draws a **Case study** page in the
+same Figma file, in the colours and fonts of your site, with your captured screens.
 
-## Quick start
+It holds only what you said. What you do not know is left out, and nothing is made up. Old screens are empty places for your own
+pictures. You can also ask later: `/lmcap case study of my last capture`.
 
-The commands below are written for a clone (`pnpm lmcap …`). Installed as a plugin, the same commands run as
-`node "<plugin folder>/bin/lmcap.mjs" …` (see [docs/INSTALL.md](docs/INSTALL.md)); `/lmcap:lmcap` runs them for you.
+## Rules
 
-- **Single page (`M1`):**
-  ```bash
-  pnpm lmcap capture-one --url https://example.com --figma https://figma.com/design/<FILE_KEY>/Site --capture-id <ID> --authorized
-  ```
-- **Full site (`Claude Code`):** run `/lmcap:lmcap <site-url> <figma-file-url> [--viewports desktop,mobile] [--max-pages 30] [--samples 2] [--exclude '/help/**']`.
-- **Pre-flight check (no Figma calls):**
-  ```bash
-  pnpm lmcap probe --url https://example.com --authorized --viewports desktop,mobile
-  ```
+### For you
 
-## Login for private sites
+1. **Capture only what you may capture:** sites you own, build for a client, or have written permission to copy. Claude asks you, and
+   your yes is your statement. Figmify cannot check it.
+2. **Keep the file as private as the site.** A capture can hold personal data and work under copyright.
+3. **Use a Figma file you are happy to have changed.** After your yes, Figmify writes to it without asking again.
+4. **Do not use it to imitate a brand** or to pass off somebody else's design as yours.
 
-```bash
-pnpm lmcap login --url https://staging.example.com/login --success-url "/dashboard/**" --login-path "/login*"
-```
+### What Figmify does and does not do
 
-Opens a dedicated Chromium profile (`.lmcap/profile`), waits for you to log in manually (including MFA), and saves the session (`0600`) for `lmcap scan` and the daemon.
+- It never logs in for you, and never goes around a login, a captcha or two-step sign-in. For a private site you sign in once yourself.
+- It skips buttons that log out, delete or pay. A button with a harmless name that still changes something can be missed, so be
+  careful with a live site where you are signed in.
+- It approves only its own Figma steps, only in the file you gave. For everything else Claude Code asks you as usual.
+  To be asked every time, add `mcp__plugin_lmcap_figma__use_figma` and `mcp__plugin_lmcap_figma__generate_figma_design` to
+  `permissions.ask` ([details](docs/REFERENCE.md#how-scripts-reach-figma)).
+- Captures, logs and saved logins stay on your computer, in `~/.lmcap/`. The screens go to Figma. What Claude reads, such as page names and
+  your answers, goes to Anthropic, like everything in Claude Code.
 
-## Configuration (`lmcap.config.json`)
+## Good to know
 
-```json
-{
-  "readySelectors": { "/dashboard/**": "[data-loaded]" },
-  "hideSelectors": ["#cookie-banner"],
-  "maskSelectors": [".pii-email"],
-  "responsive": { "dedupe": "verify", "similarity": 0.97, "protect": ["desktop", "mobile"] },
-  "interactions": {
-    "auto": false,
-    "manifestPath": "./lmcap.interactions.json",
-    "maxStatesPerRoute": 4
-  },
-  "lighten": { "enabled": true, "flatten": true, "images": true },
-  "run": { "maxUploadBytes": 20000000, "uploadFloorBps": 150000 },
-  "routeOverrides": {
-    "/hero*": { "freeze": false, "maxPageHeight": 6000 },
-    "/gallery/**": { "lighten": { "images": false } }
-  }
-}
-```
+- Figmify is young. Look through the file before you hand it over.
+- Figma's own tool turns the page into layers, so some layers need cleaning up. Videos and animations become still pictures.
+- Page areas, flows and component names are good guesses. You can ask Claude to change them.
+- It does not run in Claude Code on the web when Figma does not offer its capture tool there.
 
-### Heavy pages
+The full list: [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
 
-Before each capture lmcap makes the page lighter without changing how it looks: blocks of hundreds of elements with no text and no controls (decorative grids, particle backgrounds) become one image, and images much larger than they appear are cut down to twice their displayed size (JPEG when they have no transparency). A capture larger than `run.maxUploadBytes` fails at once (`LMC-CAP-006`) and is retried lighter, up to two more levels. Check a page without touching Figma:
+## Help and contributing
 
-```bash
-pnpm lmcap size --url https://example.com/ --authorized --viewport desktop --compare
-```
+- **Something went wrong?** Look in [Troubleshooting](docs/TROUBLESHOOTING.md), then [open an issue](https://github.com/mondheruiux-glitch/Figmify/issues/new/choose).
+- **Want to help?** Read [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md).
+- **Found a security problem?** Do not post the details in an issue. See [SECURITY.md](SECURITY.md).
 
-See [docs/examples/lmcap.interactions.json](docs/examples/lmcap.interactions.json) for an interaction manifest example (tabs, menus, search, validation, mocked empty/loading states).
+| Document                             | For                                        |
+| ------------------------------------ | ------------------------------------------ |
+| [Install](docs/INSTALL.md)           | Updating, removing, private sites          |
+| [Reference](docs/REFERENCE.md)       | Every command and setting                  |
+| [Limitations](docs/LIMITATIONS.md)   | What it cannot do                          |
+| [Changelog](CHANGELOG.md)            | What changed in each version               |
+| [Plan](docs/PLAN.md)                 | Where the project is going                 |
+| [Decisions](docs/DECISIONS.md)       | Why it works the way it does               |
+| [Verification](docs/VERIFICATION.md) | What was checked by hand, and what was not |
 
-## Recapture incomplete screens & inspect
+## License
 
-- `pnpm lmcap status --run <id>` lists failed, incomplete, unchanged, and verified screens.
-- `pnpm lmcap recapture --run <id> --incomplete` re-queues screens flagged with placeholders, skeletons, or hidden content; `organize.js` marks old frames `[replaced]`.
-- `pnpm lmcap bench --run <id>` prints p50/p95 navigation, readiness, capture, and upload metrics.
-
-## Organize the file (flows, site map, handoff)
-
-After a run is captured and arranged, `/lmcap` can organize the Figma file the way product teams do
-(`lmcap scan` captures interaction states, form steps and sign-in views by default; `--preset basic` captures pages only). The structure adapts to the site:
-its type (shop, SaaS, content, docs, app, marketing), its own header navigation and its size.
-
-```
-Cover            file thumbnail: site, date, counts
-Read me          how the file works, naming, statuses, changelog
-Case study       only if you want one: see below
-Site map         every page by area, linked to its screens
-Flows            F1 Browse and buy, F2 Sign in … step by step with thumbnails
----
-Screens          one Section per area (or one page per area on large sites)
----
-Archive          frames replaced by newer captures
-```
-
-Naming:
-
-- Area: `2 Shop`. Page Section: `2.03 Product — /products/:item`.
-- Frame: `2.03 Product / Desktop 1440 / Default` (states replace `Default`, e.g. `Menu open`).
-- Spec card: `Spec · 2.03` (URL, role, template, sizes, states, reached from / leads to, forms, headings, fonts, colors, accessibility).
-- Flow: `F1 Browse and buy`, step `F1.3 · 2.03`.
-
-Every screen gets Dev Mode annotations and click-through prototype hotspots to the pages it links to (same page only).
-
-### Design tokens and components (on by default)
-
-The captured layers are measured and turned into real Figma assets, then linked to them:
-
-```
-Design tokens    colours, type, spacing, radii, elevation: variables, text and effect styles, one Section per group
-Components       foundations and icons, then atoms, molecules and organisms: one board per component
-```
-
-- Colours have two layers. _Primitives_ are every colour once (`color/blue/500`). _Semantic_ variables say what a colour is
-  for and point at a primitive (`text/primary`, `surface/subtle`, `action/primary/hover`, `border/default`). Roles come from
-  how the site uses the colour; its own CSS name (`--color-brand`) is in the description and in Dev Mode.
-- Each variable is offered only where it fits: text colours on text, spacing on gaps, radii on corners.
-- Text styles are sorted into Display, Heading, Title, Body, Label and Caption. Spacing follows the site's own step.
-  A fraction such as 8.94 is not a token unless the site declares it. Review or rename with `lmcap tokens --raw` / `--set`.
-- A layer is linked only when it has the token's value (0.05 px of browser rounding is allowed), and paint opacity stays on
-  the layer, so screens look the same.
-- Fonts are found under other spellings too (`__Inter_a1b2c3`, `Geist Variable`, `SemiBold`). For a font Figma does not have,
-  the style uses the nearest one, says so, and the captured texts stay as they are.
-- Components are **built from what the page measures** (size, padding, gap, corners, colours, text), not copied from the
-  captured layers. Everything is in Auto Layout with layers named by role (`Label`, `Leading icon`), and linked to the
-  tokens above.
-- Three levels: _atoms_ (button, link, input, checkbox, tag…), _molecules_ (form field, search, nav item, tab…) and
-  _organisms_ (header, footer, sidebar, card, form…). A larger component holds instances of smaller ones. Only what the site
-  has is built.
-- The properties are always `Size`, `Variant`, `State`, in this order, plus text and icon properties. A set has every
-  combination, no two that look the same, and at most 30 variants.
-- Buttons, tags and links are as wide as their label. Fields, cards and bars fill the room they get, between a smallest and a
-  largest width.
-- Hover, focus and pressed come from the site's own CSS, read with Chrome's forced pseudo-states: nothing is clicked, typed
-  or submitted. A state the site does not have is listed as _Not on site_, never invented.
-- Each board has the purpose, all variants with labels, a size table, anatomy, do and do not, the accessibility result with the
-  nearest token that passes, and links to the screens that use it.
-- On the screens, controls become instances of these components and keep their own text and pictures (`design.swap`). A swap
-  that moves anything by more than 1 px is undone and counted.
-- Review, rename or drop components with `lmcap kit --raw` / `--set` / `--reset`. Running again updates components in place,
-  so instances stay. `lmcap organize-next --rebuild-kit` starts them over; it refuses (`LMC-ORG-004`) when screens use them,
-  unless you add `--force`.
-- Screens captured before version 0.5.0 have no measured components: recapture them (`lmcap recapture`).
-- With `design.components` on and `design.kit` off you get only _Patterns_: layouts that repeat across screens, built once.
-- `lmcap export` writes `tokens.json` (W3C Design Tokens) and `tokens.css`. Publishing the library is done in Figma.
-  Commands: `lmcap blueprint` (review or `--set` an edited structure), `lmcap tokens`, `lmcap kit`,
-  `lmcap audit` (check the file as it is now; `--show` prints every check), `lmcap organize-plan` (the steps), `lmcap organize-next` (what Figma runs next), `lmcap figma-script <step>` (print a script).
-
-### How scripts reach Figma
-
-The plugin comes with Claude Code hooks (`hooks/hooks.json`). Claude sends a one-line placeholder to Figma's `use_figma`; the
-hook puts lmcap's script in its place and records the answer.
-
-So that you are not asked before every step, the hook approves the Figma calls lmcap asked for: its own scripts, the captures
-of the current run, and the look at the file before it, only in the Figma file you gave to `/lmcap`. It leaves every other
-call alone, so Claude Code asks you about those as usual. To be asked every time, add
-`mcp__plugin_lmcap_figma__use_figma` and `mcp__plugin_lmcap_figma__generate_figma_design` to `permissions.ask` in your
-Claude Code settings (if you had connected Figma yourself before: `mcp__figma__use_figma`, `mcp__figma__generate_figma_design`).
-If hooks are turned off, lmcap still works, more slowly: scripts go in small checked pieces, and you approve them yourself.
-
-## Docs
-
-- [Troubleshooting](docs/TROUBLESHOOTING.md)
-- [Known limitations](docs/LIMITATIONS.md)
-- [Benchmarks](docs/BENCHMARKS.md)
-- [Plan](docs/PLAN.md)
-- [Decisions](docs/DECISIONS.md)
+[MIT](LICENSE). The license covers Figmify, not the websites you capture. Figmify is an independent project. It is not made or endorsed by
+Figma or Anthropic; their names belong to them.

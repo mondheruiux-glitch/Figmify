@@ -252,3 +252,11 @@ Record changes to how lmcap works here: date, what was decided, and why.
 - **The script knows three shapes** (box, text, picture). The whole layout is built in TypeScript, where it can be tested.
 - **A page edited by hand is kept** beside the new one: the user puts old screens in it, and a recapture draws the page again.
 - **It is an organize step** (`casestudy`), so retries, the audit and "only what changed" work as for every other page.
+
+## The video on the front page
+
+- **One video in `docs/media/`**, 1080 × 1920 at 30 frames a second: it can be posted as it is, and it stays small, because
+  everyone who installs the plugin downloads it too.
+- **A moving, silent preview that links to it** (`video-preview.webp`): GitHub does not play a video file from the repository
+  inside a README, and an animated picture plays by itself.
+- **Made-up shop and AI voice, said next to the link.** No real website, user or number is in it.

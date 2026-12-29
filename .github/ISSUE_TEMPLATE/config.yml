@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Troubleshooting
+    url: https://github.com/mondheruiux-glitch/Figmify/blob/main/docs/TROUBLESHOOTING.md
+    about: Installing, connecting Figma, and what can go wrong in the file. Look here first.
+  - name: Security problem
+    url: https://github.com/mondheruiux-glitch/Figmify/blob/main/SECURITY.md
+    about: Do not write the details in a public issue.
