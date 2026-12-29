@@ -28,6 +28,8 @@ Claude installs everything, and Claude Code asks you to approve its commands. Th
 
 1. Restart Claude Code.
 2. Connect your Figma account: type `/mcp`, choose `figma` (listed as `plugin:lmcap:figma`), then **Authenticate**, and allow it in the browser.
+   The desktop app may not have the `/mcp` menu: then paste the sign-in command Claude gives you into a Terminal (or press
+   Run), and click **Allow** on the Figma page that opens.
 3. Give Claude two links: the website, and a Figma Design file you can edit. Then wait.
 
 ### Steps for Claude, when asked to install this
@@ -37,11 +39,14 @@ Do them yourself and in this order. Do not clone or build this repository.
 1. Run `node --version`. It must be 24 or newer: if it is older or missing, ask the user, then install it.
 2. Run `claude plugin marketplace add https://github.com/mondheruiux-glitch/Figmify`, then `claude plugin install lmcap@figmify`.
    A warning that packages "were not installed, because it uses a yarn or pnpm lockfile" is expected: go on.
-   If there is no `claude` command, ask the user to type the same two commands as `/plugin …` in Claude Code.
+   If there is no `claude` command, use `"$CLAUDE_CODE_EXECPATH"` in its place; if that is empty too, ask the user to
+   type the same two commands as `/plugin …` in Claude Code.
 3. Set lmcap up now, so the first capture does not wait: run `claude plugin list --json`, take `installPath` of
    `lmcap@figmify`, and run `node "<installPath>/bin/lmcap.mjs" doctor` (timeout 10 minutes). It must print `"ok":true`.
 4. Tell the user, in short words, the three things above. The install brings Figma's connection with it, so do not run
-   `claude mcp add`. The sign-in is theirs: it cannot be done for them.
+   `claude mcp add`. The sign-in is theirs: it cannot be done for them. Do give them the command for it, for when there is
+   no `/mcp` menu: run `echo "$CLAUDE_CODE_EXECPATH"` and put the printed path in place of `<claude>`:
+   `"<claude>" mcp login plugin:lmcap:figma`
 
 ### By hand
 

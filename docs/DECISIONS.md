@@ -184,3 +184,9 @@ Record changes to how lmcap works here: date, what was decided, and why.
   Figma already keeps theirs: Claude Code does not start a second one with the same address.
 - Signing in to Figma stays the user's step. `claude mcp login` refuses to run without a real terminal, which is how Claude
   runs commands.
+
+## 2026-12-28 · A sign-in command for where there is no `/mcp` menu
+
+- The desktop app may not offer `/mcp`. `claude mcp login plugin:lmcap:figma` in a Terminal opens the same Figma page.
+- Claude gives the command with the path of the program it runs in (`CLAUDE_CODE_EXECPATH`): a desktop install may not put
+  `claude` on the Terminal's path, and that path differs on every computer, so it is never written in the repository.
