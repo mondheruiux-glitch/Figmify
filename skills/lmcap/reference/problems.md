@@ -49,6 +49,7 @@ The hook refuses a call with a reason: "already recorded" → run `organize-next
 - `LMC-CAP-004` (ID already used) needs nothing: lmcap requeues the job and `next` asks for a new ticket.
 - `LMC-CAP-007` (the page stayed blank) → lmcap waited, loaded it again with its animations, and sent nothing. Tell the user
   the page; if it is not blank in their browser, it may need a login or a `readySelectors` entry.
+- `LMC-CAS-001` (the case study content) → it names the places to correct; correct the file and `--set` it again.
 - `LMC-RUN-003` (the scan stopped) → run the same scan command again. Twice in a row: tell the user to look in `~/.lmcap/logs`.
 - `LMC-CAP-006` (capture over the upload budget) needs nothing: lmcap retries the job lighter. If a job still fails at
   the top level, tell the user its label and suggest `routeOverrides` or `lmcap size --url <PAGE> --authorized --compare`.

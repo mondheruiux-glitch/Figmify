@@ -2,10 +2,12 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { setCaseStudy } from '../../src/cli/commands/case-study.js';
 import { buildReport } from '../../src/cli/commands/report.js';
 import { auditData, auditSteps } from '../../src/figma/audit.js';
 import { advance, auditOf, startPass, unfinishedSteps } from '../../src/relay/driver.js';
 import { loadBlueprint } from '../../src/structure/blueprint.js';
+import { sampleCaseStudy } from './case-study-sample.js';
 import { endOf, follow } from './fake-claude.js';
 import { runScript } from './figma-mock.js';
 import { kitScene } from './organize-scene.js';
@@ -57,6 +59,33 @@ describe('the audit of the finished file', () => {
     expect(await f.again()).toEqual(a);
     expect(shape()).toBe(before);
     expect(f.figma.root.getSharedPluginDataKeys('lmcap')).toHaveLength(keys);
+  });
+
+  it('checks the case study page too, but not an earlier one the user changed', async () => {
+    const f = await finished();
+    const idOf = (path: string) =>
+      f.store
+        .listJobs(f.run.id)
+        .find((j) => !j.stateKey && new URL(f.store.getRoute(j.routeId).canonical).pathname === path)!.id;
+    const content = sampleCaseStudy(idOf);
+    setCaseStudy(f.store, f.run, f.config, content);
+    startPass(f.r);
+    expect(endOf(await f.go())).toMatchObject({ finished: true });
+    const dead = () => auditOf(f.r)!.checks.find((c) => c.id === 'links.dead')!;
+    expect(auditOf(f.r)!.checks.filter((c) => c.level === 'broken' && !c.ok)).toEqual([]);
+
+    const mine = f.page('Case study').children[0]!;
+    const link = mine.findOne((n) => n.type === 'TEXT' && (n.hyperlink as any)?.type === 'NODE')!;
+    link.characters = 'My own words';
+    link.setRangeHyperlink(0, link.characters.length, { type: 'NODE', value: '9:999' });
+    await f.again();
+    expect(dead()).toMatchObject({ ok: false, found: 1 });
+
+    setCaseStudy(f.store, f.run, f.config, { ...content, title: 'Making a lamp shop easier to compare' });
+    startPass(f.r);
+    await f.go();
+    expect(f.page('Case study').children).toHaveLength(2);
+    expect(dead()).toMatchObject({ ok: true });
   });
 
   it('finds what is broken: an empty page, a deleted page and screen, a blank screen, dead links', async () => {

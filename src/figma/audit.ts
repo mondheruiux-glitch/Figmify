@@ -4,6 +4,7 @@ import { currentKit } from '../design/kit-state.js';
 import { currentTokens } from '../design/state.js';
 import type { UiKind } from '../design/kit-types.js';
 import type { Store } from '../store/db.js';
+import { caseStudyOf } from '../case-study/state.js';
 import { screenCodes } from '../structure/areas.js';
 import type { Blueprint } from '../structure/blueprint.js';
 import { flowParts, flowsData, pageKeyOf, pageList, pagesOnFlows, type Caps } from './organize-data.js';
@@ -70,7 +71,7 @@ export function auditData(store: Store, runId: string, config: RunConfig, bp: Bl
     mode: 'audit' as const,
     scope: 'file' as const,
     runId,
-    pages: pageList(bp, config.design)
+    pages: pageList(bp, config.design, caseStudyOf(store, runId) !== null)
       .filter((p) => !/^(sep\d|archive|inbox)$/.test(p.key))
       .map((p) => ({
         key: p.key,

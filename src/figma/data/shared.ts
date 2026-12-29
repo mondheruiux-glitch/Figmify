@@ -1,5 +1,6 @@
 import { type RunConfig } from '../../config/schema.js';
 import { type Store } from '../../store/db.js';
+import { caseStudyOf } from '../../case-study/state.js';
 import { displayName, screenCodes } from '../../structure/areas.js';
 import { titleFor, type Blueprint } from '../../structure/blueprint.js';
 import { routePath } from '../../url/normalize.js';
@@ -35,6 +36,7 @@ export const routeTitle = (store: Store, id: string) => {
 export function pageList(
   bp: Pick<Blueprint, 'layout' | 'areas'>,
   design: { tokens?: boolean; components?: boolean; kit?: boolean; icons?: boolean } = {},
+  caseStudy = false,
 ) {
   const screens =
     bp.layout === 'single'
@@ -43,6 +45,7 @@ export function pageList(
   return [
     { key: 'cover', name: 'Cover' },
     { key: 'readme', name: 'Read me' },
+    ...(caseStudy ? [{ key: 'casestudy', name: 'Case study' }] : []),
     { key: 'sitemap', name: 'Site map' },
     { key: 'flows', name: 'Flows' },
     ...(design.tokens ? [{ key: 'tokens', name: 'Design tokens' }] : []),
@@ -68,7 +71,7 @@ export function structureData(store: Store, runId: string, config: RunConfig, bp
     layout: bp.layout,
     runPageId,
     ...ORGANIZE,
-    pages: pageList(bp, config.design),
+    pages: pageList(bp, config.design, caseStudyOf(store, runId) !== null),
     categories: CATEGORIES,
     areas: bp.areas.map((a, i) => ({
       key: `area:${a.id}`,

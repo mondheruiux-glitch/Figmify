@@ -132,9 +132,9 @@ describe('page names', () => {
     const raw = loadBlueprint(x.store, x.run.id, x.config);
     const home = raw.areas[0]!.routes[0]!;
     const before = routeTitle(x.store, home);
-    x.store.setBlueprint(x.run.id, 'edited', { ...raw, titles: { [home]: 'Islam channel Streaming App' } });
-    expect(routeTitle(x.store, home)).toBe('Islam channel Streaming App');
-    expect(before).not.toBe('Islam channel Streaming App');
+    x.store.setBlueprint(x.run.id, 'edited', { ...raw, titles: { [home]: 'Example Streaming App' } });
+    expect(routeTitle(x.store, home)).toBe('Example Streaming App');
+    expect(before).not.toBe('Example Streaming App');
     x.store.setBlueprint(x.run.id, 'edited', { ...raw, titles: { 'nope:9': 'x' } });
     expect(() => loadBlueprint(x.store, x.run.id, x.config)).toThrow(/LMC-BLU-001/);
   });

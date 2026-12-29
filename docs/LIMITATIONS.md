@@ -8,6 +8,10 @@
 - The click search goes on for 4 minutes, and up to 15 while it still finds screens (at most 40 controls a page, 2,000 in all).
 - A scan runs in a process of its own. `lmcap scan` waits up to 9 minutes for it, then says `scanning`; the same command goes on
   waiting. Restarting the computer ends it, and the next scan starts over.
+- The case study page is as good as the answers: lmcap checks that a decision names its cost and a result its method, not that they
+  are true. Claude does not look at the screens, so it says about them only what you said.
+- The case study is one desktop page (1440 px) in Figma. There is no phone version and no website of it. Its pictures show the top of a
+  screen, and old screens have to be put in by hand.
 - Layer quality is Figma's converter's. lmcap controls readiness and scope, not how layers are built.
 - Content inside inner scroll containers (app shells where `body` doesn't scroll) is captured as shown, not expanded.
 - Content that mounts after more than `ready.contentQuietMs` (2 s) of complete silence (no request, no DOM change) is not waited for; the screen is flagged `incomplete` (`lmcap status`) and can be redone with `lmcap recapture --incomplete`.

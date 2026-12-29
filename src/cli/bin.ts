@@ -22,6 +22,7 @@ const COMMANDS: Record<string, () => Promise<(argv: string[]) => unknown>> = {
   audit: async () => (await import('./commands/figma.js')).audit,
   recapture: async () => (await import('./commands/recapture.js')).recapture,
   blueprint: async () => (await import('./commands/blueprint.js')).blueprint,
+  'case-study': async () => (await import('./commands/case-study.js')).caseStudy,
   design: async () => (await import('./commands/design.js')).design,
   tokens: async () => (await import('./commands/tokens.js')).tokens,
   kit: async () => (await import('./commands/kit.js')).kit,
