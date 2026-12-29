@@ -98,6 +98,18 @@ describe('skill lint', () => {
     for (const c of used) expect(commands, `unknown command: lmcap ${c}`).toContain(c);
   });
 
+  it('a Figma connection without the capture tool leads to the sign-in, not only to "use your computer"', () => {
+    expect(skill).toContain('use only the one with `generate_figma_design`');
+    const problems = read('skills/lmcap/reference/problems.md');
+    const connect = problems.slice(
+      problems.indexOf('## Figma not connected'),
+      problems.indexOf('## A Figma step'),
+    );
+    expect(connect).toMatch(
+      /On the user's computer, give them the sign-in steps below for `plugin:lmcap:figma`/,
+    );
+  });
+
   it('asks for scripts only through placeholders: `figma-script` prints the file check and nothing else', () => {
     const used = [...everything.matchAll(/figma-script ([a-z-]+)/g)].map((m) => m[1]!);
     expect(new Set(used)).toEqual(new Set(['probe-file']));

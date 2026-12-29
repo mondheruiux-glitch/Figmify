@@ -207,3 +207,9 @@ Record changes to how lmcap works here: date, what was decided, and why.
   `--one-of '/city-*'`.
 - With only a size chosen that menus and form steps are not looked for at (the tablet), they are looked for at that size.
 - `preflight` counts the start page's links as well as the sitemap, which often leaves posts out, so the question can name them.
+
+## 2026-12-29 · The desktop app's Figma connector does not count
+
+- It has `use_figma` but not `generate_figma_design`, so the skill took a desktop session for a cloud session and never
+  asked for the sign-in.
+- With two Figma servers the skill uses the one with the capture tool, for every call.

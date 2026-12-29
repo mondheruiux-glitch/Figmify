@@ -4,11 +4,14 @@ Read this only when SKILL.md sends you here. `lmcap …` means the launcher call
 
 ## Figma not connected
 
-`use_figma` is there but `generate_figma_design` is not → Figma does not offer its capture tool in this session (some cloud
-and web sessions). Nothing can be captured here, and hooks or settings do not change that: stop and say "Run /lmcap in
-Claude Code on your computer: this session does not have Figma's capture tool."
+`generate_figma_design` is missing → nothing can be captured in this session. Stop before the scan. `use_figma` alone is
+not enough: the Figma connector of claude.ai and the desktop app has it, without the capture tool.
 
-Neither is there → the user has not signed in to Figma: stop and tell them, in these words:
+- In a cloud or web session, say: "Run /lmcap in Claude Code on your computer: this session does not have Figma's capture tool."
+- On the user's computer, give them the sign-in steps below for `plugin:lmcap:figma`, then ask them to open a new session.
+- Signed in, and a new session still has no capture tool → Figma does not offer it to this account or app. Say so.
+
+Sign-in steps, also when neither tool is there → the user has not signed in to Figma: stop and tell them, in these words:
 
 ```text
 Connect your Figma account once: type /mcp, choose figma (plugin:lmcap:figma), then Authenticate, and allow it in the browser.
