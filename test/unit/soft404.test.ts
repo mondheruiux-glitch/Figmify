@@ -60,6 +60,14 @@ describe('soft-404 detection', () => {
     expect(isSoft404(subject, [f])).toBe(true);
   });
 
+  it('an empty not-found page says nothing about a page the site links to, only about a guessed address', () => {
+    const empty = { textHash: 'hash-404' };
+    expect(isSoft404(empty, [fp('', '')], true)).toBe(false);
+    expect(isSoft404(empty, [fp('', '')])).toBe(true);
+    expect(isSoft404(empty, [fp('Not found', '')], true)).toBe(true);
+    expect(isSoft404(empty, [fp(NOT_FOUND_TEXT)], true)).toBe(true);
+  });
+
   it('with no fingerprint nothing is rejected', () => {
     expect(isSoft404({ textHash: 'hash-404' }, [])).toBe(false);
   });

@@ -214,7 +214,7 @@ function hiddenFlows(input: FlowInput, adj: ReturnType<typeof adjacency>): Resol
     for (const g of groups.values()) if (g[i]) ordered.push(g[i]!);
   return ordered.map((j) => ({
     id: '',
-    name: shortName(`Hidden: ${displayName(j.route.title, j.route.path)}`),
+    name: shortName(`Open ${displayName(j.route.title, j.route.path)}`),
     steps: j.steps,
     linked: j.steps.map(() => true),
   }));

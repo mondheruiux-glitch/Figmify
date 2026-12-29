@@ -6,7 +6,7 @@ const COMMANDS: Record<string, () => Promise<(argv: string[]) => unknown>> = {
   doctor: async () => (await import('./commands/doctor.js')).doctor,
   'demo-session': async () => (await import('./commands/demo-session.js')).demoSession,
   uuid: async () => (await import('./commands/uuid.js')).uuid,
-  scan: async () => (await import('./commands/scan.js')).scan,
+  scan: async () => (await import('./commands/scan-wait.js')).scanCommand,
   next: async () => (await import('./commands/next.js')).next,
   capture: async () => (await import('./commands/capture.js')).capture,
   record: async () => (await import('./commands/record.js')).record,

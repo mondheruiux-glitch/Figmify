@@ -107,7 +107,7 @@ describe('lmcap scan on the single-page fixture', () => {
       // flows: the hidden screen gets a journey from Home that says what to click
       const bp = buildBlueprint(store, run.id, run.config as RunConfig);
       const hiddenFlow = bp.flows.find((f) => f.steps.at(-1)!.route === pricing.id)!;
-      expect(hiddenFlow.name).toMatch(/^Hidden: /);
+      expect(hiddenFlow.name).toMatch(/^Open /);
       expect(hiddenFlow.steps[0]).toMatchObject({
         route: home0.id,
         action: { kind: 'click', label: 'See plans' },

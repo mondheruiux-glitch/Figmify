@@ -45,6 +45,7 @@ export interface DiscoverOptions {
     workers: number;
     maxPerPage: number;
     maxTotal: number;
+    steadyMs: number;
     timeBudgetMs: number;
   };
   /** Second pass of the click probe at a phone size, for controls the desktop page does not show. */
@@ -149,6 +150,15 @@ interface QueueItem {
 }
 
 const MAX_ROUNDS = 6;
+/** After the steady time, this many clicks in a row without a new screen end the click search. */
+const BARREN_CLICKS = 80;
+
+/** Whether the click search makes one more click: a large site gets longer, one with nothing left does not. */
+export const mayClick = (
+  s: { made: number; barren: number; ms: number },
+  o: { maxTotal: number; steadyMs: number; timeBudgetMs: number },
+): boolean =>
+  s.made < o.maxTotal && s.ms <= o.timeBudgetMs && (s.ms <= o.steadyMs || s.barren < BARREN_CLICKS);
 
 export async function discover(
   pool: BrowserPool,
@@ -380,7 +390,11 @@ export async function discover(
   const probed = new Set<string>();
   const chromeSeen = new Set<string>();
   const labelsAtDesktop = new Map<string, Set<string>>();
-  const deadline = Date.now() + o.clickProbe.timeBudgetMs;
+  const probeStart = Date.now();
+  const deadline = probeStart + o.clickProbe.timeBudgetMs;
+  /** Clicks since the last new screen. */
+  let barren = 0;
+  const found = new Set<string>();
   let snapshot: Awaited<ReturnType<BrowserPool['storageSnapshot']>> | undefined;
   const probeRound = async (): Promise<number> => {
     if (!o.clickProbe.enabled) return 0;
@@ -395,8 +409,9 @@ export async function discover(
     const limit = createLimiter(o.clickProbe.workers);
     let added = 0;
     const take = () => {
-      if (clicks.made >= o.clickProbe.maxTotal) return false;
+      if (!mayClick({ made: clicks.made, barren, ms: Date.now() - probeStart }, o.clickProbe)) return false;
       clicks.made++;
+      barren++;
       return true;
     };
     const handle = (page: DiscoveredRoute, res: Awaited<ReturnType<typeof probePage>>, viewport?: string) => {
@@ -459,6 +474,11 @@ export async function discover(
             deadline,
             navTimeoutMs: o.navTimeoutMs,
             chromeSeen,
+            onScreen: (key: string) => {
+              if (found.has(key) || seen.has(key)) return;
+              found.add(key);
+              barren = 0;
+            },
             ...(hooks.onClick ? { onClick: hooks.onClick } : {}),
           };
           try {
@@ -653,7 +673,9 @@ function finalize(
     const out: DiscoveredRoute = { ...r, template };
     if (out.skipReason) return out;
     // A page that only shows the site's "not found" look is not a screen (the 404 screen itself is kept once).
-    if (out.canonical !== startCanonical && out.source !== '404' && isSoft404(out, notFound)) {
+    // An address read from the site's scripts is only a guess.
+    const known = out.source !== 'mined' && out.source !== 'framework';
+    if (out.canonical !== startCanonical && out.source !== '404' && isSoft404(out, notFound, known)) {
       const path = new URL(out.canonical).pathname;
       note({ key: `soft404:${path}`, label: path, status: 'skipped', reason: 'soft-404', detail: null });
       return {

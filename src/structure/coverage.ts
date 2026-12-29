@@ -47,6 +47,14 @@ const WHY: Record<string, { reason: string; fix: (label: string) => string }> = 
     reason: 'the next step needs the server (a publish, pay or submit button is never pressed)',
     fix: () => 'add the later steps as states by hand (the manifest)',
   },
+  blank: {
+    reason: 'the page stayed blank, so no empty screen was made',
+    fix: () => 'open it in a private window: it may need a login, or more time (readySelectors)',
+  },
+  'empty-media': {
+    reason: 'a video or an embedded page showed nothing, so its place is empty',
+    fix: () => 'if it needs a click or a login to start, add that as a state by hand (the manifest)',
+  },
   failed: {
     reason: 'the capture failed',
     fix: () => 'run /lmcap again: failed screens are retried',
@@ -133,7 +141,14 @@ export function buildCoverage(store: Store, runId: string, config: RunConfig, bp
     const label = [displayName(r.title ?? '', routePath(r.canonical)), vps.get(j.viewportId)?.label, state]
       .filter(Boolean)
       .join(' · ');
-    add(gap(label, 'failed', j.errorCode ?? ''));
+    if (j.errorCode === 'LMC-CAP-007') add(gap(label, 'blank'));
+    else add(gap(label, 'failed', j.errorCode ?? ''));
+  }
+
+  // Once per page, whatever the size.
+  for (const id of new Set(done.filter((j) => (j.timings?.mediaEmpty ?? 0) > 0).map((j) => j.routeId))) {
+    const r = store.getRoute(id);
+    add(gap(displayName(r.title ?? '', routePath(r.canonical)), 'empty-media'));
   }
 
   const codes = screenCodes(bp.areas);

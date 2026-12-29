@@ -35,6 +35,8 @@ export interface ProbeOptions {
   chromeSeen: Set<string>;
   /** Mobile pass: labels already probed at desktop are not clicked again. */
   skipLabels?: Set<string>;
+  /** A screen a click led to: its address, or a hash of what the page showed. */
+  onScreen?: (key: string) => void;
   onClick?: (e: { outcome: Outcome; ms: number }) => void;
 }
 
@@ -239,6 +241,7 @@ export async function probePage(pool: BrowserPool, url: string, o: ProbeOptions)
         } else if (led) {
           outcome = 'route';
           result.routes.push(led);
+          o.onScreen?.(led.canonical);
         } else {
           const words = await l.page.evaluate(readMainWords);
           const overlay = await l.page.evaluate(overlayOpen);
@@ -247,6 +250,7 @@ export async function probePage(pool: BrowserPool, url: string, o: ProbeOptions)
             const h = sha256(`overlay|${sig(words)}`);
             if (!viewHashes.has(h)) {
               viewHashes.add(h);
+              o.onScreen?.(h);
               result.views.push({ kind: 'overlay', label: c.label, locator: locatorFor(c), textHash: h });
             }
           } else if (
@@ -258,6 +262,7 @@ export async function probePage(pool: BrowserPool, url: string, o: ProbeOptions)
             const h = sha256(sig(words));
             if (!viewHashes.has(h)) {
               viewHashes.add(h);
+              o.onScreen?.(h);
               result.views.push({ kind: 'view', label: c.label, locator: locatorFor(c), textHash: h });
             }
           }

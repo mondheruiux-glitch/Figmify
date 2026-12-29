@@ -18,6 +18,8 @@ export interface PreparedPage {
   warnings: string[];
   navMs: number;
   readyMs: number;
+  /** The page's animations were stopped. */
+  frozen: boolean;
 }
 
 export class Preparer {
@@ -84,6 +86,8 @@ export class Preparer {
         ...(this.rt.config.auth && !anonymous ? { auth: this.rt.config.auth } : {}),
       });
       const base = readyOptionsFor(this.rt.config, nav.finalUrl);
+      // Stopping the animations can leave a page at the empty start of one: a page that was blank runs them.
+      if (job.errorCode === 'LMC-CAP-007') base.freeze = false;
       const ready = await makeReady(
         page,
         tracker,
@@ -104,6 +108,7 @@ export class Preparer {
         warnings: ready.warnings,
         navMs: nav.ms,
         readyMs: ready.ms,
+        frozen: base.freeze !== false,
       };
     } catch (e) {
       await page.close().catch(() => {});

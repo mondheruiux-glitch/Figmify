@@ -116,6 +116,16 @@ describe('coverage', () => {
     );
   });
 
+  it('names a page once when a video or player on it showed nothing', () => {
+    const x = spa();
+    const jobs = x.store.listJobs(x.run.id).filter((j) => j.status === 'completed');
+    for (const j of jobs.filter((o) => o.routeId === jobs[0]!.routeId))
+      x.store.setTimings(j.id, { mediaPictures: 2, mediaEmpty: 1 });
+    const bp = loadBlueprint(x.store, x.run.id, x.config);
+    const gaps = buildCoverage(x.store, x.run.id, x.config, bp).notCaptured;
+    expect(gaps.filter((g) => g.kind === 'empty-media')).toHaveLength(1);
+  });
+
   it('maps a form walker note to a reason', () => {
     expect(
       noteReason('stopped at "Pay": no Continue button (a publish, pay or submit step is never pressed)'),

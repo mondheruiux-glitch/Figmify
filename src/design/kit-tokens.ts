@@ -135,12 +135,25 @@ export function snapKit(kit: Kit, set: TokenSet): Kit {
 }
 
 const isDefault = (v: KitVariant) => (v.props.State ?? 'Default') === 'Default';
-/** What a variant looks like once its texts have their styles; the words themselves do not count. */
+/**
+ * What a variant looks like once its texts have their styles. The words do not count, and neither do widths: a footer
+ * that is only narrower on a phone is the same component.
+ */
 const lookOf = (part: Part, text: TokenSet['text']) =>
   JSON.stringify(part, (k, x: unknown) => {
-    if (k === 'src' || k === 's') return undefined;
+    if (['src', 's', 'w', 'min', 'max'].includes(k)) return undefined;
     return k === 'f' && Array.isArray(x) ? (styleFor(x as Font, text) ?? x) : x;
   });
+
+/** The part of a variant that stands for several: as narrow and as wide as any of them. */
+function stretched(part: KitVariant['part'], all: KitVariant[]): KitVariant['part'] {
+  const of = (k: 'min' | 'max') => all.flatMap((v) => v.part[k] ?? []);
+  return {
+    ...part,
+    ...(of('min').length ? { min: Math.min(...of('min')) } : {}),
+    ...(of('max').length ? { max: Math.max(...of('max')) } : {}),
+  };
+}
 
 /** Sizes or looks that became the same on the tokens are one. Returns the variants left, and where each old key went. */
 function joinAlike(variants: KitVariant[], text: TokenSet['text']) {
@@ -174,7 +187,13 @@ function joinAlike(variants: KitVariant[], text: TokenSet['text']) {
       const props = { ...v.props };
       if (kept.size === 1) delete props[axis];
       const uses = same.flatMap((o) => o.uses ?? []);
-      left.push({ ...v, props, ...(uses.length ? { uses } : {}), was: same.flatMap((o) => o.was) });
+      left.push({
+        ...v,
+        part: stretched(v.part, same),
+        props,
+        ...(uses.length ? { uses } : {}),
+        was: same.flatMap((o) => o.was),
+      });
     }
     now = left;
   }

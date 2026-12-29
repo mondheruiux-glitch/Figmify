@@ -50,6 +50,7 @@ describe('sitemap.js and flows.js', () => {
       thumbHeight: 200,
       gap: 200,
       pad: 120,
+      others: [],
       flows: [
         {
           id: 'f1',
@@ -142,6 +143,7 @@ describe('sitemap.js and flows.js', () => {
       gap: 200,
       pad: 120,
       flows: [],
+      others: [],
     });
     const note = page.children.find((c) => c.type === 'SECTION')!;
     expect(note.children.map((c) => c.characters).join(' ')).toContain('No flows yet');

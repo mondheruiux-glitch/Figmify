@@ -90,9 +90,13 @@ export interface Soft404Subject {
  * Whether a page only shows the site's "not found" look. Its text decides (a thin real page can share a
  * 404 page's layout): the same text digest, or a text fingerprint within 3 bits plus a not-found phrase
  * (a standard one, or the fingerprint's own heading).
+ *
+ * `known`: the site itself leads to this page. An empty "not found" page says nothing about it: it can be a page that
+ * loads slowly or holds only pictures, and must not disappear without a word.
  */
-export function isSoft404(page: Soft404Subject, fps: NotFoundFingerprint[]): boolean {
+export function isSoft404(page: Soft404Subject, fps: NotFoundFingerprint[], known = false): boolean {
   for (const fp of fps) {
+    if (known && wordsOf(fp.text).length < 3 && !NOT_FOUND_PHRASE.test(fp.text)) continue;
     if (page.textHash && page.textHash === fp.textHash) return true;
     if (page.textSimhash && page.textSample !== undefined && hamming(page.textSimhash, fp.simhash) <= 3) {
       const phrase =

@@ -1,0 +1,84 @@
+<!doctype html>
+<title>Media | Shop</title>
+<style>
+  body {
+    margin: 0;
+    font: 16px/1.5 sans-serif;
+    background: #fff;
+  }
+  .hero {
+    position: relative;
+    height: 400px;
+    overflow: hidden;
+  }
+  .hero video {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 120%;
+    transform: translate(-50%, -50%);
+  }
+  .hero h1 {
+    position: absolute;
+    left: 40px;
+    top: 40px;
+    margin: 0;
+    padding: 8px;
+    background: #fff;
+    visibility: visible;
+  }
+  .row {
+    display: flex;
+    gap: 20px;
+    padding: 20px;
+  }
+  canvas {
+    border-radius: 12px;
+  }
+  .player {
+    flex: 1;
+    height: 180px;
+    border: 0;
+  }
+</style>
+<div class="hero">
+  <video autoplay muted playsinline></video>
+  <h1>Over the video</h1>
+</div>
+<div class="row">
+  <canvas id="chart" width="300" height="180"></canvas>
+  <canvas id="unused" width="60" height="180"></canvas>
+  <iframe
+    class="player"
+    title="Map"
+    srcdoc="<body style='margin:0;background:linear-gradient(90deg,#c00,#00c)'>Inside</body>"
+  ></iframe>
+  <iframe class="player" id="blocked" srcdoc=""></iframe>
+</div>
+<shadow-player></shadow-player>
+<p>After the media</p>
+<script>
+  const paint = (c, a, b) => {
+    const g = c.getContext('2d');
+    g.fillStyle = a;
+    g.fillRect(0, 0, c.width, c.height);
+    g.fillStyle = b;
+    g.fillRect(c.width / 4, c.height / 4, c.width / 2, c.height / 2);
+  };
+  paint(document.getElementById('chart'), '#0a0', '#fe0');
+  const film = Object.assign(document.createElement('canvas'), { width: 640, height: 360 });
+  paint(film, '#024', '#f80');
+  const v = document.querySelector('video');
+  v.srcObject = film.captureStream(10);
+  setInterval(() => paint(film, '#024', '#f80'), 50);
+  customElements.define(
+    'shadow-player',
+    class extends HTMLElement {
+      connectedCallback() {
+        const c = Object.assign(document.createElement('canvas'), { width: 200, height: 100 });
+        paint(c, '#808', '#0ff');
+        this.attachShadow({ mode: 'open' }).append(c);
+      }
+    },
+  );
+</script>

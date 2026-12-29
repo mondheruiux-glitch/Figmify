@@ -100,7 +100,7 @@ describe('flow sources', () => {
       'Apply form (3 steps)',
       'Sign in › Forgot password',
       'Sign up',
-      'Hidden: Deep',
+      'Open Deep',
     ]);
     expect(flows.map((f) => f.id)).toEqual(['f1', 'f2', 'f3', 'f4', 'f5']);
   });
@@ -125,7 +125,7 @@ describe('flow sources', () => {
       ['a1', 'Forgot password'],
       ['a2', undefined],
     ]);
-    expect(named('Hidden').steps).toEqual([
+    expect(named('Open').steps).toEqual([
       { route: 'home', state: '', action: { kind: 'click', label: 'Open the vault' } },
       { route: 'vault', state: '', action: { kind: 'click', label: 'Go deeper' } },
       { route: 'deep', state: '' },
@@ -147,7 +147,7 @@ describe('flow sources', () => {
       'Evaluate and sign up',
       'Apply form (3 steps)',
       'Sign in › Forgot password',
-      'Hidden: Deep',
+      'Open Deep',
     ]);
     expect(out.omitted).toEqual(['Sign up']);
   });
@@ -156,6 +156,6 @@ describe('flow sources', () => {
     // /vault is hidden too, but /deep goes through it.
     const withVault = routes.map((x) => (x.id === 'vault' ? x : x));
     const out = resolveFlowsDetailed({ ...base, routes: withVault, states: [] });
-    expect(out.flows.filter((f) => f.name.startsWith('Hidden'))).toHaveLength(1);
+    expect(out.flows.filter((f) => f.name.startsWith('Open '))).toHaveLength(1);
   });
 });

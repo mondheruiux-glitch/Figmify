@@ -51,10 +51,10 @@ estimate:{pages, minutesBySizes, repeated, figmaCalls}, warnings}`. On an error 
 
 ## 2. Scan
 
-`lmcap scan --url <SITE> --figma <FIGMA_URL> --authorized [options]`
+`lmcap scan --url <SITE> --figma <FIGMA_URL> --authorized [options]` (Bash timeout 600000)
 
-- New run → `{"run":R,"routes":{...},"jobs":N,"hidden":{click,mined,views,notFound},...}`. One line: routes kept/skipped, jobs,
-  warnings, hidden screens (behind buttons, in the router only, same-address views, the 404). lmcap finds them itself.
+- `"scanning":true` → say how far it is, run the same command again until it answers.
+- New run → `{"run":R,"routes":{...},"jobs":N,"hidden":{...},...}`. One line: routes kept/skipped, jobs, warnings, hidden screens.
 - `"resumed":true` → continue that run (skip to §4 if its sections are bound). If it lists `ignored` options, say which and
   offer `--fresh`.
 - Pass on any `loginHint`, and a "need a login" warning (`reference/accounts.md`).

@@ -90,7 +90,7 @@ describe('flows and prototype links (mock Figma)', () => {
       'Evaluate and sign up',
       'Apply form (2 steps)',
       'Sign in',
-      'Hidden: The vault',
+      'Open The vault',
     ]);
     await organize(x, true);
     const data = stepData(x.store, x.run.id, x.config, 'flows').data as unknown as {
@@ -104,7 +104,7 @@ describe('flows and prototype links (mock Figma)', () => {
       'F1 Evaluate and sign up',
       'F2 Apply form (2 steps)',
       'F3 Sign in',
-      'F4 Hidden: The vault',
+      'F4 Open The vault',
     ]);
     for (const f of flows)
       for (const row of f.rows) {
@@ -114,6 +114,23 @@ describe('flows and prototype links (mock Figma)', () => {
       }
     expect(flows[1]!.rows[0]!.steps.map((s) => s.action)).toEqual(['Click "Continue"', null]);
     expect(flows[3]!.rows[0]!.steps.map((s) => s.action)).toEqual(['Click "Open the vault"', null]);
+  });
+
+  it('lists every captured page no flow passes through, with how to get to it, and links it', async () => {
+    const { x } = spa();
+    await organize(x, true);
+    const bp = loadBlueprint(x.store, x.run.id, x.config);
+    const { data } = stepData(x.store, x.run.id, x.config, 'flows');
+    const { others } = data as unknown as { others: Array<{ title: string; how: string; nodeId: string }> };
+    const inFlow = new Set(bp.flows.flatMap((f) => f.steps.map((s) => s.route)));
+    const captured = new Set(x.store.listJobs(x.run.id).flatMap((j) => (j.nodeId ? [j.routeId] : [])));
+    expect(others.length).toBeGreaterThan(0);
+    expect(others).toHaveLength([...captured].filter((id) => !inFlow.has(id)).length);
+    expect(others.every((o) => o.how && o.nodeId)).toBe(true);
+    const section = x.figma.all().find((n) => n.name === 'Other screens')!;
+    expect(section.findAll((n) => n.characters === others[0]!.title)).toHaveLength(1);
+    expect(x.store.getFigmaNode(x.run.id, 'flow:others')).toBe(section.id);
+    expect(bp.flows.some((f) => /hidden/i.test(f.name))).toBe(false);
   });
 
   /** Home's facts: the link to Pricing plus the boxes of two controls that are not links. */

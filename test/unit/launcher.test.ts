@@ -120,6 +120,9 @@ describe('launcher', () => {
     );
     mkdirSync(join(pkg, 'node_modules', 'playwright'), { recursive: true });
     writeFileSync(join(pkg, 'node_modules', 'playwright', 'cli.js'), '');
+    // An install that was stopped left its lock behind: it is not waited for.
+    mkdirSync(join(pkg, '.lmcap-bootstrap.lock'));
+    writeFileSync(join(pkg, '.lmcap-bootstrap.lock', 'pid'), String(2 ** 22 + 1));
     const r = run(['doctor'], { PATH: `${fakeBin}:${process.env.PATH}` });
     expect(r.stderr).toContain('ready.');
     expect(r.status).toBe(0);

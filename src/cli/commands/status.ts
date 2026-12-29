@@ -79,6 +79,10 @@ export async function status(argv: string[]): Promise<void> {
       failed,
       incomplete,
       ...(large.length ? { large } : {}),
+      media: {
+        pictures: jobs.reduce((n, j) => n + (j.timings?.mediaPictures ?? 0), 0),
+        empty: jobs.reduce((n, j) => n + (j.timings?.mediaEmpty ?? 0), 0),
+      },
       ...(unchangedEvents.length
         ? {
             unchanged: unchangedEvents.slice(0, 50).map((e) => ({

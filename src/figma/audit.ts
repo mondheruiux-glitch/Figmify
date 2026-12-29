@@ -6,7 +6,7 @@ import type { UiKind } from '../design/kit-types.js';
 import type { Store } from '../store/db.js';
 import { screenCodes } from '../structure/areas.js';
 import type { Blueprint } from '../structure/blueprint.js';
-import { flowsData, pageKeyOf, pageList, type Caps } from './organize-data.js';
+import { flowParts, flowsData, pageKeyOf, pageList, pagesOnFlows, type Caps } from './organize-data.js';
 
 /** Screens one audit script reads: more would make the call slow. */
 export const AUDIT_FRAMES = 40;
@@ -81,7 +81,7 @@ export function auditData(store: Store, runId: string, config: RunConfig, bp: Bl
     mapped: jobs
       .filter((j) => j.viewportId === first && !j.stateKey && codes.has(j.routeId))
       .map((j) => j.nodeId!),
-    flows: bp.flows.map((f) => f.id),
+    flows: flowParts(store, runId, config, bp),
     collections: [tokens?.collectionId, tokens?.semanticId].filter((id) => id !== undefined),
     // A fraction is fine when the site's own CSS declares it.
     declared: declaredFractions(store, runId, config).flatMap((n) => tokens?.variables?.[n] ?? []),
@@ -268,7 +268,12 @@ export function verdictOf(
     sum((p) => p.names),
     at('screenNames'),
   );
-  none('quality', 'flows.pages', 'captured pages in no flow', pagesInNoFlow(store, runId, bp));
+  none(
+    'quality',
+    'flows.pages',
+    'captured pages not on the Flows page',
+    pagesInNoFlow(store, runId, config, bp),
+  );
   none('quality', 'flows.steps', 'flow steps no link on the site supports', loose(store, runId, config, bp));
   none(
     'quality',
@@ -399,10 +404,10 @@ export function verdictOf(
 const failedJobs = (store: Store, runId: string) =>
   store.listJobs(runId).filter((j) => j.status === 'failed').length;
 
-function pagesInNoFlow(store: Store, runId: string, bp: Blueprint): number {
-  const inFlow = new Set(bp.flows.flatMap((f) => f.steps.map((s) => s.route)));
+function pagesInNoFlow(store: Store, runId: string, config: RunConfig, bp: Blueprint): number {
+  const there = pagesOnFlows(store, runId, config, bp);
   const captured = new Set(capturedJobs(store, runId).map((j) => j.routeId));
-  return [...captured].filter((id) => !inFlow.has(id)).length;
+  return [...captured].filter((id) => !there.has(id)).length;
 }
 
 /** Steps of the drawn flows that say "No direct link from the previous step". */
