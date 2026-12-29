@@ -257,5 +257,6 @@ Record changes to how lmcap works here: date, what was decided, and why.
 
 - **One video in `docs/media/`**, 1080 × 1920 at 30 frames a second: it can be posted as it is, and it stays small, because
   everyone who installs the plugin downloads it too.
-- **A picture that links to it**: GitHub does not play a video file from the repository inside a README.
+- **A moving, silent preview that links to it** (`video-preview.webp`): GitHub does not play a video file from the repository
+  inside a README, and an animated picture plays by itself.
 - **Made-up shop and AI voice, said next to the link.** No real website, user or number is in it.

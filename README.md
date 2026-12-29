@@ -11,11 +11,13 @@ Figmify is a free, open source plugin for [Claude Code](https://claude.com/claud
 a Figma Design file. It opens the site in its own browser, finds the pages, menus and pop-ups, and rebuilds them in
 Figma as real layers, not as flat screenshots. Inside Claude Code the plugin is called `lmcap`.
 
-## Watch it (40 seconds)
-
-<a href="docs/media/figmify.mp4"><img src="docs/media/video-preview.jpg" width="270" alt="Watch the 40-second Figmify video"></a>
-
-[Play the video](docs/media/figmify.mp4) (with sound). It is an animation with a made-up shop and an AI voice, not a screen recording.
+<p align="center">
+  <a href="docs/media/figmify.mp4"><img src="docs/media/video-preview.webp" width="360" alt="A 40-second video: a website and a Figma file link go in, and Figmify builds the screens, site map, flows, design tokens and components"></a>
+  <br>
+  <a href="docs/media/figmify.mp4"><b>▶ Play the video with sound</b></a> (40 seconds)
+  <br>
+  <sub>An animation with a made-up shop and an AI voice, not a screen recording.</sub>
+</p>
 
 **Contents:** [What you get](#what-you-get) · [Who it is for](#who-it-is-for) · [What you need](#what-you-need) ·
 [Install](#install-ask-claude) · [Use it](#use-it) · [Rules](#rules) · [Limits](#good-to-know) · [Help](#help-and-contributing)
