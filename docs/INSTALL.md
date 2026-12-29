@@ -48,7 +48,8 @@ https://developers.figma.com/docs/figma-mcp-server/
 /lmcap:lmcap https://the-site.example https://www.figma.com/design/<FILE_KEY>/<Name>
 ```
 
-Claude asks one question: do you have the right to capture that site? Then it finds the pages, captures them,
+Claude asks once: do you have the right to capture that site, which sizes (desktop, tablet, mobile), and is one example of
+repeated pages such as blog posts enough? Then it finds the pages, captures them,
 and organizes the Figma file (Cover, Read me, Site map, Flows, Design tokens, Components, screens).
 
 After your yes it runs by itself: the plugin approves its own Figma steps, only in the file you gave

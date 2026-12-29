@@ -4,6 +4,8 @@ export interface PageFacts {
   links: string[];
   title: string;
   tokens: string[];
+  /** What the page's own content is built of: each kind of element once. Pages of one kind share most of it. */
+  layout: string[];
   media: string[];
   crossOriginSheets: string[];
   nextBuildId: string | null;
@@ -58,6 +60,25 @@ export function collectPageFacts(maxDepth: number): PageFacts {
     for (const c of Array.from(el.children)) walk(c, depth + 1, p);
   };
   if (document.body) walk(document.body, 0, '');
+
+  // Plain text tags say what an article is about, not how the page is built.
+  const prose =
+    /^(p|h[2-6]|ul|ol|li|dl|dt|dd|a|strong|em|b|i|u|s|br|hr|img|picture|source|figure|figcaption|blockquote|q|cite|code|pre|span|small|sup|sub|mark|time|table|thead|tbody|tr|td|th|script|style|noscript|template|link|meta)$/;
+  const layout = new Set<string>();
+  let looked = 0;
+  const look = (el: Element) => {
+    if (looked++ > 5000) return;
+    const tag = el.tagName.toLowerCase();
+    if (tag === 'nav' || tag === 'footer' || (tag === 'header' && !el.closest('main, article, section')))
+      return;
+    const classes = [...el.classList]
+      .map((c) => c.replace(/\d+/g, '#'))
+      .sort()
+      .slice(0, 4);
+    if (classes.length || !prose.test(tag)) layout.add([tag, ...classes].join('.').slice(0, 120));
+    if (tag !== 'svg') for (const c of Array.from(el.children)) look(c);
+  };
+  if (document.body) for (const c of Array.from(document.body.children)) look(c);
 
   const media: string[] = [];
   const crossOriginSheets: string[] = [];
@@ -156,6 +177,7 @@ export function collectPageFacts(maxDepth: number): PageFacts {
     links: [...links],
     title: document.title.slice(0, 120),
     tokens,
+    layout: [...layout],
     media,
     crossOriginSheets,
     nextBuildId: next?.buildId ?? null,

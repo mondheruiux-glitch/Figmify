@@ -31,6 +31,20 @@ describe('changedOptions', () => {
   });
 });
 
+describe('sizes', () => {
+  it('looks for menus and form steps at the size that was chosen, also when it is only the tablet', () => {
+    expect(config({ viewports: 'tablet' }).interactions.viewports).toEqual(['tablet']);
+    expect(config({ viewports: '1280x800' }).interactions.viewports).toEqual(['1280x800']);
+    expect(config({ viewports: 'tablet,mobile' }).interactions.viewports).toEqual(['desktop', 'mobile']);
+  });
+  it('takes how many pages of a kind to keep', () => {
+    expect(config().discovery.samplesPerTemplate).toBe(1);
+    expect(config({ samples: '3' }).discovery.samplesPerTemplate).toBe(3);
+    expect(config({ samples: 'all' }).discovery.samplesPerTemplate).toBe(2000);
+    expect(() => config({ samples: 'some' })).toThrow(/LMC-CFG-001/);
+  });
+});
+
 describe('siblingLogins', () => {
   const dir = mkdtempSync(join(tmpdir(), 'lmcap-auth-'));
   for (const f of ['auth.example.com', 'other.co.uk', 'login.shop.co.uk', 'auth.example.com.meta'])

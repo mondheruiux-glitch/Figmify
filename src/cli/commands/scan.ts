@@ -40,6 +40,8 @@ export async function scan(argv: string[]): Promise<void> {
       viewports: { type: 'string' },
       'max-pages': { type: 'string' },
       'max-depth': { type: 'string' },
+      samples: { type: 'string' },
+      'one-of': { type: 'string', multiple: true },
       include: { type: 'string', multiple: true },
       exclude: { type: 'string', multiple: true },
       batch: { type: 'string' },
@@ -76,6 +78,8 @@ export async function scan(argv: string[]): Promise<void> {
       ...(viewports ? { viewports } : {}),
       ...(values['max-pages'] ? { maxPages: values['max-pages'] } : {}),
       ...(values['max-depth'] ? { maxDepth: values['max-depth'] } : {}),
+      ...(values.samples ? { samples: values.samples } : {}),
+      ...(values['one-of'] ? { oneOf: values['one-of'] } : {}),
       ...(values.include ? { include: values.include } : {}),
       ...(values.exclude ? { exclude: values.exclude } : {}),
       ...(values.batch ? { batch: values.batch } : {}),
@@ -360,12 +364,26 @@ export async function scan(argv: string[]): Promise<void> {
     const { jobs: stateJobs, shared } = planStateJobs(store, run.id, config);
     store.event(run.id, 'scan.done', { jobs: jobs + stateJobs });
     const kept = result.routes.filter((r) => !r.skipReason).length;
+    // Pages that repeat with other content: how many of each kind are in, and how many were left out.
+    const kinds = new Map<string, { captured: number; left: number }>();
+    for (const r of result.routes) {
+      if (r.skipReason && r.skipReason !== 'template-sample-limit') continue;
+      const k = kinds.get(r.template) ?? { captured: 0, left: 0 };
+      kinds.set(r.template, k);
+      if (r.skipReason) k.left++;
+      else k.captured++;
+    }
+    const repeated = [...kinds]
+      .filter(([, k]) => k.left)
+      .sort((a, b) => b[1].left - a[1].left)
+      .map(([group, k]) => ({ group: group.slice(0, 60), ...k }));
     const authWalls = result.routes.filter((r) => r.skipReason === 'auth-required').length;
     emit({
       run: run.id,
       resumed: false,
       ...(loginHint ? { loginHint } : {}),
       routes: { kept, skipped: result.routes.length - kept, rejectedLinks: result.rejected.length },
+      ...(repeated.length ? { repeated: repeated.slice(0, 10) } : {}),
       jobs: jobs + stateJobs,
       stateJobs,
       ...(shared ? { sameAsOnAnotherPage: shared } : {}),

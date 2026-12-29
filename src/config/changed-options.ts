@@ -4,6 +4,8 @@ import type { RunConfig } from './schema.js';
 const COMPARED: Array<[string, (c: RunConfig) => unknown]> = [
   ['--viewports', (c) => c.viewports.map((v) => v.id)],
   ['--max-pages', (c) => c.discovery.maxPages],
+  ['--samples', (c) => c.discovery.samplesPerTemplate],
+  ['--one-of', (c) => c.discovery.oneOf],
   ['--max-depth', (c) => c.discovery.maxDepth],
   ['--include', (c) => c.scope.include],
   ['--exclude', (c) => c.scope.exclude],

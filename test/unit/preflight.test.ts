@@ -34,8 +34,15 @@ describe('estimateRun', () => {
   it('samples a collection: many posts count as samplesPerTemplate', () => {
     const posts = Array.from({ length: 40 }, (_, i) => `https://shop.test/blog/post-${i}`);
     const e = estimateRun(['https://shop.test/blog', ...posts], base, scope, opts);
-    // start page, /blog, and two samples of the collection
-    expect(e.pages).toBe(4);
+    // start page, /blog, and one post
+    expect(e.pages).toBe(3);
+    expect(e.repeated).toEqual([{ group: '/blog/:item', pages: 40 }]);
+  });
+
+  it('says how long one, two and three sizes take', () => {
+    const e = estimateRun(['https://shop.test/a', 'https://shop.test/b'], base, scope, opts);
+    expect(e.minutesBySizes).toEqual([8, 10, 12]);
+    expect(e.minutesBySizes[2]).toBe(e.minutes);
   });
 
   it('never goes over the page limit', () => {

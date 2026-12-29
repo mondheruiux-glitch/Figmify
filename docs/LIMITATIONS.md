@@ -48,7 +48,10 @@
 - Safety: before lmcap clicks, the page stops sending socket messages and beacons, and requests whose address names a change (`delete`, `follow`, `checkout`…) are held back. A button with a harmless name that changes something through a plain GET to a harmless-looking address, a redirect, or a socket opened by a web worker is still not caught. Set `discovery.clickProbe.enabled` to false for a site where that matters.
 - Safety words exist for English, French, Spanish, Portuguese, German, Italian and Arabic. On a page whose `lang` is another language lmcap presses only tabs, menus and disclosures, so screens behind other buttons are missed (listed in the Read me).
 - A view that loads its content over a socket message after a click is captured without that content, or not at all.
-- Pages that share a layout are sampled (`discovery.samplesPerTemplate`, 2 by default); the Read me says how many were left out per layout.
+- Pages that repeat with other content (blog posts, products) are captured once (`--samples 2`, `--samples all` for more); the
+  Read me says how many were left out per kind. A kind is at least three pages under one address that are built the same, so
+  two posts are both captured, and pages at the top (`/paris`, `/london`) repeat only when you say so: `--one-of '/{paris,london}'`.
+- Left-out pages are still opened during the scan, to compare them (at most three times the page limit). They cost no Figma calls.
 - A screen sent over 20 MB arrives but Figma opens it slowly. Empty blocks in a Figma screen are retried once; their cause on real sites (mostly at tablet width) is still unknown.
 - The Figma call estimate is a rough target. Batches of 12 and the polling delay have not been tried against real Figma; use `--batch 6` if calls are refused.
 - The hooks that carry scripts were tried with Claude Code and a stand-in Figma server, not yet with Figma's own server or in the desktop app. A client without plugin hooks uses the slower way (small checked pieces).
