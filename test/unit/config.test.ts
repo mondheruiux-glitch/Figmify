@@ -134,8 +134,9 @@ describe('buildRunConfig', () => {
       enabled: false,
       workers: 4,
       maxPerPage: 40,
-      maxTotal: 600,
-      timeBudgetMs: 240_000,
+      maxTotal: 2000,
+      steadyMs: 240_000,
+      timeBudgetMs: 900_000,
     });
     expect(buildRunConfig(base, applyPreset({}, 'handoff')).discovery.clickProbe.enabled).toBe(true);
     const off = applyPreset({ discovery: { clickProbe: { enabled: false } } }, 'handoff');

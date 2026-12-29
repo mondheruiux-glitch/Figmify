@@ -1,5 +1,13 @@
 # Known limitations
 
+- A video, canvas or embedded page becomes a picture of what it shows at that moment, not layers. A video needs a format the
+  test browser can play (WebM, not always MP4) or a poster; one that shows nothing is left as it is and named in the report.
+- At most 20 of them a page. One that would look different as a picture is left as it is.
+- A page that stays blank is loaded a second time with its animations running, then reported as `LMC-CAP-007`. No empty frame is
+  made. A page that is meant to be empty is reported too.
+- The click search goes on for 4 minutes, and up to 15 while it still finds screens (at most 40 controls a page, 2,000 in all).
+- A scan runs in a process of its own. `lmcap scan` waits up to 9 minutes for it, then says `scanning`; the same command goes on
+  waiting. Restarting the computer ends it, and the next scan starts over.
 - Layer quality is Figma's converter's. lmcap controls readiness and scope, not how layers are built.
 - Content inside inner scroll containers (app shells where `body` doesn't scroll) is captured as shown, not expanded.
 - Content that mounts after more than `ready.contentQuietMs` (2 s) of complete silence (no request, no DOM change) is not waited for; the screen is flagged `incomplete` (`lmcap status`) and can be redone with `lmcap recapture --incomplete`.

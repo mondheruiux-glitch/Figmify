@@ -90,8 +90,11 @@ export const RunConfigSchema = z.object({
           enabled: z.boolean().default(false),
           workers: int(1, 8, 4),
           maxPerPage: int(1, 200, 40),
-          maxTotal: int(1, 5000, 600),
-          timeBudgetMs: int(1000, 3_600_000, 240_000),
+          maxTotal: int(1, 5000, 2000),
+          /** The search goes on after this only while it still finds screens. */
+          steadyMs: int(1000, 3_600_000, 240_000),
+          /** The end, whatever it finds. */
+          timeBudgetMs: int(1000, 3_600_000, 900_000),
         })
         .prefault({}),
     })

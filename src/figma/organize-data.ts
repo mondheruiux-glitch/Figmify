@@ -10,5 +10,5 @@ export {
 } from './data/shared.js';
 export { areaData, openerOf, routeResolver } from './data/area.js';
 export { originOf, sitemapData } from './data/sitemap.js';
-export { flowsData } from './data/flows.js';
+export { flowParts, flowsData, pagesOnFlows } from './data/flows.js';
 export { accentOf, coverData } from './data/cover.js';

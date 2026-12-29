@@ -18,10 +18,10 @@ Never add a rule, name or value for one site. Never repair a user's file by hand
 | Components not linked to screens                     | `design.swap` is off, also in the handoff preset                                                                                                     | Confirmed (`src/config/load.ts`)                         | 4     |
 | Components look like pasted layers                   | The kit clones captured layers, then guesses names and Auto Layout. What does not line up stays absolute                                             | Confirmed (`figma/kit/`)                                 | 4     |
 | "Hidden: …" flows, no site-wide picture              | Flows come from 8 fixed recipes plus leftovers                                                                                                       | Confirmed (`src/structure/flows.ts`)                     | 5     |
-| Many pages "not captured"                            | Only 2 pages per layout are captured (`samplesPerTemplate`), even far below the page limit                                                           | Confirmed                                                | 2     |
-| Click search stopped early                           | Fixed budget of 4 minutes and 40 clicks a page                                                                                                       | Confirmed (`src/config/schema.ts`)                       | 2     |
-| A page captured blank at every size                  | No check for a blank page before upload; a page with no text at all passes as "had no text"                                                          | Gap confirmed; that page's own cause unknown             | 2     |
-| Video pages nearly empty                             | Videos are paused, never turned into a picture                                                                                                       | Confirmed: no such code                                  | 2     |
+| Many pages "not captured"                            | Only 2 pages per layout are captured (`samplesPerTemplate`), even far below the page limit                                                           | Changed in 0.5.6: the user chooses                       | 2     |
+| Click search stopped early                           | Fixed budget of 4 minutes and 40 clicks a page                                                                                                       | Fixed in 0.5.8                                           | 2     |
+| A page captured blank at every size                  | No check for a blank page before upload; a page with no text at all passes as "had no text"                                                          | Fixed in 0.5.8                                           | 2     |
+| Video pages nearly empty                             | Videos are paused, never turned into a picture                                                                                                       | Fixed in 0.5.8                                           | 2     |
 
 ## The file every run must produce
 
@@ -49,7 +49,8 @@ Not yet tested: Figma's real server, the desktop app, and what a permission prom
   `// lmcap:<run>:<step>[:part]` + `return { placeholder: true }`; the hook replaces `code` with the script from disk.
   It must finish in under a second, and pass every other `use_figma` call through untouched.
 - **1.2 Hook safety.** Replace only when the whole code matches the placeholder, the run exists on this machine and
-  `fileKey` is that run's file. Never approve a call: Claude Code's own permission prompts stay.
+  `fileKey` is that run's file. (Changed in 0.5.x: calls lmcap wrote down first, in the run's own file, are approved, so
+  that the user does not have to.)
 - **1.3 Hook out.** After the call, record the result (`figma-organized`, `figma-bind`, `figma-verified`, `figma-arranged`)
   and give Claude one line: `cover ok · next: …`. A failed record says so and names the code.
 - **1.4 Capture loop too.** Record `generate_figma_design` tickets and answers the same way.
@@ -63,10 +64,13 @@ without, and all steps are recorded. No script text appears in the transcript.
 
 ## Phase 2: strict capture
 
+**Built:** 2.2 in 0.5.6; 2.3, 2.4 and 2.5 in 0.5.8, tested with the fixture sites only. **Not built:** 2.1 as a table of every
+link (gaps are listed, totals are not) and 2.6.
+
 - **2.1 Link ledger.** Every internal link and control found on every page gets one row: `captured`, `same screen as X`,
   `external`, `unsafe`, `needs login`, `over limit` or `failed`. No row may be empty. `lmcap report` prints the totals.
-- **2.2 Capture all pages** up to the page limit. Sample per layout only when the site is larger than the limit, keeping the
-  pages with most links. From the third page of a layout, desktop only, to save Figma calls. The one question shows the cost.
+- **2.2 Pages that repeat** with other content are captured once; the user chooses one, two or all (0.5.6). Every other page
+  is captured, up to the page limit.
 - **2.3 Click search** continues while it still finds new screens, up to 15 minutes, best candidates first.
 - **2.4 Blank gate.** Before upload, count visible text and media. Nearly nothing: wait longer, then without the animation
   freeze, then with requests lmcap blocked listed in the report. Still blank: `LMC-CAP-0xx`, no empty frame in the file.
@@ -144,7 +148,8 @@ components and screens.
 - **5.3 User flows by goal.** Named by what a person wants ("Find and watch a show"), built from the real links, with start,
   steps, choices and end. Arrows are attached to the screens and carry the control pressed. Steps no link supports are not
   drawn. Every captured screen is in at least one flow or listed under "Reached only from".
-- **5.4 Order.** Main journey first, then account, search, help. No flow named "Hidden: …".
+- **5.4 Order.** Main journey first, then account, search, help. No flow named "Hidden: …", and every page no flow passes
+  through is listed with how to get to it (both in 0.5.8).
 - **5.5 Screens.** `2.03 Pricing / Desktop / Default`. Sizes left to right, states top to bottom, equal gaps.
 - **5.6 Prototype.** Every captured link between two screens becomes a prototype link; each flow is a starting point.
 

@@ -5,6 +5,7 @@ import type { ReadyConfig, RunConfig } from '../config/schema.js';
 import { FREEZE_CSS, hideCss } from './freeze.js';
 import { waitComplete } from './complete.js';
 import { pageCompleteness, revealStuckContent, type Completeness } from './page-completeness.js';
+import { videosReady } from './page-media.js';
 import {
   finishAnimations,
   fontsReady,
@@ -89,6 +90,7 @@ export async function makeReady(page: Page, tracker: NetworkTracker, o: ReadyOpt
     await step('network2', () => tracker.quiet(o.networkQuietMs, Math.min(2000, left())));
   }
   await step('images', () => page.evaluate(imagesDecoded, Math.min(o.imagesMaxMs, left())));
+  await step('videos', () => page.evaluate(videosReady, Math.min(3000, left())));
   await step('stable', async () => {
     const r = await page.evaluate(layoutStable, {
       quietMs: o.stabilityMs,

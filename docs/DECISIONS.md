@@ -213,3 +213,24 @@ Record changes to how lmcap works here: date, what was decided, and why.
 - It has `use_figma` but not `generate_figma_design`, so the skill took a desktop session for a cloud session and never
   asked for the sign-in.
 - With two Figma servers the skill uses the one with the capture tool, for every call.
+
+## 2026-12-29 · What a full audit found, and what changed (0.5.8)
+
+- **The scan runs in a process of its own.** Measured with Claude Code 2.1: a command without a timeout goes to the background
+  after 2 minutes and is stopped 10 minutes later. A large scan takes longer, was stopped, and started over each time.
+  `lmcap scan` now waits at most 9 minutes and answers `scanning`; the same command goes on waiting. In a terminal it runs as
+  before. One scan per site and file: other options need `--fresh`, which replaces the running one.
+- **An install that was stopped no longer blocks the next one** for ten minutes: the lock names its process.
+- **Blank pages are not uploaded.** Judged by what is painted, not by the text in the page: text can be there and invisible.
+  One more try with the animations running, because stopping them can leave a page at its empty start. Then `LMC-CAP-007`.
+- **A page the site links to is never dropped because the site's "not found" page is empty.** It vanished without a word; now
+  it is captured or reported as blank. Addresses only guessed from the site's scripts are still dropped.
+- **Videos, canvases and embedded pages become pictures.** Everything else is hidden while the picture is taken, so a title over
+  a video stays text. The element is hidden, not removed: an embedded page that is taken out and put back loads again. The page
+  is compared before and after, with the exact picture; only then is a large one saved as JPEG.
+- **The click search** may take 15 minutes instead of 4, but after 4 only while the last 80 clicks found a new screen.
+- **Flows** are named "Open …", never "Hidden: …". Pages no flow passes through are drawn under "Other screens" with how to get
+  to each: inventing a flow for each page would hide the real ones.
+- **Component widths are not a look.** A footer that is only narrower on a phone was two variants that looked the same.
+- **Signing in:** the skill no longer reads a site's scripts by itself. It cost the user an extra approval, for screens they had
+  not asked for.

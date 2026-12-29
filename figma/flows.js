@@ -116,7 +116,7 @@ if (!DATA.flows.length) {
   note.x = 0;
   note.y = 0;
   note.resizeWithoutConstraints(720 + DATA.pad * 2, body.y + body.height + DATA.pad);
-  return { sections, cards, thumbnails };
+  y = note.height + DATA.gap;
 }
 for (const flow of DATA.flows) {
   const section = figma.createSection();
@@ -186,5 +186,63 @@ for (const flow of DATA.flows) {
   section.resizeWithoutConstraints(maxX + DATA.pad, rowY + DATA.pad - 48);
   y += section.height + DATA.gap;
   sections[flow.id] = section.id;
+}
+if (DATA.others.length) {
+  // The pages no flow passes through, with how to get to each: no captured page is missing here.
+  const section = figma.createSection();
+  section.name = 'Other screens';
+  section.setSharedPluginData(TAG, 'flow', `${DATA.runId}:others`);
+  section.fills = solid({ r: 0.965, g: 0.966, b: 0.972 });
+  page.appendChild(section);
+  const PER_ROW = 6;
+  const w = DATA.thumbWidth;
+  const across = PER_ROW * (w + 32) - 32;
+  const put = (n, x, top) => {
+    section.appendChild(n);
+    n.x = x;
+    n.y = top;
+    return n;
+  };
+  const linkTo = (t, o, end) => t.setRangeHyperlink(0, end, { type: 'NODE', value: o.nodeId });
+  const head = put(label('Other screens', 32, BOLD, INK, across), DATA.pad, DATA.pad);
+  let top = head.y + head.height + 8;
+  const sub = put(
+    label('Pages no flow above passes through, and how a visitor gets to each.', 16, REG, MUTED, across),
+    DATA.pad,
+    top,
+  );
+  top += sub.height + 32;
+  const shown = DATA.others.slice(0, DATA.otherCards);
+  for (let i = 0; i < shown.length; i += PER_ROW) {
+    let rowH = 0;
+    for (const [k, o] of shown.slice(i, i + PER_ROW).entries()) {
+      const card = figma.createFrame();
+      card.name = o.label;
+      card.layoutMode = 'VERTICAL';
+      card.itemSpacing = 8;
+      card.primaryAxisSizingMode = 'AUTO';
+      card.counterAxisSizingMode = 'AUTO';
+      card.fills = [];
+      card.appendChild(await thumb(o, w, DATA.thumbHeight));
+      card.appendChild(label(o.label, 11, REG, MUTED, w));
+      const title = label(o.title, 14, BOLD, INK, w);
+      linkTo(title, o, title.characters.length);
+      card.appendChild(title);
+      card.appendChild(label(o.how, 11, REG, MUTED, w));
+      put(card, DATA.pad + k * (w + 32), top);
+      cards++;
+      rowH = Math.max(rowH, card.height || w);
+    }
+    top += rowH + 32;
+  }
+  for (const o of DATA.others.slice(shown.length)) {
+    const line = put(label(`${o.label}  ${o.title}  ·  ${o.how}`, 14, REG, INK, across), DATA.pad, top);
+    linkTo(line, o, `${o.label}  ${o.title}`.length);
+    top += line.height + 12;
+  }
+  section.x = 0;
+  section.y = y;
+  section.resizeWithoutConstraints(across + DATA.pad * 2, top + DATA.pad - 32);
+  sections.others = section.id;
 }
 return { sections, cards, thumbnails };

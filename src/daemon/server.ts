@@ -2,6 +2,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { existsSync, unlinkSync } from 'node:fs';
 import { AssetCache } from '../browser/asset-cache.js';
 import { finalCheck } from '../capture/complete.js';
+import { pictureMedia, staysBlank } from '../capture/media.js';
 import { ImageCache } from '../capture/image-cache.js';
 import { LEVELS, lighten, lightenOptionsFor, nextLevel } from '../capture/lighten.js';
 import { collectScreenFacts } from '../capture/page-screen-facts.js';
@@ -46,6 +47,9 @@ interface RunState {
   lastBatch?: number;
 }
 
+/** How long a page that shows nothing yet is waited for. */
+const BLANK_WAIT_MS = 6000;
+
 /** A gap between batches longer than this was a pause, not work. */
 const PAUSE_MS = 10 * 60_000;
 
@@ -53,6 +57,7 @@ export async function startDaemon(o: {
   socketPath: string;
   dbPath: string;
   contract: FigmaContract;
+  blankWaitMs?: number;
   idleMs?: number;
   /** For tests: pretend to run other code. */
   version?: string;
@@ -128,6 +133,7 @@ export async function startDaemon(o: {
           limit(async () => {
             if (authFailed) return;
             const t0 = Date.now();
+            const { errorCode } = store.getJob(jobId); // of the attempt before
             try {
               store.applyJobEvent(jobId, { type: 'assign', captureId }, limits(st.config));
             } catch (e) {
@@ -139,15 +145,21 @@ export async function startDaemon(o: {
             if (job.attempts >= 2)
               await new Promise((r) => setTimeout(r, Math.min(30_000, 4000 * 2 ** (job.attempts - 2))));
             // Use the page readied by /prepare; if there is none (daemon restarted), ready it now.
-            const prepared = st.preparer.take(jobId) ?? st.preparer.prepare(job, store.getRoute(job.routeId));
+            const prepared =
+              st.preparer.take(jobId) ??
+              st.preparer.prepare({ ...job, errorCode }, store.getRoute(job.routeId));
             st.preparer.take(jobId); // prepare() registers the promise; drop it so it is never handed out twice
             let page;
             try {
               const p = await prepared;
               page = p.page;
               const ro = readyOptionsFor(st.config, p.finalUrl);
-              await page.evaluate(ro.freeze !== false ? settle : settleUnfrozen);
-              const done = await finalCheck(page, p.tracker, ro);
+              await page.evaluate(p.frozen ? settle : settleUnfrozen);
+              let done = await finalCheck(page, p.tracker, ro);
+              // Never an empty frame in Figma: wait for the page, then load it once more, then say it was blank.
+              const seen = await staysBlank(page, o.blankWaitMs ?? BLANK_WAIT_MS);
+              if (seen.blank) throw new AppError('LMC-CAP-007', undefined, errorCode !== 'LMC-CAP-007');
+              if (seen.waited) done = await finalCheck(page, p.tracker, ro);
               const tf = Date.now();
               // The default screen also records where the controls behind click edges and state openers are.
               const keys =
@@ -172,7 +184,11 @@ export async function startDaemon(o: {
               }
               if (facts) store.setScreenFacts(runId, jobId, facts);
               const factsMs = Date.now() - tf;
-              // After the facts (they need the real links), before the capture: make heavy pages light.
+              // After the facts (they need the real page): pictures for what has no layers to read.
+              const tm = Date.now();
+              const media = await pictureMedia(page);
+              const mediaMs = Date.now() - tm;
+              // Then, before the capture: make heavy pages light.
               const lo = lightenOptionsFor(st.config, p.finalUrl);
               const dpr = st.config.viewports.find((v) => v.id === job.viewportId)?.deviceScaleFactor ?? 1;
               let level = job.lightenLevel;
@@ -235,6 +251,9 @@ export async function startDaemon(o: {
                 hiddenContent: done.hiddenContent,
                 factsMs,
                 heightPx,
+                mediaMs,
+                mediaPictures: media.pictures,
+                mediaEmpty: media.empty,
                 ...(lt
                   ? {
                       lightenMs: lt.ms,

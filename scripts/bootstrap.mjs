@@ -30,16 +30,32 @@ const builtOk = () =>
   readFileSync(stamp, 'utf8').trim() === pkg.version &&
   existsSync(join(root, 'dist', 'cli', 'bin.js'));
 
+function ownerGone() {
+  const pid = existsSync(join(lock, 'pid')) ? Number(readFileSync(join(lock, 'pid'), 'utf8')) : 0;
+  if (!pid) return false; // taken this moment, or by an older version
+  try {
+    process.kill(pid, 0);
+    return false;
+  } catch (e) {
+    return e.code === 'ESRCH';
+  }
+}
+
 // One bootstrap at a time (two Claude sessions can start together): mkdir is atomic.
 async function takeLock() {
   for (let i = 0; i < 600; i++) {
     try {
       mkdirSync(lock);
+      writeFileSync(join(lock, 'pid'), String(process.pid));
       return true;
     } catch {
       if (builtOk()) return false;
       try {
-        if (Date.now() - statSync(lock).mtimeMs > 15 * 60_000) rmSync(lock, { recursive: true, force: true });
+        // An install that was stopped leaves its lock behind: do not wait for a process that is gone.
+        if (Date.now() - statSync(lock).mtimeMs > 15 * 60_000 || ownerGone()) {
+          rmSync(lock, { recursive: true, force: true });
+          continue;
+        }
       } catch {
         /* the other run just finished */
       }

@@ -78,6 +78,23 @@ describe('components and tokens', () => {
     expect(snapKit(two, styled).sets[0]!.variants).toHaveLength(2);
   });
 
+  it('is one component when only the width follows the screen', () => {
+    const two = structuredClone(kit);
+    const s = two.sets[0]!;
+    const one = s.variants[0]!;
+    const bar = (size: string, w: number) => ({
+      ...structuredClone(one),
+      key: `Size=${size}`,
+      props: { Size: size },
+      w,
+      part: { ...structuredClone(one.part), w, min: 320, max: w },
+    });
+    s.variants = [bar('Mobile', 374), bar('Desktop', 1424)] as typeof s.variants;
+    const [only, ...rest] = snapKit(two, tokens).sets[0]!.variants;
+    expect(rest).toEqual([]);
+    expect(only!.part).toMatchObject({ min: 320, max: 1424 });
+  });
+
   it('keeps a colour that is no token', () => {
     const far = { ...tokens, colors: [{ name: 'color/red/50', hex: '#ff0000' }] } as unknown as TokenSet;
     expect(snapKit(kit, far).sets[0]!.variants[0]!.part.fill).toBe('#0b62d6');

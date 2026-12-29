@@ -1,0 +1,30 @@
+<!doctype html>
+<title>Blank | Shop</title>
+<style>
+  body {
+    margin: 0;
+    background: #fff;
+  }
+  @keyframes come {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+</style>
+<main></main>
+<script>
+  // ?after=<ms>: the content comes late. ?needs=motion: only while animations run. Else: never.
+  const q = new URLSearchParams(location.search);
+  const show = () =>
+    (document.querySelector('main').innerHTML = '<h1>Here it is</h1><p>Some words on the page.</p>');
+  if (q.has('after')) setTimeout(show, Number(q.get('after')));
+  if (q.get('needs') === 'motion') {
+    const box = document.createElement('div');
+    box.style.cssText = 'animation: come 300ms 1s';
+    box.addEventListener('animationend', (e) => e.elapsedTime > 0.2 && show());
+    document.body.append(box);
+  }
+</script>
