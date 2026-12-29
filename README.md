@@ -30,7 +30,18 @@ Claude installs everything, and Claude Code asks you to approve its commands. Th
 2. Connect your Figma account: type `/mcp`, choose `figma` (listed as `plugin:lmcap:figma`), then **Authenticate**, and allow it in the browser.
    The desktop app may not have the `/mcp` menu: then paste the sign-in command Claude gives you into a Terminal (or press
    Run), and click **Allow** on the Figma page that opens.
-3. Give Claude two links: the website, and a Figma Design file you can edit. Then wait.
+3. Give Claude two links: the website, and a Figma Design file you can edit. Answer its questions, then wait.
+
+### Choose what is captured
+
+Claude asks before it starts. You can also just say it, for example "desktop and mobile, no blog":
+
+- **Sizes:** desktop, tablet and mobile: all of them, two, or one.
+- **Pages that repeat:** for a blog, a shop or a list, lmcap captures the list page and **one** example (one post, one product),
+  not every one. Ask for two examples, or for every page, if you want more.
+- **Parts of the site:** "leave out `/help`", "only `/shop`", or "the city pages are all the same, one is enough".
+
+The Read me in Figma lists what was left out.
 
 ### Steps for Claude, when asked to install this
 
@@ -79,7 +90,7 @@ The commands below are written for a clone (`pnpm lmcap …`). Installed as a pl
   ```bash
   pnpm lmcap capture-one --url https://example.com --figma https://figma.com/design/<FILE_KEY>/Site --capture-id <ID> --authorized
   ```
-- **Full site (`Claude Code`):** run `/lmcap:lmcap <site-url> <figma-file-url> [--viewports desktop,mobile] [--max-pages 30]`.
+- **Full site (`Claude Code`):** run `/lmcap:lmcap <site-url> <figma-file-url> [--viewports desktop,mobile] [--max-pages 30] [--samples 2] [--exclude '/help/**']`.
 - **Pre-flight check (no Figma calls):**
   ```bash
   pnpm lmcap probe --url https://example.com --authorized --viewports desktop,mobile

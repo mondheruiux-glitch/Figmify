@@ -9,7 +9,7 @@ import { normalizeUrl } from '../url/normalize.js';
 import { parseRobots, robotsAllows, type RobotsRules } from '../url/robots.js';
 import { classifyUrl, inScope, type Scope } from '../url/scope.js';
 import { collectSitemapUrls } from '../url/sitemap.js';
-import { assignTemplates, templateOf } from '../url/templates.js';
+import { groupPages, menuPages, oneOfPattern, templateOf } from '../url/templates.js';
 import { createLimiter, shortHash, sleep } from '../util.js';
 import { probePage, type ProbedView } from './click-probe.js';
 import { simhash64, structureHash } from './fingerprint.js';
@@ -27,6 +27,8 @@ export interface DiscoverOptions {
   maxPages: number;
   maxDepth: number;
   samplesPerTemplate: number;
+  /** Address patterns the user named: pages that match one are one kind. */
+  oneOf: string[];
   templateFanout: number;
   useSitemap: boolean;
   respectRobots: boolean;
@@ -59,6 +61,7 @@ export interface DiscoveredRoute {
   status: number;
   title?: string;
   structureHash?: string;
+  layout?: string[];
   textHash?: string;
   simhash?: string;
   media?: string[];
@@ -118,6 +121,7 @@ export function discoverOptionsFrom(c: RunConfig, scope?: Scope): DiscoverOption
     maxPages: c.discovery.maxPages,
     maxDepth: c.discovery.maxDepth,
     samplesPerTemplate: c.discovery.samplesPerTemplate,
+    oneOf: c.discovery.oneOf,
     templateFanout: c.discovery.templateFanout,
     useSitemap: c.discovery.useSitemap,
     respectRobots: c.scope.respectRobots,
@@ -271,7 +275,7 @@ export async function discover(
       if (visited >= maxVisits) return;
       queue.sort((a, b) => a.depth - b.depth || a.ord - b.ord);
       const item = queue.shift()!;
-      const tmpl = templateOf(item.canonical);
+      const tmpl = oneOfPattern(item.canonical, o.oneOf) ?? templateOf(item.canonical);
       const count = perTemplate.get(tmpl) ?? 0;
       if (count > o.samplesPerTemplate) {
         results.push({ ...item, template: tmpl, status: 0, skipReason: 'template-sample-limit' });
@@ -506,7 +510,7 @@ export async function discover(
     const h = how.get(r.canonical);
     return h && r.source !== 'start' ? { ...r, source: h.source, parent: h.parent, click: h.click } : r;
   });
-  const routes = finalize(withHow, o, notFound, linked, start.canonical, note);
+  const routes = finalize(withHow, o, notFound, linked, start.canonical, note, clickEdges);
   const hidden = {
     click: routes.filter((r) => !r.skipReason && r.source === 'click').length,
     mined: routes.filter((r) => !r.skipReason && (r.source === 'mined' || r.source === 'framework')).length,
@@ -580,6 +584,7 @@ async function visit(
         anchors: facts.anchors,
         signals: facts.signals,
         structureHash: structureHash(facts.tokens),
+        layout: facts.layout,
         textHash,
         textSimhash: simhash64(wordsOf(text)),
         textSample: text.slice(0, 300),
@@ -609,12 +614,34 @@ function finalize(
   linked: Set<string>,
   startCanonical: string,
   note: (c: CoverageRow) => void,
+  clickEdges: ClickEdge[],
 ): DiscoveredRoute[] {
   results.sort((a, b) => a.ord - b.ord);
   const startText = results.find((r) => r.canonical === startCanonical)?.textHash;
-  const templates = assignTemplates(
-    results.map((r) => r.canonical),
+  const hrefs = new Map<string, string | undefined>();
+  const target = (href: string) => {
+    if (!hrefs.has(href))
+      hrefs.set(href, normalizeUrl(href, href, { hashRouting: o.scope.hashRouting })?.canonical);
+    return hrefs.get(href);
+  };
+  const inMenu = (region: string) => region === 'nav' || region === 'header';
+  const menu = menuPages([
+    ...results.flatMap((r) =>
+      (r.anchors ?? []).flatMap((a) => {
+        const to = inMenu(a.region) ? target(a.href) : undefined;
+        return to ? [{ from: r.canonical, to }] : [];
+      }),
+    ),
+    ...clickEdges.filter((e) => inMenu(e.region)),
+  ]);
+  const templates = groupPages(
+    results.map((r) => ({
+      url: r.canonical,
+      menu: menu.has(r.canonical),
+      ...(r.layout ? { layout: r.layout } : {}),
+    })),
     o.templateFanout,
+    o.oneOf,
   );
   const byTemplate = new Map<string, number>();
   const byStructure = new Map<string, { canonical: string; template: string }>();

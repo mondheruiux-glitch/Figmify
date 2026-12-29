@@ -67,7 +67,7 @@ describe('plugin manifests', () => {
 
 describe('skill lint', () => {
   const skill = read('skills/lmcap/SKILL.md');
-  const references = ['accounts', 'design', 'no-hooks', 'problems'].map((n) =>
+  const references = ['accounts', 'choices', 'design', 'no-hooks', 'problems'].map((n) =>
     read(`skills/lmcap/reference/${n}.md`),
   );
   const everything = [skill, ...references].join('\n');
@@ -105,7 +105,7 @@ describe('skill lint', () => {
     expect(new Set(calls)).toEqual(new Set(['setup', 'arrange', 'inspect']));
   });
 
-  it('asks one question and runs the commands in the order of the plan: doctor, preflight, scan, loop, finish, organize, report', () => {
+  it('asks once and runs the commands in the order of the plan: doctor, preflight, scan, loop, finish, organize, report', () => {
     const order = [
       'doctor',
       'preflight',
@@ -122,7 +122,9 @@ describe('skill lint', () => {
       `missing: ${order.filter((_, i) => at[i]! < 0)}`,
     ).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
-    expect(skill.match(/Ask exactly ONE question/g)).toHaveLength(1);
+    expect(skill.match(/Always ask these three at once/g)).toHaveLength(1);
+    for (const flag of ['--authorized', '--viewports desktop,tablet,mobile', '--samples 1|2|all'])
+      expect(skill).toContain(flag);
     expect(skill).toContain('figma-script probe-file');
     expect(skill).toContain('canEdit:false');
   });

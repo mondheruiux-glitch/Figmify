@@ -190,3 +190,20 @@ Record changes to how lmcap works here: date, what was decided, and why.
 - The desktop app may not offer `/mcp`. `claude mcp login plugin:lmcap:figma` in a Terminal opens the same Figma page.
 - Claude gives the command with the path of the program it runs in (`CLAUDE_CODE_EXECPATH`): a desktop install may not put
   `claude` on the Terminal's path, and that path differs on every computer, so it is never written in the repository.
+
+## 2026-12-29 · The user chooses the sizes, and repeated pages are captured once
+
+- The skill asks once, in one step: the right to capture, which sizes, and how many examples of repeated pages. What the user
+  already said is not asked again. Presets, page limits and organizing are still not asked about.
+- `discovery.samplesPerTemplate` is 1 (was 2): one post shows the design of every post. `--samples N|all` changes it.
+- Pages are grouped after they were opened, by address **and** by what they are built of (`PageFacts.layout`: element kinds and
+  class names, without header, nav, footer and plain text tags). By address alone, a blog with fewer than 8 posts was captured
+  in full, and an app with 8 screens under `/app/` lost all but two of them.
+- Pages the site's menu lists are screens of their own, even when they share a frame; previous/next links are not a menu.
+  Pages with too few named elements to compare are all kept. When unsure, lmcap keeps a page.
+- Three alike pages make a group, two do not: `/company/about` and `/company/team` often share a frame and are both wanted.
+- `/en/…` holds a whole site, so it is not a collection.
+- Pages at the top are never grouped by lmcap (`/about` and `/careers` are often built the same). The user can say it:
+  `--one-of '/city-*'`.
+- With only a size chosen that menus and form steps are not looked for at (the tablet), they are looked for at that size.
+- `preflight` counts the start page's links as well as the sitemap, which often leaves posts out, so the question can name them.

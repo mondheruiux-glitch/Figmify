@@ -95,7 +95,8 @@ export async function preflight(argv: string[]): Promise<void> {
       () => [] as string[],
     );
     const basis = smap.length ? 'sitemap' : 'home-page links';
-    const estimate = estimateRun(smap.length ? smap : facts.links, site.href, scope, {
+    // Both: a sitemap often leaves out the posts the page itself links to.
+    const estimate = estimateRun([...smap, ...facts.links], site.href, scope, {
       ...(allow ? { robotsAllow: allow } : {}),
       ...ESTIMATE_DEFAULTS,
       basis,

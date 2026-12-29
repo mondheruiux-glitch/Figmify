@@ -35,8 +35,8 @@ describe('preflight', () => {
       savedLogin: false,
     });
     expect(r.title).toBe('Home | Shop');
-    // the sitemap lists /, /hidden and a robots-disallowed page: two pages, three sizes
-    expect(r.estimate).toMatchObject({ basis: 'sitemap', pages: 2, screens: 6 });
+    // the sitemap lists / and /hidden (and a robots-disallowed page); the page links /about, /pricing and /blog
+    expect(r.estimate).toMatchObject({ basis: 'sitemap', pages: 5, screens: 15 });
     expect(r.estimate.minutes).toBeGreaterThan(0);
     // one GET each for robots.txt, the start page and the sitemap; nothing else was visited
     const paths = fx.requests.slice(before).map((q) => q.path.split('?')[0]);

@@ -10,6 +10,9 @@ export interface ScanFlags {
   viewports?: string;
   maxPages?: string;
   maxDepth?: string;
+  /** Pages of each kind that repeats: a number, or `all`. */
+  samples?: string;
+  oneOf?: string[];
   include?: string[];
   exclude?: string[];
   headed?: boolean;
@@ -35,6 +38,10 @@ export function buildRunConfig(flags: ScanFlags, fileConfig: unknown = {}): RunC
     discovery: {
       ...(flags.maxPages ? { maxPages: Number(flags.maxPages) } : {}),
       ...(flags.maxDepth ? { maxDepth: Number(flags.maxDepth) } : {}),
+      ...(flags.samples
+        ? { samplesPerTemplate: flags.samples === 'all' ? 2000 : Number(flags.samples) }
+        : {}),
+      ...(flags.oneOf?.length ? { oneOf: flags.oneOf } : {}),
     },
     scope: {
       ...(flags.include?.length ? { include: flags.include } : {}),
@@ -53,7 +60,12 @@ export function buildRunConfig(flags: ScanFlags, fileConfig: unknown = {}): RunC
       'LMC-CFG-001',
       parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; '),
     );
-  return parsed.data;
+  const config = parsed.data;
+  // Menus, dialogs and form steps are looked for at these sizes: with only a tablet chosen, look at the tablet.
+  const chosen = config.viewports.map((v) => v.id);
+  if (!config.interactions.viewports.some((id) => chosen.includes(id)))
+    config.interactions.viewports = chosen;
+  return config;
 }
 
 /** `--preset handoff` turns on interaction states, design tokens, components, the UI kit and icons; an explicit config value still wins. */

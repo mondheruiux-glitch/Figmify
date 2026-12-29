@@ -70,7 +70,10 @@ export const RunConfigSchema = z.object({
     .object({
       maxPages: int(1, 2000, 50),
       maxDepth: int(0, 20, 3),
-      samplesPerTemplate: int(1, 50, 2),
+      /** Pages kept of each kind that repeats with other content (blog posts, products). */
+      samplesPerTemplate: int(1, 2000, 1),
+      /** Address patterns whose pages are one kind, for groups lmcap cannot see itself (`/city-*`). */
+      oneOf: z.array(z.string().startsWith('/')).default([]),
       templateFanout: int(2, 1000, 8),
       useSitemap: z.boolean().default(true),
       concurrency: int(1, 8, 4),

@@ -61,7 +61,7 @@ const WHY: Record<string, { reason: string; fix: (label: string) => string }> = 
   },
   sampled: {
     reason: 'other pages with this layout are in the file as examples',
-    fix: () => 'raise discovery.samplesPerTemplate in lmcap.config.json and scan again',
+    fix: () => 'scan again with --samples 2, or --samples all',
   },
   'off-scope': {
     reason: 'it is outside the pages you allowed',

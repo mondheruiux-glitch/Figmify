@@ -12,12 +12,16 @@ export interface Estimate {
   scanMinutes: number;
   captureMinutes: number;
   minutes: number;
+  /** Minutes with one, two and three sizes. */
+  minutesBySizes: number[];
+  /** Pages that repeat with other content, the largest groups first. By address only: the scan also compares them. */
+  repeated: Array<{ group: string; pages: number }>;
   basis: 'sitemap' | 'home-page links';
   note: string;
 }
 
 /** The crawler's own limits (schema defaults and the handoff preset); a test keeps these equal to them. */
-export const ESTIMATE_DEFAULTS = { samplesPerTemplate: 2, templateFanout: 8, maxPages: 150, viewports: 3 };
+export const ESTIMATE_DEFAULTS = { samplesPerTemplate: 1, templateFanout: 8, maxPages: 150, viewports: 3 };
 
 /** Rough, from the timings of real runs: see docs/BENCHMARKS.md. */
 const SCAN_SECONDS_PER_PAGE = 50;
@@ -59,13 +63,20 @@ export function estimateRun(
   pages = Math.min(pages, o.maxPages);
   const screens = pages * o.viewports;
   const scanMinutes = Math.ceil((pages * SCAN_SECONDS_PER_PAGE) / 60);
-  const captureMinutes = Math.ceil((screens * SECONDS_PER_SCREEN) / 60);
+  const captureFor = (sizes: number) => Math.ceil((pages * sizes * SECONDS_PER_SCREEN) / 60);
+  const captureMinutes = captureFor(o.viewports);
   return {
     pages,
     screens,
     scanMinutes,
     captureMinutes,
     minutes: scanMinutes + captureMinutes + ORGANIZE_MINUTES,
+    minutesBySizes: [1, 2, 3].map((n) => scanMinutes + captureFor(n) + ORGANIZE_MINUTES),
+    repeated: [...perTemplate]
+      .filter(([t, n]) => n > 1 && /\/:[a-z]+$/.test(t))
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5)
+      .map(([t, n]) => ({ group: t.slice(0, 60), pages: n })),
     figmaCalls: estimateCalls(screens),
     basis: o.basis,
     note:

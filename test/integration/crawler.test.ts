@@ -66,7 +66,7 @@ describe('discover', () => {
       const r = await discover(pool, discoverOptionsFrom(config));
       const kept = r.routes.filter((x) => !x.skipReason).map((x) => new URL(x.canonical).pathname);
       expect(kept).toEqual(expect.arrayContaining(['/', '/about', '/pricing', '/blog', '/hidden']));
-      expect(kept.filter((p) => p.startsWith('/blog/post-'))).toHaveLength(2); // samplesPerTemplate
+      expect(kept.filter((p) => p.startsWith('/blog/post-'))).toHaveLength(1); // samplesPerTemplate
       expect(r.routes.find((x) => x.canonical.endsWith('/pricing'))?.canonical).toBe(`${fx.base}/pricing`); // utm stripped
       const reasons = Object.fromEntries(r.rejected.map((x) => [new URL(x.url, fx.base).pathname, x.reason]));
       expect(reasons).toMatchObject({
