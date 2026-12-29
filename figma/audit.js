@@ -111,7 +111,11 @@ async function checkPages() {
       continue;
     }
     if (def.screens) continue; // checked frame by frame
-    const all = page.findAll(() => true);
+    // An earlier case study with changes by hand is kept for its owner: its links may be old.
+    const yours = page.children.filter((n) => n.getSharedPluginData(TAG, 'yours'));
+    const all = page.children
+      .filter((n) => !yours.includes(n))
+      .flatMap((n) => [n, ...(has(n, 'findAll') ? n.findAll(() => true) : [])]);
     if (!all.some((n) => hasText(n) && shown(n))) {
       empty.push(def.key);
       bad('empty', page);

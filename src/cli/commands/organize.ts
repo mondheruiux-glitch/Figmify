@@ -13,6 +13,8 @@ import {
   tokensData,
 } from '../../figma/design-data.js';
 import { kitData, swapData } from '../../figma/data/kit.js';
+import { caseStudyData } from '../../figma/data/case-study.js';
+import { caseStudyOf } from '../../case-study/state.js';
 import { ProfileSchema } from '../../design/types.js';
 import {
   areaData,
@@ -57,6 +59,15 @@ const RESULTS = {
   sitemap: z.object({ sectionId: Id, cards: z.number() }),
   flows: z.object({ sections: z.record(z.string(), Id), cards: z.number(), thumbnails: z.number() }),
   cover: z.object({ coverId: Id, readmeId: Id, thumbnail: z.boolean() }),
+  casestudy: z.object({
+    frameId: Id,
+    sections: z.number(),
+    pictures: z.number(),
+    /** Where the first decision starts, in percent of the page's height. */
+    firstDecision: z.number().nullable(),
+    /** 1 when the page was edited by hand: that version stays beside the new one. */
+    kept: z.number(),
+  }),
   profile: ProfileSchema,
   tokens: z.object({
     collectionId: z.string().max(80),
@@ -134,6 +145,7 @@ export interface DesignSteps {
   swap?: boolean;
   kit?: boolean;
   icons?: boolean;
+  caseStudy?: boolean;
 }
 
 export function organizeSteps(bp: Pick<Blueprint, 'areas' | 'flows'>, design: DesignSteps = {}): string[] {
@@ -152,6 +164,7 @@ export function organizeSteps(bp: Pick<Blueprint, 'areas' | 'flows'>, design: De
     'sitemap',
     'flows', // without flows it says why, so the page is never blank
     'cover',
+    ...(design.caseStudy ? ['casestudy'] : []),
   ];
 }
 
@@ -288,6 +301,8 @@ export function stepData(
     return { file: 'figma/sitemap.js', data: sitemapData(store, runId, config, bp, caps) };
   if (step === 'flows') return { file: 'figma/flows.js', data: flowsData(store, runId, config, bp, caps) };
   if (step === 'cover') return { file: 'figma/cover.js', data: coverData(store, runId, config, bp, caps) };
+  if (step === 'casestudy')
+    return { file: 'figma/casestudy.js', data: caseStudyData(store, runId, config, bp, caps) };
   throw new AppError('LMC-RUN-002', `unknown organize step "${step.slice(0, 20)}"`);
 }
 
@@ -370,6 +385,7 @@ export function recordStep(store: Store, runId: string, step: string, raw: unkno
     if (kind === 'flows')
       for (const [k, id] of Object.entries(r.sections as Record<string, string>))
         store.setFigmaNode(runId, `flow:${k}`, id);
+    if (kind === 'casestudy') store.setFigmaNode(runId, 'casestudy', String(r.frameId));
     if (kind === 'cover') {
       store.setFigmaNode(runId, 'cover', String(r.coverId));
       store.event(runId, 'organize.done', {
@@ -397,7 +413,10 @@ export async function organizePlan(argv: string[]): Promise<void> {
     if (!store.getFigmaNode(run.id, 'page'))
       throw new AppError('LMC-ORG-001', 'run lmcap figma-call setup first');
     const bp = loadBlueprint(store, run.id, config);
-    const all = organizeSteps(bp, config.design);
+    const all = organizeSteps(bp, {
+      ...config.design,
+      caseStudy: caseStudyOf(store, run.id) !== null,
+    });
     // --changed: only steps whose data differs from what last ran in the file.
     const steps = values.changed ? changedSteps(store, run.id, config, all) : all;
     emit({

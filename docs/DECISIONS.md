@@ -234,3 +234,21 @@ Record changes to how lmcap works here: date, what was decided, and why.
 - **Component widths are not a look.** A footer that is only narrower on a phone was two variants that looked the same.
 - **Signing in:** the skill no longer reads a site's scripts by itself. It cost the user an extra approval, for screens they had
   not asked for.
+
+## 2026-12-29 · A case study page, when the user wants one (0.6.0)
+
+- **Asked at the very end**, after the report. The capture needs no answer to it, and most of the page comes from the capture.
+- **A page in the same Figma file**, not a website: the screens, tokens and components it shows and links to are there.
+- **Structure from a blueprint** (`skills/lmcap/reference/case-study-blueprint.md`): the project owner's file, without its
+  names, links, examples from real projects and web code. Order, limits per section and page layout are in the code.
+- **Words from the user, in one round of questions.** Claude writes them as JSON; lmcap checks and draws. The checks are the ones that
+  keep it honest: a decision needs a cost, a result its method, a study its publisher, a persona what it is based on, a status what is
+  not real. A concept and assumed personas are named on the page without being asked.
+- **No approval of the text before drawing**, unlike the blueprint: the page itself is easier to judge than a list of texts, and
+  a change is one more step.
+- **Claude writes the text in `~/.lmcap/drafts/`**, the one folder the skill may write and read without an approval. In a real session
+  a file elsewhere was refused, and so was the text on the command line. The questions use the question box for the same reason: a
+  skill's permissions end with the user's next message.
+- **The script knows three shapes** (box, text, picture). The whole layout is built in TypeScript, where it can be tested.
+- **A page edited by hand is kept** beside the new one: the user puts old screens in it, and a recapture draws the page again.
+- **It is an organize step** (`casestudy`), so retries, the audit and "only what changed" work as for every other page.

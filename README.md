@@ -43,6 +43,15 @@ Claude asks before it starts. You can also just say it, for example "desktop and
 
 The Read me in Figma lists what was left out.
 
+### A case study, if you want one
+
+When the file is ready, Claude asks if you want a case study of the project. Say yes and answer its questions, or send your notes:
+your role, what was wrong, your decisions and what they cost, what improved. lmcap then draws a **Case study** page in the
+same Figma file, in the colours and fonts of your site, with your captured screens.
+
+It holds only what you said. What you do not know is left out, and nothing is made up. Old screens are empty places for your own
+pictures. You can also ask later: `/lmcap case study of my last capture`.
+
 ### Steps for Claude, when asked to install this
 
 Do them yourself and in this order. Do not clone or build this repository.
@@ -151,6 +160,7 @@ its type (shop, SaaS, content, docs, app, marketing), its own header navigation 
 ```
 Cover            file thumbnail: site, date, counts
 Read me          how the file works, naming, statuses, changelog
+Case study       only if you want one: see below
 Site map         every page by area, linked to its screens
 Flows            F1 Browse and buy, F2 Sign in … step by step with thumbnails
 ---

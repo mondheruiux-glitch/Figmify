@@ -1,7 +1,9 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { homedir } from 'node:os';
 import { describe, expect, it } from 'vitest';
+import { draftPath } from '../../src/cli/commands/case-study.js';
 
 const read = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8');
 const json = (rel: string) => JSON.parse(read(rel)) as Record<string, any>;
@@ -67,7 +69,7 @@ describe('plugin manifests', () => {
 
 describe('skill lint', () => {
   const skill = read('skills/lmcap/SKILL.md');
-  const references = ['accounts', 'choices', 'design', 'no-hooks', 'problems'].map((n) =>
+  const references = ['accounts', 'case-study', 'choices', 'design', 'no-hooks', 'problems'].map((n) =>
     read(`skills/lmcap/reference/${n}.md`),
   );
   const everything = [skill, ...references].join('\n');
@@ -134,6 +136,11 @@ describe('skill lint', () => {
       `missing: ${order.filter((_, i) => at[i]! < 0)}`,
     ).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
+    // The case study is written there without an approval; `draftPath` must stay in the same folder.
+    expect(skill).toContain('Edit(~/.lmcap/drafts/**)');
+    expect(draftPath('run_1')).toBe(join(homedir(), '.lmcap', 'drafts', 'run_1.json'));
+    // The case study comes last, when everything else is in the file.
+    expect(skill.lastIndexOf('reference/case-study.md')).toBeGreaterThan(skill.indexOf('lmcap report'));
     expect(skill.match(/Always ask these three at once/g)).toHaveLength(1);
     for (const flag of ['--authorized', '--viewports desktop,tablet,mobile', '--samples 1|2|all'])
       expect(skill).toContain(flag);

@@ -1,6 +1,7 @@
 import { coverTemplate } from '../templates.js';
 import { type RunConfig } from '../../config/schema.js';
 import { type Store } from '../../store/db.js';
+import { caseStudyOf } from '../../case-study/state.js';
 import { type Blueprint } from '../../structure/blueprint.js';
 import { clean } from '../../structure/spec.js';
 import { buildCoverage } from '../../structure/coverage.js';
@@ -50,7 +51,7 @@ export function coverData(store: Store, runId: string, config: RunConfig, bp: Bl
   const logoBox = homeUi?.icons.find((i) => i.box.y < 140 && i.box.w >= 50 && i.box.w >= i.box.h * 1.3)?.box;
   const accent = accentOf(homeJob ? (store.getScreenFacts(homeJob.id)?.colors ?? []) : []);
   const cov = buildCoverage(store, runId, config, bp);
-  const pageLines = pageList(bp, config.design)
+  const pageLines = pageList(bp, config.design, caseStudyOf(store, runId) !== null)
     .filter((p) => !p.key.startsWith('sep'))
     .map((p) => ({
       text: `${p.name}: ${PAGE_HELP[p.key.startsWith('area:') ? 'area' : p.key] ?? ''}`.trim(),
@@ -280,6 +281,7 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const PAGE_HELP: Record<string, string> = {
   cover: 'file cover. Right-click the Cover frame → Set as thumbnail to use it as the file preview',
   readme: 'this guide',
+  casestudy: 'the story of this project: problem, decisions and results, written from your answers',
   sitemap: 'every page by area, linked to its screens',
   flows: 'key user journeys step by step',
   tokens: 'colours, type, spacing, radii and shadows as Figma variables and styles, linked to the screens',

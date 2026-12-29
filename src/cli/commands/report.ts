@@ -4,6 +4,7 @@ import { loadBlueprint } from '../../structure/blueprint.js';
 import { buildCoverage } from '../../structure/coverage.js';
 import type { RunConfig } from '../../config/schema.js';
 import type { RunRow, Store } from '../../store/db.js';
+import { caseStudyOf } from '../../case-study/state.js';
 import { describeCheck } from '../../figma/audit.js';
 import { auditOf, openSteps, unfinishedSteps } from '../../relay/driver.js';
 import { emit } from '../output.js';
@@ -39,7 +40,7 @@ export function buildReport(store: Store, run: RunRow, config: RunConfig) {
 
     // Pages, in the file's own order and with the file's own names.
     const bp = loadBlueprint(store, run.id, config);
-    const pages = pageList(bp, config.design)
+    const pages = pageList(bp, config.design, caseStudyOf(store, run.id) !== null)
       .filter((p) => !['sep1', 'sep2', 'archive', 'inbox'].includes(p.key) && nodes[`page:${p.key}`])
       .map((p) => ({ name: p.name.slice(0, 60), link: link(nodes[`page:${p.key}`]) }));
 

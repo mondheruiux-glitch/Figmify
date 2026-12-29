@@ -8,6 +8,7 @@ import {
 import { auditSteps, verdictOf, type Audit, type AuditPart } from '../figma/audit.js';
 import { AppError, ERROR_CODES, isAppError, type ErrorCode } from '../errors.js';
 import type { Store } from '../store/db.js';
+import { caseStudyOf } from '../case-study/state.js';
 import { loadBlueprint } from '../structure/blueprint.js';
 import { lackingPieces, recordAnswer } from './answers.js';
 import {
@@ -138,7 +139,10 @@ function statuses(p: Pass): Map<string, Status> {
 function planOf({ store, run, config }: Relay, p: Pass): string[] {
   const audit = auditSteps(store, run.id);
   if (p.opts.audit) return audit;
-  const steps = organizeSteps(loadBlueprint(store, run.id, config), config.design);
+  const steps = organizeSteps(loadBlueprint(store, run.id, config), {
+    ...config.design,
+    caseStudy: caseStudyOf(store, run.id) !== null,
+  });
   const check = p.events.find((e) => e.kind === 'template.state' && stepOf(e) === 'template:check')?.data;
   const template = [
     'template:check',
@@ -175,6 +179,7 @@ const FILLS: Record<string, string[]> = {
   sitemap: ['Site map'],
   flows: ['Flows'],
   cover: ['Cover', 'Read me'],
+  casestudy: ['Case study'],
 };
 const emptyPages = (steps: string[]) => [...new Set(steps.flatMap((s) => FILLS[s] ?? []))];
 

@@ -33,6 +33,8 @@ Never add a rule, name or value for one site. Never repair a user's file by hand
 | 4   | **Components**     | Atoms, Molecules, Organisms, Icons                                                      |
 | 5   | **Screens**        | One Section per site area, named from the captured pages. _Archive_ is the last Section |
 
+With the user's yes at the end, a **Case study** page comes after the Read me (built in 0.6.0).
+
 Five pages instead of ten. Over 60 screens, page 5 becomes one page per area: `Screens · <Area>`. If Figma refuses a new
 page (a plan's page limit), pages merge in this order instead of failing: 3 into 4, then 2 into 1.
 
